@@ -109,7 +109,8 @@ compare: $(ROM)
 .PHONY: compare
 
 CLEAN_FILES := $(ROM) $(ELF) $(MAP) $(OBJECTS_LST) $(SFILES_COMPILED) graphics/*.h $(CFILES_GENERATED)
-CLEAN_DIRS := $(DEPS_DIR)
+# Recursive assignment: TEST_BUILD is defined later in the host-side tests block.
+CLEAN_DIRS = $(DEPS_DIR) $(TEST_BUILD)
 CLEAN_BINS := graphics/statscreen/*.bin $(SAMPLE_SUBDIR)/*.bin $(MAP_LAYOUT_SUBDIR)/*.bin $(AUTO_GEN_TARGETS)
 CLEAN_SONGS := $(MID_SUBDIR)/*.s
 
@@ -231,9 +232,11 @@ $(BANIM_OBJECT): $(shell ./scripts/arm_compressing_linker.py -t linker_script_ba
 
 MAKEDEP = mkdir -p $(DEPS_DIR)/$(dir $*) && $(CPP) $(CPPFLAGS) $< -MM -MG -MT $*.o > $(DEPS_DIR)/$*.d
 
-MAKECMDGOALS_NODEP := clean tag
-
-ifeq (,$(filter $(MAKECMDGOALS),$(MAKECMDGOALS_NODEP)))
+# Keep ROM dependencies for the default build and mixed goals like "test compare".
+BUILD_GOALS := $(if $(MAKECMDGOALS),$(MAKECMDGOALS),$(ROM))
+ifeq (,$(filter-out clean tag test,$(BUILD_GOALS)))
+NODEP := 1
+else
 -include $(addprefix $(DEPS_DIR)/,$(CFILES:.c=.d))
 endif
 
@@ -301,3 +304,48 @@ $(ASM_OBJECTS): %.o: %.s $$(data_dep)
 
 # debug print, to use, call "make print-(your label here)"
 print-% : ; $(info $* is a $(flavor $*) variable set to [$($*)]) @true
+
+#### Host-side tests ####
+
+# Unit tests compile on the host with $(HOSTCC) against pure-logic sources.
+# Each tests/test_*.c is a standalone executable with its own main(); it links
+# the vendored Unity framework plus every src/engine_mechanics/*.c module.
+# No GBA toolchain, agbcc, or baserom.gba is involved. The pure-logic rule:
+# tested code may include only gba/types.h or <stdint.h> from include/ --
+# never global.h, GBA headers, IWRAM globals, or engine externs; pass state
+# in as parameters or structs.
+#
+# NOTE: future src/engine_mechanics/*.c modules that are wired into the game
+# will also need ROM build registration (compiled via CFILES, placed by
+# ldscript.txt). That registration is a separate task from this harness.
+
+HOSTCC     ?= cc
+HOSTCFLAGS ?= -std=gnu11 -Wall -Wextra -g -O0
+TEST_DIR       := tests
+TEST_BUILD     := $(TEST_DIR)/build
+UNITY_SRC      := $(TEST_DIR)/vendor/unity/unity.c
+TEST_INCLUDES  := -I include -I $(TEST_DIR) -I $(TEST_DIR)/vendor/unity
+TEST_SRCS      := $(wildcard $(TEST_DIR)/test_*.c)
+MECHANICS_SRCS := $(wildcard src/engine_mechanics/*.c)
+
+# Only build names discovered in tests/test_*.c. Keep TEST out of shell commands.
+ifneq ($(strip $(TEST)),)
+TEST_SRCS := $(filter $(TEST_SRCS),$(TEST_DIR)/$(strip $(TEST)).c)
+endif
+TEST_BINS := $(patsubst $(TEST_DIR)/%.c,$(TEST_BUILD)/%,$(TEST_SRCS))
+
+$(TEST_BUILD):
+	mkdir -p $(TEST_BUILD)
+
+# Rebuild selected binaries even after header-only changes or a change of host OS.
+.PHONY: test FORCE_HOST_TEST
+FORCE_HOST_TEST:
+
+$(TEST_BUILD)/%: $(TEST_DIR)/%.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+test: $(TEST_BINS)
+	@test -n "$(strip $(TEST_BINS))" || { echo "No matching tests in $(TEST_DIR)/test_*.c" >&2; exit 1; }
+	@fail=0; for t in $(TEST_BINS); do echo "== $$t =="; ./$$t || fail=1; done; \
+	  if [ $$fail -ne 0 ]; then echo "TESTS FAILED"; exit 1; fi; \
+	  echo "ALL TESTS PASSED"

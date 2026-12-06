@@ -34,6 +34,66 @@ To clean all build artifacts **except** the extremely slow battle animation comp
 make clean_fast
 ```
 
+### Testing
+
+Host-side unit tests live under `tests/`. Each `tests/test_*.c` is a standalone
+executable that links against the vendored [Unity](https://www.throwtheswitch.org/unity)
+test framework in `tests/vendor/unity/` and against the pure-logic sources in
+`src/engine_mechanics/`. No GBA toolchain, `baserom.gba`, or agbcc is needed.
+
+The primary workflow runs tests in the Docker development container (see
+[`docs/docker.md`](docs/docker.md)):
+
+```bash
+docker compose run --rm fe8u test
+```
+
+You should see `== tests/build/test_dummy ==` followed by Unity's per-test
+report, then `ALL TESTS PASSED`.
+
+As an alternative, with any host C compiler available, run natively:
+
+```bash
+make test
+```
+
+To run a single test without rebuilding the others:
+
+```bash
+make test TEST=test_dummy
+```
+
+Selected test binaries are always recompiled, so header changes never leave
+stale binaries behind (and binaries built on a different OS are never reused).
+
+`make test` exits nonzero if no tests are found or a requested test does not
+exist.
+
+#### Adding a test
+
+1. Copy `tests/test_dummy.c` to `tests/test_<thing>.c`.
+2. Replace the body with your assertions. Keep your own `setUp` / `tearDown`
+   as needed; both must be defined even if empty.
+3. `make test` will auto-discover and run it — no central registry to edit.
+
+#### Pure-logic rule
+
+Tested code must be host-portable. Concretely:
+
+- Include only `gba/types.h` (or `<stdint.h>`) from `include/`. **Never**
+  `global.h`, `gba/gba.h`, `hardware.h`, register macros, IWRAM globals,
+  or `extern` engine symbols.
+- Pass engine state in as function parameters or structs. No reaching
+  into globals.
+
+Violating this either fails to compile on the host or silently couples
+tests to engine state and is treated as a bug in the test.
+
+Note: a future `src/engine_mechanics/*.c` module that is wired into the game
+will also need to be registered in the ROM build (compiled via `Makefile`
+`CFILES` and placed by `ldscript.txt`). The test harness only globs and links
+the sources; ROM registration is handled separately.
+
 ### Setting up the repository manually
 
 1. You must have a copy of the Fire Emblem: The Sacred Stones ROM named `baserom.gba` in the repository directory.
