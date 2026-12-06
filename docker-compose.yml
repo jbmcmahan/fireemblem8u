@@ -1,0 +1,18 @@
+# Development environment for the Fire Emblem 8U decompilation.
+#
+# The image targets linux/arm64 and runs natively on Apple Silicon Macs.
+# The repository (including your baserom.gba) is bind-mounted at /work.
+#
+#   docker compose run --rm fe8u            # vanilla build + SHA-1 check
+#   docker compose run --rm fe8u build      # build without checksum check
+#   docker compose run --rm fe8u test       # host-side tests
+#   docker compose run --rm fe8u shell      # interactive shell
+services:
+  fe8u:
+    build:
+      context: ./docker
+    image: fe8u-builder
+    platform: linux/arm64
+    working_dir: /work
+    volumes:
+      - .:/work
