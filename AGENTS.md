@@ -7,7 +7,7 @@ project. Our primary goal is developing reusable engine
 extensions and ROM hacks.
 
 - Intentional changes to gameplay and ROM contents are expected.
-- Byte-for-byte matching applies only to decompilation tasks.
+- Check for a byte-for-byte match only when reproducing the original game.
 - CONTRIBUTING.md describes the upstream project's workflow.
   Consult it only when performing decompilation work.
 - Follow AGENTS.md for development conventions on this fork.
@@ -57,23 +57,37 @@ extensions and ROM hacks.
   Flag incompatible changes before implementation so the user can choose a migration
   or a fresh-save requirement.
 
+## Build and test with Docker
+
+Run builds and tests with Docker Compose from the repository root. Run
+`docker compose build` before first use and after changes to `docker/Dockerfile`
+or `docker/entrypoint.sh`.
+The container mounts this checkout at `/work`, so source edits take effect without
+rebuilding the image. See [Docker setup](docs/docker.md) for details.
+
+| Task | Command |
+| --- | --- |
+| Build a modified ROM for engine or hack work | `docker compose run --rm fe8u build` |
+| Run the branch's tests | `docker compose run --rm fe8u test` |
+| Reproduce the original ROM and check its SHA-1 | `docker compose run --rm fe8u` |
+| Open a shell in the build environment | `docker compose run --rm fe8u shell` |
+
+Both ROM commands require a local `baserom.gba` and write `fireemblem8.gba`.
+Tests and shell access work without a ROM. Keep `checksum.sha1` intact unless
+updating the baseline is the task.
+
 ## Verify the change
 
-Run applicable checks from the repository root. See [setup](docs/quickstart.md) and
-[decompilation guidance](CONTRIBUTING.md) for background.
-
-- **Host tests.** On branches with a `test` target, build the dependency scanner with
-  `make -C tools/scaninc` if missing, then run `make test`. For changed logic, cover
-  the effect, a case where it should be inactive, and a boundary case. Test the
-  production function directly.
-- **ROM build.** With a local `baserom.gba`, agbcc, ARM binutils, and project tools
-  available, run `make fireemblem8.gba`. The upstream build workflow uses a mock
-  ROM, so a passing build still needs a playtest with the real game data.
-- **Matching work.** Run `make compare` when the ROM should match `checksum.sha1`.
-  An intentional gameplay change can alter the ROM hash. Keep the reference checksum
-  intact unless updating the baseline is the task.
-- **Playtest.** For a gameplay change, give a reproducible scenario with the chapter,
-  unit, action, and expected result. Include a case with the mechanic inactive.
+- **Tests.** Run the test command for logic changes. If the branch has no `test`
+  target, report that no tests ran even if the command succeeds. Test the production
+  function directly. Cover the effect, an inactive case, and a boundary case.
+- **Docker changes.** Run `bash docker/tests/test_entrypoint.sh` on the host.
+  This suite uses stubs. Verify image and ROM builds separately when applicable.
+- **Blocked checks.** If Docker or the base ROM is unavailable, run the remaining
+  applicable checks and report the blocked commands and why they could not run.
+- **Playtest.** The upstream workflow uses a mock ROM, so playtest gameplay changes
+  with real game data. Give a reproducible scenario with the chapter, unit, action,
+  and expected result. Include a case with the mechanic inactive.
 - **Handoff.** Review the diff, run `git diff --check` and `git status --short`, and
   check any staged changes with `git diff --cached --check`. Summarize what changed,
   what passed, what remains unverified, and whether existing saves still work.
