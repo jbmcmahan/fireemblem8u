@@ -59,7 +59,7 @@ extensions and ROM hacks.
 
 ## Build and test with Docker
 
-Run builds and tests with Docker Compose from the repository root. Run
+From a Mac terminal, run Docker Compose from the repository root. Run
 `docker compose build` before first use and after changes to `docker/Dockerfile`
 or `docker/entrypoint.sh`.
 The container mounts this checkout at `/work`, so source edits take effect without
@@ -75,6 +75,21 @@ rebuilding the image. See [Docker setup](docs/docker.md) for details.
 Both ROM commands require a local `baserom.gba` and write `fireemblem8.gba`.
 Tests and shell access work without a ROM. Keep `checksum.sha1` intact unless
 updating the baseline is the task.
+
+### Inside the Pi development container
+
+While editing skill conditions, run the focused host test from `/work`.
+
+    make test TEST=test_skill_condition
+
+Before reporting completion, run the full host suite.
+
+    make test
+
+Give Pi's Bash tool each `make` command on its own. Piping the output to `tail`
+or appending `echo $?` can turn a failed test into a successful shell status.
+A nonzero exit means the test failed. These tests use the C compiler, Make and Python 3.
+Use the Mac-side Compose commands above for ROM builds.
 
 ## Verify the change
 
