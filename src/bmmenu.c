@@ -642,7 +642,7 @@ u8 AttackMapSelect_SwitchIn(ProcPtr proc, struct SelectTarget* target) {
     if (gActionData.itemSlotIndex == BU_ISLOT_BALLISTA) {
         BattleGenerateBallistaSimulation(gActiveUnit, unit, gActiveUnit->xPos, gActiveUnit->yPos);
     } else {
-        BattleGenerateSimulation(gActiveUnit, unit, -1, -1, gActionData.itemSlotIndex);
+        BattleGenerateMapSimulation(gActiveUnit, unit, -1, -1, gActionData.itemSlotIndex);
     }
 
     UpdateBattleForecastContents();

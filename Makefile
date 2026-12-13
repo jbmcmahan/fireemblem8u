@@ -54,6 +54,9 @@ endif
 
 CC1FLAGS := -mthumb-interwork -Wimplicit -Wparentheses -Werror -O2 -fhex-asm -ffix-debug-line -g
 CPPFLAGS := -I tools/agbcc/include -iquote include -iquote . -nostdinc -undef
+ifeq ($(SKILL_TEST_HACK),1)
+CPPFLAGS += -DBLOOD_FURY_TEST_HACK
+endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
 #### Files ####
@@ -76,6 +79,8 @@ CFILES       := $(wildcard $(C_SUBDIR)/*.c)
 ifeq (,$(findstring $(CFILES_GENERATED),$(CFILES)))
 CFILES       += $(CFILES_GENERATED)
 endif
+# Reusable engine extensions (pure logic + their FE8 adapters).
+CFILES       += $(wildcard src/engine_mechanics/*.c)
 ASM_S_FILES  := $(wildcard $(ASM_SUBDIR)/*.s)
 SRC_S_FILES  := src/rom_header.s src/crt0.s src/m4a_1.s src/libagbsyscall.s
 DATA_S_FILES := $(wildcard $(DATA_SUBDIR)/*.s)
@@ -252,6 +257,18 @@ $(ELF): $(ALL_OBJECTS) $(OBJECTS_LST) $(LDSCRIPT) $(SYM_FILES)
 
 %.gba: %.elf
 	$(OBJCOPY) --strip-debug -O binary --pad-to 0x9000000 --gap-fill=0xff $< $@
+
+SKILL_FORCE:
+
+.PHONY: SKILL_FORCE
+
+$(DEPS_DIR)/skill_hack.flags: SKILL_FORCE
+	@mkdir -p $(DEPS_DIR)
+	@printf '%s\n' '$(if $(filter 1,$(SKILL_TEST_HACK)),set,unset)' > $@.new
+	@cmp -s $@.new $@ || mv $@.new $@
+	@$(RM) -f $@.new
+
+src/bmskills.o: $(DEPS_DIR)/skill_hack.flags
 
 $(C_OBJECTS): %.o: %.c $(DEPS_DIR)/%.d
 	@$(MAKEDEP)

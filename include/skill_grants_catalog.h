@@ -1,0 +1,13 @@
+#ifndef SKILL_GRANTS_CATALOG_H
+#define SKILL_GRANTS_CATALOG_H
+
+#include "prelude.h"
+#include "engine_mechanics/skill_condition.h"
+
+#define SKILL_CATALOG_DEFS_COUNT   0
+#define SKILL_CATALOG_GRANTS_COUNT 0
+
+static CONST_DATA struct SkillDef sSkillDefs[] = { {0} };
+static CONST_DATA struct SkillGrant sSkillGrants[] = { {0} };
+
+#endif

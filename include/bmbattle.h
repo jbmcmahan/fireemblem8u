@@ -101,6 +101,7 @@ enum {
     BATTLE_CONFIG_MAPANIMS = (1 << 7),
     BATTLE_CONFIG_PROMOTION_PREP = (1 << 8),
     BATTLE_CONFIG_DANCERING = (1 << 9),
+    BATTLE_CONFIG_MAPCOMBAT = (1 << 10),
 };
 
 struct BattleHit {
@@ -164,6 +165,8 @@ extern struct BattleHit* gBattleHitIterator;
 void BattleApplyGameStateUpdates(void);
 void BattleGenerateSimulation(struct Unit* actor, struct Unit* target, int x, int y, int actorWpnSlot);
 void BattleGenerateReal(struct Unit* actor, struct Unit* target);
+void BattleGenerateMapSimulation(struct Unit* actor, struct Unit* target, int x, int y, int actorWpnSlot);
+void BattleGenerateMapReal(struct Unit* actor, struct Unit* target);
 void BattleGenerateBallistaSimulation(struct Unit* actor, struct Unit* target, int x, int y);
 void BattleGenerateBallistaReal(struct Unit* actor, struct Unit* target);
 void BattleGenerate(struct Unit* actor, struct Unit* target);

@@ -1,0 +1,43 @@
+#include "unity.h"
+
+#include "engine_mechanics/skill_condition.h"
+#include "constants/characters.h"
+#include "constants/classes.h"
+
+#include "skill_grants_catalog.h"
+
+void setUp(void) {}
+void tearDown(void) {}
+
+static void test_default_catalog_is_empty(void)
+{
+    TEST_ASSERT_EQUAL_INT(0, SKILL_CATALOG_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(0, SKILL_CATALOG_GRANTS_COUNT);
+}
+
+static void test_default_catalog_validates_clean(void)
+{
+    TEST_ASSERT_EQUAL_INT(
+        SKILL_CATALOG_OK,
+        SkillValidateCatalog(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT));
+}
+
+static void test_default_catalog_assigns_nobody(void)
+{
+    struct SkillCritContext c;
+    c.charId = CHARACTER_SETH;
+    c.classId = CLASS_PALADIN;
+    c.currentHp = 13;
+    c.effectiveMaxHp = 30;
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+}
+
+int main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_default_catalog_is_empty);
+    RUN_TEST(test_default_catalog_validates_clean);
+    RUN_TEST(test_default_catalog_assigns_nobody);
+    return UNITY_END();
+}

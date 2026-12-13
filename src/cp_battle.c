@@ -555,7 +555,7 @@ s8 AiIsBadFight(struct AiCombatSimulationSt* st) {
 //! FE8U = 0x0803DEC8
 s8 AiSimulateBattleAgainstTargetAtPosition(struct AiCombatSimulationSt* st) {
     if (st->itemSlot != 0xFFFF) {
-        BattleGenerateSimulation(gActiveUnit, GetUnit(st->targetId), st->xMove, st->yMove, st->itemSlot);
+        BattleGenerateMapSimulation(gActiveUnit, GetUnit(st->targetId), st->xMove, st->yMove, st->itemSlot);
     } else {
         BattleGenerateBallistaSimulation(gActiveUnit, GetUnit(st->targetId), st->xMove, st->yMove);
     }

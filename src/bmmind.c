@@ -285,7 +285,7 @@ s8 ActionCombat(ProcPtr proc) {
     if (gActionData.itemSlotIndex == BU_ISLOT_BALLISTA) {
         BattleGenerateBallistaReal(GetUnit(gActionData.subjectIndex), target);
     } else {
-        BattleGenerateReal(GetUnit(gActionData.subjectIndex), target);
+        BattleGenerateMapReal(GetUnit(gActionData.subjectIndex), target);
     }
 
     Proc_StartBlocking(sProcScr_CombatAction, proc);

@@ -18,6 +18,7 @@
 #include "bmsave.h"
 #include "ekrbattle.h"
 #include "bmbattle.h"
+#include "bmskills.h"
 #include "mapanim.h"
 #include "worldmap.h"
 
@@ -172,6 +173,21 @@ void BattleGenerateReal(struct Unit* actor, struct Unit* target) {
     BattleGenerateRealInternal(actor, target);
 }
 
+void BattleGenerateMapSimulation(struct Unit* actor, struct Unit* target, int x, int y, int actorWpnSlot) {
+    if (x < 0 && y < 0) {
+        x = actor->xPos;
+        y = actor->yPos;
+    }
+
+    gBattleStats.config = BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_MAPCOMBAT;
+    BattleGenerateSimulationInternal(actor, target, x, y, actorWpnSlot);
+}
+
+void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
+    gBattleStats.config = BATTLE_CONFIG_REAL | BATTLE_CONFIG_MAPCOMBAT;
+    BattleGenerateRealInternal(actor, target);
+}
+
 void BattleGenerateBallistaSimulation(struct Unit* actor, struct Unit* target, int x, int y) {
     gBattleStats.config = BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_BALLISTA;
     BattleGenerateSimulationInternal(actor, target, x, y, 0);
@@ -185,6 +201,12 @@ void BattleGenerateBallistaReal(struct Unit* actor, struct Unit* target) {
 void BattleGenerate(struct Unit* actor, struct Unit* target) {
     ComputeBattleUnitStats(&gBattleActor, &gBattleTarget);
     ComputeBattleUnitStats(&gBattleTarget, &gBattleActor);
+
+    if ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && (target != NULL) &&
+        (gActionData.scriptedBattleHits == NULL)) {
+        ApplySkillRawCritBonus(&gBattleActor);
+        ApplySkillRawCritBonus(&gBattleTarget);
+    }
 
     ComputeBattleUnitEffectiveStats(&gBattleActor, &gBattleTarget);
     ComputeBattleUnitEffectiveStats(&gBattleTarget, &gBattleActor);
@@ -227,6 +249,9 @@ void BattleGenerateUiStats(struct Unit* unit, s8 itemSlot) {
 
     SetBattleUnitWeapon(&gBattleActor, itemSlot);
     ComputeBattleUnitStats(&gBattleActor, &gBattleTarget);
+
+    if ((itemSlot != BU_ISLOT_BALLISTA) && !(unit->state & US_IN_BALLISTA))
+        ApplySkillRawCritBonus(&gBattleActor);
 
     if (GetItemIndex(gBattleActor.weapon) == ITEM_SWORD_RUNESWORD) {
         gBattleActor.battleAttack -= gBattleActor.unit.pow / 2;

@@ -1,0 +1,23 @@
+#ifndef SKILL_GRANTS_CATALOG_SETH_H
+#define SKILL_GRANTS_CATALOG_SETH_H
+
+#include "prelude.h"
+#include "engine_mechanics/skill_condition.h"
+#include "constants/characters.h"
+
+#define SKILL_BLOOD_FURY 1
+
+#define SKILL_CATALOG_DEFS_COUNT   1
+#define SKILL_CATALOG_GRANTS_COUNT 1
+
+static CONST_DATA struct SkillDef sSkillDefs[] =
+{
+    { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED },
+};
+
+static CONST_DATA struct SkillGrant sSkillGrants[] =
+{
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_BLOOD_FURY },
+};
+
+#endif
