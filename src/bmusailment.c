@@ -22,6 +22,9 @@
 #include "bmlib.h"
 #include "eventinfo.h"
 #include "bmusailment.h"
+#include "mapanim.h"
+#include "bmskills.h"
+#include "engine_mechanics/skill_phase_display.h"
 #include "constants/songs.h"
 
 extern u16 gUnknown_08A032AC[];
@@ -83,6 +86,39 @@ void BeginUnitHealAnim(struct Unit* unit, int hp) {
     gBattleActor.weaponBefore = ITEM_VULNERARY;
 
     AddUnitHp(&gBattleActor.unit, hp);
+
+    gBattleHitIterator->hpChange = gBattleActor.hpInitial - gBattleActor.unit.curHP;
+
+    BattleHitTerminate();
+    BeginBattleAnimations();
+
+    return;
+}
+
+void BeginSkillHealAnim(struct Unit* unit, int originalHp, int healAmount) {
+
+    struct Unit tempUnit;
+    u8 statusIndex;
+
+    if (unit == NULL || unit->pCharacterData == NULL || unit->pClassData == NULL)
+        return;
+    if (healAmount <= 0 || healAmount > 255)
+        return;
+    if (!SkillPhaseDisplayPrepareHealAnim((s16)originalHp, (u8)healAmount, (s32)GetUnitMaxHp(unit), unit->statusIndex, UNIT_STATUS_RECOVER, UNIT_STATUS_NONE, &statusIndex))
+        return;
+
+    tempUnit = *unit;
+    tempUnit.curHP = originalHp;
+    tempUnit.statusIndex = statusIndex;
+
+    BattleInitItemEffect(&tempUnit, -1);
+
+    gBattleActor.unit.maxHP = unit->maxHP;
+
+    gBattleActor.weapon = ITEM_VULNERARY;
+    gBattleActor.weaponBefore = ITEM_VULNERARY;
+
+    AddUnitHp(&gBattleActor.unit, healAmount);
 
     gBattleHitIterator->hpChange = gBattleActor.hpInitial - gBattleActor.unit.curHP;
 
@@ -598,6 +634,351 @@ PROC_LABEL(1),
 
     PROC_GOTO(0),
 
+    PROC_END,
+};
+
+struct SkillPhaseHealDisplayProc {
+    PROC_HEADER;
+
+    u8 displayActive;
+    u16 hiddenDepId;
+    struct SkillPhaseDisplayQueue queue;
+};
+
+typedef char SkillPhaseHealDisplayProcSizeCheck[(sizeof(struct SkillPhaseHealDisplayProc) <= sizeof(struct Proc)) ? 1 : -1];
+typedef char SkillPhaseHealDisplayProcDisplayActiveOffsetCheck[((offsetof(struct SkillPhaseHealDisplayProc, displayActive) == 0x29) ? 1 : -1)];
+typedef char SkillPhaseHealDisplayProcHiddenDepIdOffsetCheck[((offsetof(struct SkillPhaseHealDisplayProc, hiddenDepId) == 0x2A) ? 1 : -1)];
+typedef char SkillPhaseHealDisplayProcQueueOffsetCheck[((offsetof(struct SkillPhaseHealDisplayProc, queue) == 0x2C) ? 1 : -1)];
+
+void SkillPhaseHealDisplay_Fill(ProcPtr proc, const struct SkillPhaseDisplayQueue * queue) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    if (displayProc == NULL || queue == NULL)
+        return;
+
+    displayProc->queue = *queue;
+    displayProc->queue.cursor = 0;
+    displayProc->displayActive = 0;
+    displayProc->hiddenDepId = 0;
+
+    return;
+}
+
+void SkillPhaseHealDisplay_Init(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    displayProc->queue.cursor = 0;
+    displayProc->displayActive = 0;
+    displayProc->hiddenDepId = 0;
+
+    if (SkillPhaseDisplayCapacity(displayProc->queue.faction) <= 0) {
+        Proc_End(proc);
+        return;
+    }
+
+    if (SkillPhaseDisplayCount(&displayProc->queue) <= 0) {
+        Proc_End(proc);
+        return;
+    }
+
+    return;
+}
+
+static s8 SkillPhaseHealDisplay_GetRecipient(u16 depId, u8 faction, struct SkillPhaseDisplayRecipient * outRecipient) {
+
+    struct Unit * unit;
+
+    if (outRecipient == NULL)
+        return 0;
+    if (!SkillDeployIdIsLive(depId))
+        return 0;
+    if (!SkillPhaseDisplayDepIdIsValidForFaction(depId, faction))
+        return 0;
+
+    unit = GetUnit((int)depId);
+    if (unit == NULL || !UNIT_IS_VALID(unit))
+        return 0;
+    if (unit->pClassData == NULL)
+        return 0;
+
+    outRecipient->hasCharacterData = unit->pCharacterData != NULL;
+    outRecipient->hasClassData = unit->pClassData != NULL;
+    outRecipient->factionMatches = (u8)UNIT_FACTION(unit) == faction;
+    outRecipient->state = (s32)unit->state;
+    outRecipient->rejectStateMask = (s32)(US_HIDDEN | US_BIT9 | US_UNDER_A_ROOF | US_UNAVAILABLE | US_RESCUED);
+    outRecipient->xPos = (s32)unit->xPos;
+    outRecipient->yPos = (s32)unit->yPos;
+    outRecipient->mapWidth = (s32)gBmMapSize.x;
+    outRecipient->mapHeight = (s32)gBmMapSize.y;
+    outRecipient->curHp = (s32)unit->curHP;
+    outRecipient->maxHp = (s32)GetUnitMaxHp(unit);
+    outRecipient->spriteHidden = GetUnitSpriteHideFlag(unit) != 0;
+    outRecipient->chapterVisionRange = (s32)gPlaySt.chapterVisionRange;
+    outRecipient->hasFogMap = gBmMapFog != NULL && unit->xPos >= 0 && unit->yPos >= 0 && unit->xPos < gBmMapSize.x && unit->yPos < gBmMapSize.y;
+    outRecipient->fogValue = outRecipient->hasFogMap ? (s32)gBmMapFog[unit->yPos][unit->xPos] : 0;
+
+    return 1;
+}
+
+static void SkillPhaseHealDisplay_MoveCamera(void * context, s32 xPos, s32 yPos) {
+
+    EnsureCameraOntoPosition((ProcPtr)context, (int)xPos, (int)yPos);
+
+    return;
+}
+
+static void SkillPhaseHealDisplay_HideSprite(u16 depId) {
+
+    struct Unit * unit;
+
+    unit = GetUnit((int)depId);
+    if (unit == NULL || !UNIT_IS_VALID(unit))
+        return;
+
+    HideUnitSprite(unit);
+
+    return;
+}
+
+static void SkillPhaseHealDisplay_ShowSprite(u16 depId) {
+
+    struct Unit * unit;
+
+    unit = GetUnit((int)depId);
+    if (unit == NULL || !UNIT_IS_VALID(unit))
+        return;
+    if (!SkillPhaseDisplayShouldRestoreSprite(1, GetUnitSpriteHideFlag(unit)))
+        return;
+
+    ShowUnitSprite(unit);
+
+    return;
+}
+
+static void SkillPhaseHealDisplay_StartHealAnim(u16 depId, s16 originalHp, u8 delta) {
+
+    struct Unit * unit;
+
+    unit = GetUnit((int)depId);
+    if (unit == NULL || !UNIT_IS_VALID(unit))
+        return;
+
+    BeginSkillHealAnim(unit, (int)originalHp, (int)delta);
+
+    return;
+}
+
+static void SkillPhaseHealDisplay_ReleaseMovingSprite(u16 depId) {
+
+    struct MuProc * registeredMu;
+    struct MuProc * mu;
+    struct Unit * liveUnit;
+    struct SkillPhaseDisplayMovingSprite candidate;
+    int i;
+
+    registeredMu = gManimSt.actor[0].mu;
+    if (registeredMu == NULL)
+        return;
+    liveUnit = GetUnit((int)depId);
+    if (liveUnit == NULL)
+        return;
+
+    for (i = 0; i < MU_MAX_COUNT; i++) {
+        mu = GetMu(i);
+        if (mu == NULL)
+            continue;
+        candidate.lookupIndex = i;
+        candidate.mu = mu;
+        candidate.registeredMu = registeredMu;
+        candidate.muUnit = mu->unit;
+        candidate.battleActorUnit = &gBattleActor.unit;
+        candidate.liveUnit = liveUnit;
+        candidate.actorUnit = gManimSt.actor[0].unit;
+        candidate.actorBu = gManimSt.actor[0].bu;
+        candidate.battleActor = &gBattleActor;
+        candidate.config = mu->config;
+        candidate.configMu = mu->config != NULL ? mu->config->mu : NULL;
+        candidate.muSlot = mu->slot;
+        candidate.configSlot = mu->config != NULL ? mu->config->slot : 0;
+        candidate.state = mu->state;
+        if (SkillPhaseDisplayShouldReleaseMovingSprite(depId, gBattleActor.unit.index, &candidate))
+            EndMu(mu);
+        if (mu == registeredMu)
+            return;
+    }
+
+    return;
+}
+
+static s32 SkillPhaseHealDisplay_GameLock(void) {
+
+    return (s32)GetGameLock();
+}
+
+static const struct SkillPhaseDisplayEngine sSkillPhaseHealDisplayEngine = {
+    SkillPhaseHealDisplay_GetRecipient,
+    SkillPhaseHealDisplay_MoveCamera,
+    SkillPhaseHealDisplay_HideSprite,
+    SkillPhaseHealDisplay_ShowSprite,
+    SkillPhaseHealDisplay_StartHealAnim,
+    SkillPhaseHealDisplay_ReleaseMovingSprite,
+    SkillPhaseHealDisplay_GameLock,
+};
+
+struct SkillPhaseHealDisplayCleanupProc {
+    PROC_HEADER;
+
+    u8 _pad29[0x2C - 0x29];
+    struct SkillPhaseDisplayCleanup state;
+};
+
+typedef char SkillPhaseHealDisplayCleanupProcSizeCheck[(sizeof(struct SkillPhaseHealDisplayCleanupProc) <= sizeof(struct Proc)) ? 1 : -1];
+typedef char SkillPhaseHealDisplayCleanupProcStateOffsetCheck[((offsetof(struct SkillPhaseHealDisplayCleanupProc, state) == 0x2C) ? 1 : -1)];
+
+static ProcPtr SkillPhaseHealDisplay_StartCleanup(u16 depId) {
+
+    struct SkillPhaseHealDisplayCleanupProc * cleanupProc;
+
+    cleanupProc = (struct SkillPhaseHealDisplayCleanupProc *)Proc_Start(gProcScr_SkillPhaseHealDisplayCleanup, PROC_TREE_2);
+    if (cleanupProc == NULL)
+        return NULL;
+
+    if (!SkillPhaseDisplayCleanupInit(&cleanupProc->state, depId)) {
+        Proc_End((ProcPtr)cleanupProc);
+        return NULL;
+    }
+
+    return (ProcPtr)cleanupProc;
+}
+
+void SkillPhaseHealDisplay_CleanupOnLoop(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayCleanupProc * cleanupProc;
+
+    cleanupProc = (struct SkillPhaseHealDisplayCleanupProc *)proc;
+    if (!SkillPhaseDisplayStepCleanup(&cleanupProc->state, &sSkillPhaseHealDisplayEngine))
+        return;
+
+    Proc_End(proc);
+
+    return;
+}
+
+void SkillPhaseHealDisplay_Check(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+    s8 result;
+
+    result = SkillPhaseDisplayStepCheck(&displayProc->queue, &sSkillPhaseHealDisplayEngine);
+    if (result == SKILL_PHASE_DISPLAY_STEP_END) {
+        Proc_End(proc);
+        return;
+    }
+    if (result == SKILL_PHASE_DISPLAY_STEP_SKIP) {
+        Proc_Goto(proc, 0);
+        return;
+    }
+
+    return;
+}
+
+void SkillPhaseHealDisplay_Watch(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+    s8 result;
+
+    result = SkillPhaseDisplayStepWatch(&displayProc->queue, &sSkillPhaseHealDisplayEngine, proc);
+    if (result == SKILL_PHASE_DISPLAY_STEP_END) {
+        Proc_End(proc);
+        return;
+    }
+    if (result == SKILL_PHASE_DISPLAY_STEP_SKIP) {
+        Proc_Goto(proc, 0);
+        return;
+    }
+
+    return;
+}
+
+void SkillPhaseHealDisplay_Display(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+    s8 result;
+
+    result = SkillPhaseDisplayStepDisplay(&displayProc->queue, &displayProc->displayActive, &displayProc->hiddenDepId, &sSkillPhaseHealDisplayEngine, NULL);
+    if (result == SKILL_PHASE_DISPLAY_STEP_END) {
+        Proc_End(proc);
+        return;
+    }
+    if (result == SKILL_PHASE_DISPLAY_STEP_SKIP) {
+        Proc_Goto(proc, 0);
+        return;
+    }
+
+    return;
+}
+
+s8 SkillPhaseHealDisplay_Wait(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    return SkillPhaseDisplayShouldWaitForAnim(displayProc->displayActive, (s32)GetGameLock());
+}
+
+void SkillPhaseHealDisplay_Finish(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    SkillPhaseDisplayStepFinish(&displayProc->displayActive, &displayProc->hiddenDepId, &sSkillPhaseHealDisplayEngine);
+
+    return;
+}
+
+void SkillPhaseHealDisplay_Next(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    SkillPhaseDisplayConsume(&displayProc->queue);
+
+    return;
+}
+
+void SkillPhaseHealDisplay_OnEnd(ProcPtr proc) {
+
+    struct SkillPhaseHealDisplayProc * displayProc = (struct SkillPhaseHealDisplayProc *)proc;
+
+    if (SkillPhaseDisplayShouldSpawnCleanupOnEnd(displayProc->displayActive, displayProc->hiddenDepId))
+        SkillPhaseHealDisplay_StartCleanup(displayProc->hiddenDepId);
+
+    return;
+}
+
+struct ProcCmd CONST_DATA gProcScr_SkillPhaseHealDisplay[] = {
+    PROC_SET_END_CB(SkillPhaseHealDisplay_OnEnd),
+    PROC_SLEEP(0),
+    PROC_CALL(SkillPhaseHealDisplay_Init),
+
+PROC_LABEL(0),
+    PROC_CALL(SkillPhaseHealDisplay_Check),
+    PROC_CALL(SkillPhaseHealDisplay_Watch),
+    PROC_SLEEP(0),
+
+    PROC_CALL(SkillPhaseHealDisplay_Display),
+    PROC_SLEEP(0),
+
+    PROC_WHILE(SkillPhaseHealDisplay_Wait),
+    PROC_CALL(SkillPhaseHealDisplay_Finish),
+    PROC_CALL(SkillPhaseHealDisplay_Next),
+
+    PROC_GOTO(0),
+
+    PROC_END,
+};
+
+struct ProcCmd CONST_DATA gProcScr_SkillPhaseHealDisplayCleanup[] = {
+    PROC_REPEAT(SkillPhaseHealDisplay_CleanupOnLoop),
     PROC_END,
 };
 

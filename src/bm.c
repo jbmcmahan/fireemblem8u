@@ -21,6 +21,7 @@
 #include "soundwrapper.h"
 #include "bmmap.h"
 #include "bmphase.h"
+#include "bmskills.h"
 #include "bmusailment.h"
 #include "bmsave.h"
 #include "worldmap.h"
@@ -83,6 +84,8 @@ PROC_LABEL(9),
 
     PROC_START_CHILD_BLOCKING(gProcScr_StatusDecayDisplay),
     PROC_START_CHILD_BLOCKING(gProcScr_TerrainHealDisplay),
+    PROC_CALL_2(StartPhaseSkillHealDisplay),
+    PROC_WHILE_EXISTS(gProcScr_SkillPhaseHealDisplayCleanup),
     PROC_START_CHILD_BLOCKING(gProcScr_PoisonDamageDisplay),
     PROC_START_CHILD_BLOCKING(gProcScr_GorgonEggHatchDisplay),
 

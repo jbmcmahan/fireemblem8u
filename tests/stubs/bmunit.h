@@ -1,0 +1,55 @@
+#ifndef FE8U_HOST_STUB_BMUNIT_H
+#define FE8U_HOST_STUB_BMUNIT_H
+
+#include "global.h"
+
+struct CharacterData
+{
+    u8 number;
+};
+
+struct ClassData
+{
+    u8 number;
+};
+
+struct Unit
+{
+    const struct CharacterData * pCharacterData;
+    const struct ClassData * pClassData;
+    s8 index;
+    u32 state;
+    s8 xPos;
+    s8 yPos;
+    s8 maxHP;
+    s8 curHP;
+};
+
+#define UNIT_IS_VALID(aUnit) ((aUnit) && (aUnit)->pCharacterData)
+#define UNIT_CHAR_ID(aUnit) ((aUnit)->pCharacterData->number)
+#define UNIT_CLASS_ID(aUnit) ((aUnit)->pClassData->number)
+#define UNIT_FACTION(aUnit) ((aUnit)->index & 0xC0)
+
+enum
+{
+    FACTION_BLUE = 0x00,
+    FACTION_GREEN = 0x40,
+    FACTION_RED = 0x80,
+    FACTION_PURPLE = 0xC0,
+};
+
+enum
+{
+    US_DEAD = (1 << 2),
+    US_NOT_DEPLOYED = (1 << 3),
+    US_RESCUED = (1 << 5),
+    US_BIT16 = (1 << 16),
+};
+
+#define US_UNAVAILABLE (US_DEAD | US_NOT_DEPLOYED | US_BIT16)
+
+struct Unit * GetUnit(int id);
+int GetUnitMaxHp(struct Unit * unit);
+void AddUnitHp(struct Unit * unit, int amount);
+
+#endif

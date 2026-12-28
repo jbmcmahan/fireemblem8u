@@ -320,6 +320,11 @@ SECTIONS
         src/bmbattle.o(.text);
         src/bmskills.o(.text);
         src/engine_mechanics/skill_condition.o(.text);
+        src/engine_mechanics/skill_target.o(.text);
+        src/engine_mechanics/skill_phase.o(.text);
+        src/engine_mechanics/skill_phase_start.o(.text);
+        src/engine_mechanics/skill_phase_display.o(.text);
+        src/engine_mechanics/skill_roster.o(.text);
         src/bmtrade.o(.text);
         src/bmtrick.o(.text);
         src/bmusemind.o(.text);
@@ -651,6 +656,11 @@ SECTIONS
         . = ALIGN(4); src/bmbattle.o(.rodata);
         . = ALIGN(4); src/bmskills.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_target.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_phase.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_roster.o(.rodata);
         . = ALIGN(4); src/bmtrade.o(.rodata);
         . = ALIGN(4); src/bmusemind.o(.rodata);
         . = ALIGN(4); src/menu_def.o(.rodata);
@@ -659,6 +669,7 @@ SECTIONS
         . = ALIGN(4); src/prep_sallycursor.o(.rodata);
         . = ALIGN(4); src/unitinfowindow.o(.rodata);
         . = ALIGN(4); src/bb.o(.rodata);
+        . = ALIGN(4); src/bmusailment.o(.rodata);
         . = ALIGN(4); src/bksel.o(.rodata);
         . = ALIGN(4); src/bmdifficulty.o(.rodata);
         . = ALIGN(4); src/cp_phase.o(.rodata);
@@ -896,6 +907,11 @@ SECTIONS
         . = ALIGN(4); src/bmbattle.o(.data);
         . = ALIGN(4); src/bmskills.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_target.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_phase.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_roster.o(.data);
         . = ALIGN(4); src/bmtrade.o(.data);
         . = ALIGN(4); src/bmtrick.o(.data);
         . = ALIGN(4); src/bmusemind.o(.data);

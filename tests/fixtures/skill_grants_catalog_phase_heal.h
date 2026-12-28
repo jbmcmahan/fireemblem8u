@@ -1,0 +1,41 @@
+#ifndef SKILL_GRANTS_CATALOG_PHASE_HEAL_H
+#define SKILL_GRANTS_CATALOG_PHASE_HEAL_H
+
+#include "prelude.h"
+#include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_phase.h"
+#include "constants/characters.h"
+#include "constants/classes.h"
+
+#define SKILL_PHASE_FIXTURE_BLOOD_FURY 1
+#define SKILL_PHASE_FIXTURE_ALLY_HEAL 2
+
+#define SKILL_PHASE_FIXTURE_DEFS_COUNT   2
+#define SKILL_PHASE_FIXTURE_CRIT_COUNT   1
+#define SKILL_PHASE_FIXTURE_PHASE_COUNT  1
+#define SKILL_PHASE_FIXTURE_GRANTS_COUNT 3
+
+static CONST_DATA struct SkillDef sPhaseFixtureDefs[] =
+{
+    { SKILL_PHASE_FIXTURE_BLOOD_FURY, SKILL_EFFECT_RAW_CRIT },
+    { SKILL_PHASE_FIXTURE_ALLY_HEAL, SKILL_EFFECT_PHASE_HEAL },
+};
+
+static CONST_DATA struct SkillCritEffect sPhaseFixtureCritEffects[] =
+{
+    { SKILL_PHASE_FIXTURE_BLOOD_FURY, 10, SKILL_COND_WOUNDED },
+};
+
+static CONST_DATA struct SkillPhaseEffect sPhaseFixturePhaseEffects[] =
+{
+    { SKILL_PHASE_FIXTURE_ALLY_HEAL, { 1, 5, SKILL_TARGET_POLICY_LOWEST_HP_FRACTION, SKILL_PHASE_COMBINE_SUM, 10, SKILL_PHASE_TARGET_SINGLE, SKILL_PHASE_HEAL_FLAT, 0 } },
+};
+
+static CONST_DATA struct SkillGrant sPhaseFixtureGrants[] =
+{
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_PHASE_FIXTURE_BLOOD_FURY },
+    { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_PHASE_FIXTURE_ALLY_HEAL },
+    { SKILL_GRANT_CLASS, CLASS_CLERIC, SKILL_PHASE_FIXTURE_ALLY_HEAL },
+};
+
+#endif

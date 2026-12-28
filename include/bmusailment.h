@@ -1,7 +1,11 @@
 #ifndef GUARD_BMUSAILMENT_H
 #define GUARD_BMUSAILMENT_H
 
+struct SkillPhaseDisplayQueue;
+
 void ApplyHazardHealing(ProcPtr, struct Unit*, int, int);
+void BeginSkillHealAnim(struct Unit*, int, int);
+void SkillPhaseHealDisplay_Fill(ProcPtr, const struct SkillPhaseDisplayQueue *);
 // ??? RenderMapForFogFadeIfUnitDied(???);
 // ??? BeginUnitHealAnim(???);
 // ??? BeginUnitPoisonDamageAnim(???);
@@ -46,6 +50,8 @@ void BeginUnitCritDamageAnim(struct Unit*, int);
 // ??? TrapDamageDisplay_Next(???);
 
 extern struct ProcCmd CONST_DATA gProcScr_TerrainHealDisplay[];
+extern struct ProcCmd CONST_DATA gProcScr_SkillPhaseHealDisplay[];
+extern struct ProcCmd CONST_DATA gProcScr_SkillPhaseHealDisplayCleanup[];
 extern struct ProcCmd CONST_DATA gProcScr_PoisonDamageDisplay[];
 extern struct ProcCmd CONST_DATA gProcScr_GorgonEggHatchDisplay[];
 extern struct ProcCmd CONST_DATA gProcScr_StatusDecayDisplay[];

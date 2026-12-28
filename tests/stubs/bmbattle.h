@@ -1,0 +1,15 @@
+#ifndef FE8U_HOST_STUB_BMBATTLE_H
+#define FE8U_HOST_STUB_BMBATTLE_H
+
+#include "global.h"
+#include "bmunit.h"
+
+struct BattleUnit
+{
+    struct Unit unit;
+    u16 weapon;
+    short battleCritRate;
+    s8 hpInitial;
+};
+
+#endif

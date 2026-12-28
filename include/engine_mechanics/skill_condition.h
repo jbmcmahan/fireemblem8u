@@ -2,6 +2,7 @@
 #define ENGINE_MECHANICS_SKILL_CONDITION_H
 
 #include "gba/types.h"
+#include "engine_mechanics/skill_phase.h"
 
 enum
 {
@@ -22,7 +23,19 @@ struct SkillGrant
     u16 skillId;
 };
 
+enum
+{
+    SKILL_EFFECT_RAW_CRIT,
+    SKILL_EFFECT_PHASE_HEAL,
+};
+
 struct SkillDef
+{
+    u16 skillId;
+    u8 effectKind; // SKILL_EFFECT_*
+};
+
+struct SkillCritEffect
 {
     u16 skillId;
     s8 rawCritBonus;
@@ -69,18 +82,20 @@ enum SkillCatalogError
     SKILL_CATALOG_OK,
     SKILL_CATALOG_BAD_REF,
     SKILL_CATALOG_DUP_DEF,
+    SKILL_CATALOG_DUP_EFFECT,
+    SKILL_CATALOG_BAD_ARG,
+    SKILL_CATALOG_BAD_ID,
+    SKILL_CATALOG_BAD_KIND,
+    SKILL_CATALOG_BAD_CONFIG,
 };
 
-s32 SkillEvalRawCritBonus(
-    const struct SkillGrant * grants, u8 grantCount,
-    const struct SkillDef * defs, u8 defCount,
-    const struct SkillCritContext * ctx,
-    struct SkillTraceBuffer * trace);
 
+s8 SkillUnitHasSkill(const struct SkillGrant * grants, s32 grantCount, u16 charId, u16 classId, u16 skillId);
+s32 SkillEvalRawCritBonus(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillCritContext * ctx, struct SkillTraceBuffer * trace);
 s32 SkillEffectiveMaxHp(s32 battleMaxHp, s32 equippedWeaponBonus, s32 combatWeaponBonus);
+s8 SkillIsWounded(s32 currentHp, s32 effectiveMaxHp);
 
-enum SkillCatalogError SkillValidateCatalog(
-    const struct SkillGrant * grants, u8 grantCount,
-    const struct SkillDef * defs, s32 defCount);
+enum SkillCatalogError SkillValidateCatalog(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount);
+enum SkillCatalogError SkillValidateCatalogWithPhase(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount);
 
 #endif

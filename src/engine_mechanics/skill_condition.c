@@ -4,15 +4,20 @@
 #define NULL ((void *)0)
 #endif
 
-static s8 SkillConditionMet(const struct SkillDef * def, const struct SkillCritContext * ctx)
+s8 SkillIsWounded(s32 currentHp, s32 effectiveMaxHp)
 {
-    switch (def->conditionKind)
+    return (currentHp > 0) && (currentHp < effectiveMaxHp);
+}
+
+static s8 SkillConditionMet(const struct SkillCritEffect * effect, const struct SkillCritContext * ctx)
+{
+    switch (effect->conditionKind)
     {
     case SKILL_COND_ALWAYS:
         return 1;
 
     case SKILL_COND_WOUNDED:
-        return (ctx->currentHp > 0) && (ctx->currentHp < ctx->effectiveMaxHp);
+        return SkillIsWounded(ctx->currentHp, ctx->effectiveMaxHp);
 
     default:
         return 0;
@@ -37,47 +42,77 @@ static void SkillTracePush(struct SkillTraceBuffer * trace, u8 kind, u16 skillId
     }
 }
 
-static s8 SkillGrantSourceMatches(const struct SkillGrant * grant, const struct SkillCritContext * ctx)
+static s8 SkillGrantSourceMatches(const struct SkillGrant * grant, u16 charId, u16 classId)
 {
     switch (grant->source)
     {
     case SKILL_GRANT_CHARACTER:
-        return grant->ownerId == ctx->charId;
+        return grant->ownerId == charId;
 
     case SKILL_GRANT_CLASS:
-        return grant->ownerId == ctx->classId;
+        return grant->ownerId == classId;
 
     default:
         return 0;
     }
 }
 
+s8 SkillUnitHasSkill(
+    const struct SkillGrant * grants, s32 grantCount,
+    u16 charId, u16 classId, u16 skillId)
+{
+    const struct SkillGrant * scan;
+
+    if (grants == NULL || grantCount <= 0 || skillId == 0)
+        return 0;
+
+    for (scan = grants; scan < grants + grantCount; scan++)
+    {
+        if (scan->skillId == skillId && SkillGrantSourceMatches(scan, charId, classId))
+            return 1;
+    }
+
+    return 0;
+}
+
 s32 SkillEvalRawCritBonus(
-    const struct SkillGrant * grants, u8 grantCount,
-    const struct SkillDef * defs, u8 defCount,
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
     const struct SkillCritContext * ctx,
     struct SkillTraceBuffer * trace)
 {
     const struct SkillGrant * scan;
     const struct SkillDef * def;
+    const struct SkillCritEffect * effect;
     struct SkillGrant seen[SKILL_MAX_UNIQUE_IDS];
     u8 seenCount;
     s32 delta;
     s32 i;
     s32 j;
 
-    if (grants == NULL || defs == NULL || ctx == NULL)
+    if (grants == NULL || defs == NULL || critEffects == NULL || ctx == NULL)
         return 0;
+    if (grantCount < 0)
+        grantCount = 0;
+    if (defCount < 0)
+        defCount = 0;
+    if (critEffectCount < 0)
+        critEffectCount = 0;
 
     delta = 0;
     seenCount = 0;
 
     for (scan = grants; scan < grants + grantCount; scan++)
     {
-        if (!SkillGrantSourceMatches(scan, ctx))
+        if (!SkillGrantSourceMatches(scan, ctx->charId, ctx->classId))
             continue;
 
-        SkillTracePush(trace, SKILL_TRACE_GRANT_MATCH, scan->skillId, delta);
+        if (scan->skillId == 0)
+        {
+            SkillTracePush(trace, SKILL_TRACE_INVALID_REF, scan->skillId, delta);
+            continue;
+        }
 
         def = NULL;
         for (j = 0; j < defCount; j++)
@@ -94,6 +129,27 @@ s32 SkillEvalRawCritBonus(
             SkillTracePush(trace, SKILL_TRACE_INVALID_REF, scan->skillId, delta);
             continue;
         }
+
+        if (def->effectKind != SKILL_EFFECT_RAW_CRIT)
+            continue;
+
+        effect = NULL;
+        for (j = 0; j < critEffectCount; j++)
+        {
+            if (critEffects[j].skillId == scan->skillId)
+            {
+                effect = &critEffects[j];
+                break;
+            }
+        }
+
+        if (effect == NULL)
+        {
+            SkillTracePush(trace, SKILL_TRACE_INVALID_REF, scan->skillId, delta);
+            continue;
+        }
+
+        SkillTracePush(trace, SKILL_TRACE_GRANT_MATCH, scan->skillId, delta);
 
         if (seenCount >= SKILL_MAX_UNIQUE_IDS)
         {
@@ -117,10 +173,10 @@ s32 SkillEvalRawCritBonus(
         seenCount++;
 
         SkillTracePush(trace, SKILL_TRACE_CONDITION, scan->skillId, delta);
-        if (!SkillConditionMet(def, ctx))
+        if (!SkillConditionMet(effect, ctx))
             continue;
 
-        delta += def->rawCritBonus;
+        delta += effect->rawCritBonus;
         SkillTracePush(trace, SKILL_TRACE_RAW_DELTA, scan->skillId, delta);
     }
 
@@ -133,25 +189,59 @@ s32 SkillEffectiveMaxHp(s32 battleMaxHp, s32 equippedWeaponBonus, s32 combatWeap
 }
 
 enum SkillCatalogError SkillValidateCatalog(
-    const struct SkillGrant * grants, u8 grantCount,
-    const struct SkillDef * defs, s32 defCount)
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount)
+{
+    return SkillValidateCatalogWithPhase(
+        grants, grantCount, defs, defCount,
+        critEffects, critEffectCount, NULL, 0);
+}
+
+enum SkillCatalogError SkillValidateCatalogWithPhase(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount)
 {
     const struct SkillGrant * scan;
     s32 i;
     s32 j;
 
-    if (defs == NULL || defCount <= 0)
-    {
-        if (grants == NULL || grantCount == 0)
-            return SKILL_CATALOG_OK;
+    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0)
+        return SKILL_CATALOG_BAD_ARG;
+    if (grants == NULL && grantCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
+    if (defs == NULL && defCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
+    if (critEffects == NULL && critEffectCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
+    if (phaseEffects == NULL && phaseEffectCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
 
-        return SKILL_CATALOG_BAD_REF;
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].skillId == 0)
+            return SKILL_CATALOG_BAD_ID;
+
+        if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL)
+            return SKILL_CATALOG_BAD_KIND;
+
+        for (j = i + 1; j < defCount; j++)
+        {
+            if (defs[i].skillId == defs[j].skillId)
+                return SKILL_CATALOG_DUP_DEF;
+        }
     }
 
     if (grants != NULL && grantCount > 0)
     {
         for (scan = grants; scan < grants + grantCount; scan++)
         {
+            if (scan->skillId == 0)
+                return SKILL_CATALOG_BAD_ID;
+
             for (j = 0; j < defCount; j++)
             {
                 if (defs[j].skillId == scan->skillId)
@@ -163,12 +253,77 @@ enum SkillCatalogError SkillValidateCatalog(
         }
     }
 
+    if (critEffects != NULL && critEffectCount > 0)
+    {
+        for (i = 0; i < critEffectCount; i++)
+        {
+            if (critEffects[i].skillId == 0)
+                return SKILL_CATALOG_BAD_ID;
+
+            for (j = i + 1; j < critEffectCount; j++)
+            {
+                if (critEffects[i].skillId == critEffects[j].skillId)
+                    return SKILL_CATALOG_DUP_EFFECT;
+            }
+        }
+
+        for (i = 0; i < critEffectCount; i++)
+        {
+            for (j = 0; j < defCount; j++)
+            {
+                if (defs[j].skillId == critEffects[i].skillId)
+                    break;
+            }
+            if (j == defCount || defs[j].effectKind != SKILL_EFFECT_RAW_CRIT)
+                return SKILL_CATALOG_BAD_REF;
+        }
+    }
+
     for (i = 0; i < defCount; i++)
     {
-        for (j = i + 1; j < defCount; j++)
+        if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT)
+            continue;
+
+        for (j = 0; j < critEffectCount; j++)
         {
-            if (defs[i].skillId == defs[j].skillId)
-                return SKILL_CATALOG_DUP_DEF;
+            if (critEffects != NULL && critEffects[j].skillId == defs[i].skillId)
+                break;
+        }
+        if (j == critEffectCount)
+            return SKILL_CATALOG_BAD_REF;
+    }
+
+    if (phaseEffects != NULL && phaseEffectCount > 0)
+    {
+        for (i = 0; i < phaseEffectCount; i++)
+        {
+            if (phaseEffects[i].skillId == 0)
+                return SKILL_CATALOG_BAD_ID;
+
+            for (j = i + 1; j < phaseEffectCount; j++)
+            {
+                if (phaseEffects[i].skillId == phaseEffects[j].skillId)
+                    return SKILL_CATALOG_DUP_EFFECT;
+            }
+        }
+
+        for (i = 0; i < phaseEffectCount; i++)
+        {
+            for (j = 0; j < defCount; j++)
+            {
+                if (defs[j].skillId == phaseEffects[i].skillId)
+                    break;
+            }
+            if (j == defCount || defs[j].effectKind != SKILL_EFFECT_PHASE_HEAL)
+                return SKILL_CATALOG_BAD_REF;
+        }
+
+        for (i = 0; i < phaseEffectCount; i++)
+        {
+            const struct SkillPhaseConfig * config = &phaseEffects[i].config;
+
+            if (!SkillPhaseConfigIsValid(config))
+                return SKILL_CATALOG_BAD_CONFIG;
         }
     }
 

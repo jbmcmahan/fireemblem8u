@@ -8,12 +8,21 @@
 #define SKILL_BLOOD_FURY 1
 
 #define SKILL_CATALOG_DEFS_COUNT   1
+#define SKILL_CATALOG_CRIT_COUNT   1
+#define SKILL_CATALOG_PHASE_COUNT  0
 #define SKILL_CATALOG_GRANTS_COUNT 1
 
 static CONST_DATA struct SkillDef sSkillDefs[] =
 {
+    { SKILL_BLOOD_FURY, SKILL_EFFECT_RAW_CRIT },
+};
+
+static CONST_DATA struct SkillCritEffect sSkillCritEffects[] =
+{
     { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED },
 };
+
+static CONST_DATA struct SkillPhaseEffect sSkillPhaseEffects[] = { {0} };
 
 static CONST_DATA struct SkillGrant sSkillGrants[] =
 {

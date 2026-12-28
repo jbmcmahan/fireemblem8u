@@ -9,6 +9,7 @@
 #include "skill_grants_catalog_seth.h"
 #include "fixtures/skill_grants_catalog_duplicate.h"
 #include "fixtures/skill_grants_catalog_invalid.h"
+#include "fixtures/skill_grants_catalog_mixed.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -22,6 +23,26 @@ static struct SkillCritContext ctx(int charId, int classId, int hp, int maxHp)
     c.effectiveMaxHp = maxHp;
     return c;
 }
+// Eval helper for tests that only care about crit effects: derives a
+// RAW_CRIT registry entry for each crit effect, then calls the real
+// evaluator with both tables.
+// grantCount is s32 to match the production API: helpers must never
+// silently narrow counts.
+static s32 eval_crit(const struct SkillGrant * grants, s32 grantCount,
+                     const struct SkillCritEffect * crit, s32 critCount,
+                     const struct SkillCritContext * c, struct SkillTraceBuffer * trace)
+{
+    static struct SkillDef registry[130];
+    s32 i;
+
+    for (i = 0; i < critCount; i++)
+    {
+        registry[i].skillId = crit[i].skillId;
+        registry[i].effectKind = SKILL_EFFECT_RAW_CRIT;
+    }
+    return SkillEvalRawCritBonus(grants, grantCount, registry, critCount, crit, critCount, c, trace);
+}
+
 
 // ---------------------------------------------------------------------------
 // Condition and scoring (Seth catalog: Blood Fury, wounded, +10)
@@ -31,42 +52,42 @@ static void test_injured_gets_bonus(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL));
 }
 
 static void test_full_hp_gets_nothing(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 30);
     TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL));
 }
 
 static void test_ko_hp_gets_nothing(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 0, 30);
     TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL));
 }
 
 static void test_one_below_max_triggers(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 29, 30);
     TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL));
 }
 
 static void test_non_assignee_gets_nothing(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_EIRIKA, CLASS_PALADIN, 5, 30);
     TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL));
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL));
 }
 
 static void test_personal_and_class_grant_applies_once(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
-        sFixtureDupGrants, SKILL_FIXTURE_DUP_GRANTS_COUNT, sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, &c, NULL));
+        sFixtureDupGrants, SKILL_FIXTURE_DUP_GRANTS_COUNT, sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, sFixtureDupCritEffects, SKILL_FIXTURE_DUP_CRIT_COUNT, &c, NULL));
 }
 
 static void test_class_grant_alone_applies(void)
@@ -74,12 +95,12 @@ static void test_class_grant_alone_applies(void)
     // Same fixture, but the unit is a different Paladin: only the class grant matches.
     struct SkillCritContext c = ctx(CHARACTER_EIRIKA, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
-        sFixtureDupGrants, SKILL_FIXTURE_DUP_GRANTS_COUNT, sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, &c, NULL));
+        sFixtureDupGrants, SKILL_FIXTURE_DUP_GRANTS_COUNT, sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, sFixtureDupCritEffects, SKILL_FIXTURE_DUP_CRIT_COUNT, &c, NULL));
 }
 
 static void test_distinct_skills_sum(void)
 {
-    static const struct SkillDef defs[] = {
+    static const struct SkillCritEffect defs[] = {
         { 1, 10, SKILL_COND_WOUNDED },
         { 2, 5, SKILL_COND_ALWAYS },
     };
@@ -89,17 +110,17 @@ static void test_distinct_skills_sum(void)
     };
     struct SkillCritContext hurt = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     struct SkillCritContext full = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 30);
-    TEST_ASSERT_EQUAL_INT(15, SkillEvalRawCritBonus(grants, 2, defs, 2, &hurt, NULL));
-    TEST_ASSERT_EQUAL_INT(5, SkillEvalRawCritBonus(grants, 2, defs, 2, &full, NULL));
+    TEST_ASSERT_EQUAL_INT(15, eval_crit(grants, 2, defs, 2, &hurt, NULL));
+    TEST_ASSERT_EQUAL_INT(5, eval_crit(grants, 2, defs, 2, &full, NULL));
 }
 
 static void test_null_and_empty_tables_safe(void)
 {
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillCritEffect defs[] = { { 1, 10, SKILL_COND_ALWAYS } };
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(NULL, 0, defs, 1, &c, NULL));
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(sSkillGrants, 0, defs, 1, &c, NULL));
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, defs, 0, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(NULL, 0, defs, 1, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(sSkillGrants, 0, defs, 1, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, defs, 0, &c, NULL));
 }
 
 static void test_hp_semantics_use_effective_max_not_base(void)
@@ -108,14 +129,14 @@ static void test_hp_semantics_use_effective_max_not_base(void)
     // snapshot reports, so a unit whose effective max rose stays "wounded"
     // at its old base max, and full health is judged against the effective
     // max only.
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { 1, 10, SKILL_COND_WOUNDED } };
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
     };
     struct SkillCritContext effMaxInjured = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 33);
     struct SkillCritContext effMaxFull = ctx(CHARACTER_SETH, CLASS_PALADIN, 33, 33);
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &effMaxInjured, NULL));
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(grants, 1, defs, 1, &effMaxFull, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &effMaxInjured, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, 1, defs, 1, &effMaxFull, NULL));
 }
 
 static void test_selected_item_hp_bonus_snapshot(void)
@@ -132,7 +153,7 @@ static void test_selected_item_hp_bonus_snapshot(void)
     // Switching to a weapon with a smaller bonus lowers the effective max.
     TEST_ASSERT_EQUAL_INT(30, SkillEffectiveMaxHp(32, 2, 0));
 
-    static const struct SkillDef defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_BLOOD_FURY },
     };
@@ -140,8 +161,8 @@ static void test_selected_item_hp_bonus_snapshot(void)
         CHARACTER_SETH, CLASS_PALADIN, 30,
         SkillEffectiveMaxHp(30, 0, 2)); // AI simulation snapshot
     struct SkillCritContext real = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 32); // post-equip combat
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &preview, NULL));
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &real, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &preview, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &real, NULL));
 }
 
 static void test_stateless_resnapshot_detects_mid_combat_injury(void)
@@ -149,14 +170,14 @@ static void test_stateless_resnapshot_detects_mid_combat_injury(void)
     // The evaluator holds no state: the same context is re-snapshotted per
     // combat. A unit hurt after a full-HP fight earns nothing that fight and
     // everything in the next combat's snapshot.
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { 1, 10, SKILL_COND_WOUNDED } };
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
     };
     struct SkillCritContext firstFight = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 30);
     struct SkillCritContext nextFight = ctx(CHARACTER_SETH, CLASS_PALADIN, 18, 30);
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(grants, 1, defs, 1, &firstFight, NULL));
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &nextFight, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, 1, defs, 1, &firstFight, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &nextFight, NULL));
 }
 
 static void test_both_combat_roles_use_same_evaluation(void)
@@ -166,12 +187,12 @@ static void test_both_combat_roles_use_same_evaluation(void)
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_BLOOD_FURY },
     };
-    static const struct SkillDef defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
     struct SkillCritContext forecastSnapshot = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     struct SkillCritContext realSnapshot = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(
-        SkillEvalRawCritBonus(grants, 1, defs, 1, &forecastSnapshot, NULL),
-        SkillEvalRawCritBonus(grants, 1, defs, 1, &realSnapshot, NULL));
+        eval_crit(grants, 1, defs, 1, &forecastSnapshot, NULL),
+        eval_crit(grants, 1, defs, 1, &realSnapshot, NULL));
 }
 
 static void test_simultaneous_holders_both_bonus(void)
@@ -179,21 +200,21 @@ static void test_simultaneous_holders_both_bonus(void)
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_BLOOD_FURY },
     };
-    static const struct SkillDef defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
     struct SkillCritContext attacker = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     struct SkillCritContext defender = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     // Same owner on both sides: one delta per fresh battle copy, not shared.
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &attacker, NULL));
-    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(grants, 1, defs, 1, &defender, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &attacker, NULL));
+    TEST_ASSERT_EQUAL_INT(10, eval_crit(grants, 1, defs, 1, &defender, NULL));
 }
 
 static void test_repeated_previews_identical(void)
 {
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     s32 first = SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL);
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL);
     s32 again = SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL);
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL);
     TEST_ASSERT_EQUAL_INT(first, again);
     TEST_ASSERT_EQUAL_INT(10, first);
 }
@@ -203,7 +224,7 @@ static void test_invalid_reference_ignored_while_valid_applies(void)
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
         sFixtureInvalidGrants, SKILL_FIXTURE_INVALID_GRANTS_COUNT,
-        sFixtureInvalidDefs, SKILL_FIXTURE_INVALID_DEFS_COUNT, &c, NULL));
+        sFixtureInvalidDefs, SKILL_FIXTURE_INVALID_DEFS_COUNT, sFixtureInvalidCritEffects, SKILL_FIXTURE_INVALID_CRIT_COUNT, &c, NULL));
 }
 
 static void test_129_definitions_final_definition_resolves(void)
@@ -211,7 +232,8 @@ static void test_129_definitions_final_definition_resolves(void)
     // Regression: the catalog iteration indices were signed 8-bit, so any
     // catalog with more than 127 definitions wrapped before reaching its
     // tail. The grant references the final (129th) definition.
-    static struct SkillDef defs[129];
+    static struct SkillCritEffect defs[129];
+    static struct SkillDef registry[129];
     static struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 129 },
     };
@@ -223,10 +245,12 @@ static void test_129_definitions_final_definition_resolves(void)
         defs[i].skillId = (u16)(i + 1);
         defs[i].rawCritBonus = 1;
         defs[i].conditionKind = SKILL_COND_ALWAYS;
+        registry[i].skillId = (u16)(i + 1);
+        registry[i].effectKind = SKILL_EFFECT_RAW_CRIT;
     }
 
-    TEST_ASSERT_EQUAL_INT(1, SkillEvalRawCritBonus(grants, 1, defs, 129, &c, NULL));
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 1, defs, 129));
+    TEST_ASSERT_EQUAL_INT(1, eval_crit(grants, 1, defs, 129, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 1, registry, 129, defs, 129));
 }
 
 static void test_unknown_grant_source_ignored(void)
@@ -234,9 +258,9 @@ static void test_unknown_grant_source_ignored(void)
     static const struct SkillGrant grants[] = {
         { 99, CHARACTER_SETH, 1 },
     };
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillCritEffect defs[] = { { 1, 10, SKILL_COND_ALWAYS } };
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
-    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(grants, 1, defs, 1, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, 1, defs, 1, &c, NULL));
 }
 
 // ---------------------------------------------------------------------------
@@ -247,13 +271,18 @@ static void test_shipped_seth_catalog_is_valid_and_assigns_seth(void)
 {
     TEST_ASSERT_EQUAL_INT(
         SKILL_CATALOG_OK,
-        SkillValidateCatalog(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT));
+        SkillValidateCatalog(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT));
     TEST_ASSERT_EQUAL_INT(1, SKILL_CATALOG_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(1, SKILL_CATALOG_CRIT_COUNT);
+    TEST_ASSERT_EQUAL_INT(0, SKILL_CATALOG_PHASE_COUNT);
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithPhase(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT));
     TEST_ASSERT_EQUAL_INT(SKILL_GRANT_CHARACTER, sSkillGrants[0].source);
     TEST_ASSERT_EQUAL_INT(CHARACTER_SETH, sSkillGrants[0].ownerId);
     TEST_ASSERT_EQUAL_INT(SKILL_BLOOD_FURY, sSkillGrants[0].skillId);
-    TEST_ASSERT_EQUAL_INT(10, sSkillDefs[0].rawCritBonus);
-    TEST_ASSERT_EQUAL_INT(SKILL_COND_WOUNDED, sSkillDefs[0].conditionKind);
+    TEST_ASSERT_EQUAL_INT(SKILL_EFFECT_RAW_CRIT, sSkillDefs[0].effectKind);
+    TEST_ASSERT_EQUAL_INT(10, sSkillCritEffects[0].rawCritBonus);
+    TEST_ASSERT_EQUAL_INT(SKILL_COND_WOUNDED, sSkillCritEffects[0].conditionKind);
 }
 
 static void test_invalid_catalog_bad_ref(void)
@@ -262,41 +291,168 @@ static void test_invalid_catalog_bad_ref(void)
         SKILL_CATALOG_BAD_REF,
         SkillValidateCatalog(
             sFixtureInvalidGrants, SKILL_FIXTURE_INVALID_GRANTS_COUNT,
-            sFixtureInvalidDefs, SKILL_FIXTURE_INVALID_DEFS_COUNT));
+            sFixtureInvalidDefs, SKILL_FIXTURE_INVALID_DEFS_COUNT,
+            sFixtureInvalidCritEffects, SKILL_FIXTURE_INVALID_CRIT_COUNT));
 }
 
 static void test_duplicate_definition_catalog(void)
 {
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_ALWAYS }, { 1, 5, SKILL_COND_ALWAYS } };
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT }, { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
     static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
     TEST_ASSERT_EQUAL_INT(
-        SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(grants, 1, defs, 2));
+        SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(grants, 1, defs, 2, crit, 1));
+}
+
+static void test_duplicate_crit_effect_catalog(void)
+{
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS }, { 1, 5, SKILL_COND_ALWAYS } };
+    TEST_ASSERT_EQUAL_INT(
+        SKILL_CATALOG_DUP_EFFECT, SkillValidateCatalog(NULL, 0, defs, 1, crit, 2));
+}
+
+static void test_crit_skill_without_effect_rejected(void)
+{
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
+    TEST_ASSERT_EQUAL_INT(
+        SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+}
+
+static void test_crit_effect_for_non_crit_skill_rejected(void)
+{
+    static const struct SkillDef defs[] = { { 2, SKILL_EFFECT_PHASE_HEAL } };
+    static const struct SkillCritEffect crit[] = { { 2, 0, SKILL_COND_ALWAYS } };
+    TEST_ASSERT_EQUAL_INT(
+        SKILL_CATALOG_BAD_REF, SkillValidateCatalog(NULL, 0, defs, 1, crit, 1));
+}
+
+static struct SkillPhaseConfig phase_config_valid(void)
+{
+    struct SkillPhaseConfig config;
+
+    config.rangeMin = 1;
+    config.rangeMax = 2;
+    config.targetPolicy = SKILL_TARGET_POLICY_LOWEST_HP_FRACTION;
+    config.combinePolicy = SKILL_PHASE_COMBINE_HIGHEST;
+    config.healAmount = 5;
+    config.targetMode = SKILL_PHASE_TARGET_SINGLE;
+    config.healMode = SKILL_PHASE_HEAL_FLAT;
+    config.healPercent = 0;
+
+    return config;
+}
+
+static enum SkillCatalogError validate_with_phase_config(struct SkillPhaseConfig config)
+{
+    static const struct SkillDef defs[] = { { 7, SKILL_EFFECT_PHASE_HEAL } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 7 } };
+    struct SkillPhaseEffect effect;
+
+    effect.skillId = 7;
+    effect.config = config;
+
+    return SkillValidateCatalogWithPhase(
+        grants, 1, defs, 1, NULL, 0, &effect, 1);
+}
+
+static void test_phase_heal_flat_single_config_is_valid(void)
+{
+    TEST_ASSERT_EQUAL_INT(
+        SKILL_CATALOG_OK, validate_with_phase_config(phase_config_valid()));
+}
+
+static void test_phase_heal_percent_boundary_configs_are_valid(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.healMode = SKILL_PHASE_HEAL_PERCENT_MAX;
+    config.healPercent = 1;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, validate_with_phase_config(config));
+
+    config.healPercent = 100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_all_target_flat_config_is_valid(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.targetMode = SKILL_PHASE_TARGET_ALL_IN_RANGE;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_invalid_target_mode_rejected(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.targetMode = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_invalid_heal_mode_rejected(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.healMode = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_zero_percent_rejected(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.healMode = SKILL_PHASE_HEAL_PERCENT_MAX;
+    config.healPercent = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_over_100_percent_rejected(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.healMode = SKILL_PHASE_HEAL_PERCENT_MAX;
+    config.healPercent = 101;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
+}
+
+static void test_phase_heal_zero_or_negative_flat_rejected(void)
+{
+    struct SkillPhaseConfig config = phase_config_valid();
+
+    config.healAmount = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
+
+    config.healAmount = -5;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, validate_with_phase_config(config));
 }
 
 static void test_empty_catalog_valid(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(NULL, 0, NULL, 0, NULL, 0));
     // Zeroed sentinel tables with zero counts stay valid too.
     TEST_ASSERT_EQUAL_INT(
         SKILL_CATALOG_OK,
-        SkillValidateCatalog(sSkillGrants, 0, sSkillDefs, 0));
+        SkillValidateCatalog(sSkillGrants, 0, sSkillDefs, 0, sSkillCritEffects, 0));
 }
 
 static void test_definitions_validated_without_grants(void)
 {
     // Duplicate definitions are a catalog error even when nothing is granted.
-    static const struct SkillDef defs[] = { { 1, 10, SKILL_COND_ALWAYS }, { 1, 5, SKILL_COND_ALWAYS } };
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(NULL, 0, defs, 2));
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT }, { 1, SKILL_EFFECT_RAW_CRIT } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(NULL, 0, defs, 2, NULL, 0));
     // And clean definitions with zero grants stay valid.
-    static const struct SkillDef clean[] = { { 1, 10, SKILL_COND_ALWAYS }, { 2, 5, SKILL_COND_ALWAYS } };
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(NULL, 0, clean, 2));
+    static const struct SkillDef clean[] = { { 1, SKILL_EFFECT_RAW_CRIT }, { 2, SKILL_EFFECT_PHASE_HEAL } };
+    static const struct SkillCritEffect cleanCrit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(NULL, 0, clean, 2, cleanCrit, 1));
 }
 
 static void test_grants_without_definitions_rejected(void)
 {
     // A nonempty grant table with zero definitions could never resolve.
     static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, NULL, 0, NULL, 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -308,12 +464,12 @@ static void test_trace_records_match_condition_delta(void)
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_FIXTURE_BLOOD_FURY },
     };
-    static const struct SkillDef defs[] = { { SKILL_FIXTURE_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { SKILL_FIXTURE_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
     struct SkillTraceBuffer trace = { 0 };
     struct SkillCritContext injured = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     struct SkillCritContext full = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 30);
 
-    s32 deltaHurt = SkillEvalRawCritBonus(grants, 1, defs, 1, &injured, &trace);
+    s32 deltaHurt = eval_crit(grants, 1, defs, 1, &injured, &trace);
     TEST_ASSERT_EQUAL_INT(10, deltaHurt);
     TEST_ASSERT_EQUAL_INT(3, trace.count);
     TEST_ASSERT_EQUAL_INT(0, trace.overflow);
@@ -324,7 +480,7 @@ static void test_trace_records_match_condition_delta(void)
     TEST_ASSERT_EQUAL_INT(10, trace.events[2].value);
 
     trace.count = 0;
-    s32 deltaFull = SkillEvalRawCritBonus(grants, 1, defs, 1, &full, &trace);
+    s32 deltaFull = eval_crit(grants, 1, defs, 1, &full, &trace);
     TEST_ASSERT_EQUAL_INT(0, deltaFull);
     TEST_ASSERT_EQUAL_INT(2, trace.count);
     TEST_ASSERT_EQUAL_INT(SKILL_TRACE_GRANT_MATCH, trace.events[0].kind);
@@ -337,7 +493,7 @@ static void test_trace_records_duplicate(void)
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     s32 delta = SkillEvalRawCritBonus(
         sFixtureDupGrants, SKILL_FIXTURE_DUP_GRANTS_COUNT,
-        sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, &c, &trace);
+        sFixtureDupDefs, SKILL_FIXTURE_DUP_DEFS_COUNT, sFixtureDupCritEffects, SKILL_FIXTURE_DUP_CRIT_COUNT, &c, &trace);
     TEST_ASSERT_EQUAL_INT(10, delta);
     TEST_ASSERT_EQUAL_INT(0, trace.overflow);
 
@@ -355,11 +511,11 @@ static void test_null_trace_result_identical(void)
     static const struct SkillGrant grants[] = {
         { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_BLOOD_FURY },
     };
-    static const struct SkillDef defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
+    static const struct SkillCritEffect defs[] = { { SKILL_BLOOD_FURY, 10, SKILL_COND_WOUNDED } };
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     TEST_ASSERT_EQUAL_INT(
-        SkillEvalRawCritBonus(grants, 1, defs, 1, &c, NULL),
-        SkillEvalRawCritBonus(grants, 1, defs, 1, &c, &(struct SkillTraceBuffer) { 0 }));
+        eval_crit(grants, 1, defs, 1, &c, NULL),
+        eval_crit(grants, 1, defs, 1, &c, &(struct SkillTraceBuffer) { 0 }));
 }
 
 static void test_full_trace_overflows_without_changing_result(void)
@@ -368,7 +524,7 @@ static void test_full_trace_overflows_without_changing_result(void)
     // SKILL_MAX_UNIQUE_IDS (the rest are flagged, not applied), and the trace
     // flags overflow while writes stay bounded.
     static struct SkillGrant grants[40];
-    static struct SkillDef defs[40];
+    static struct SkillCritEffect defs[40];
     struct SkillTraceBuffer trace = { 0 };
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     int i;
@@ -383,8 +539,8 @@ static void test_full_trace_overflows_without_changing_result(void)
         defs[i].conditionKind = SKILL_COND_ALWAYS;
     }
 
-    s32 withTrace = SkillEvalRawCritBonus(grants, 40, defs, 40, &c, &trace);
-    s32 withoutTrace = SkillEvalRawCritBonus(grants, 40, defs, 40, &c, NULL);
+    s32 withTrace = eval_crit(grants, 40, defs, 40, &c, &trace);
+    s32 withoutTrace = eval_crit(grants, 40, defs, 40, &c, NULL);
 
     TEST_ASSERT_EQUAL_INT(withoutTrace, withTrace);
     TEST_ASSERT_EQUAL_INT(SKILL_MAX_UNIQUE_IDS, withTrace); // scoring cap
@@ -397,9 +553,9 @@ static void test_trace_disabled_enabled_full_equivalence(void)
     struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
     struct SkillTraceBuffer trace = { 0 };
     s32 off = SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, NULL);
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, NULL);
     s32 on = SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, &trace);
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, &trace);
     TEST_ASSERT_EQUAL_INT(off, on);
     TEST_ASSERT_EQUAL_INT(10, off);
 }
@@ -410,11 +566,367 @@ static void test_evaluator_is_pure(void)
     struct SkillCritContext before = c;
     struct SkillTraceBuffer trace = { 0 };
     SkillEvalRawCritBonus(
-        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, &c, &trace);
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, &c, &trace);
     TEST_ASSERT_EQUAL_INT(before.charId, c.charId);
     TEST_ASSERT_EQUAL_INT(before.classId, c.classId);
     TEST_ASSERT_EQUAL_INT(before.currentHp, c.currentHp);
     TEST_ASSERT_EQUAL_INT(before.effectiveMaxHp, c.effectiveMaxHp);
+}
+
+// ---------------------------------------------------------------------------
+// Mixed combat + non-combat catalog (Blood Fury + ally heal)
+// ---------------------------------------------------------------------------
+
+static void test_mixed_catalog_validates(void)
+{
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT,
+        sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT));
+}
+
+static void test_mixed_catalog_ownership(void)
+{
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_SETH, CLASS_PALADIN, SKILL_MIXED_BLOOD_FURY));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_EIRIKA, CLASS_PALADIN, SKILL_MIXED_BLOOD_FURY));
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_EIRIKA, CLASS_PALADIN, SKILL_MIXED_ALLY_HEAL));
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_FRANZ, CLASS_CLERIC, SKILL_MIXED_ALLY_HEAL));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_SETH, CLASS_PALADIN, SKILL_MIXED_ALLY_HEAL));
+}
+
+static void test_mixed_catalog_crit_evaluation(void)
+{
+    struct SkillCritContext wounded = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+    struct SkillCritContext full = ctx(CHARACTER_SETH, CLASS_PALADIN, 30, 30);
+    struct SkillCritContext medic = ctx(CHARACTER_EIRIKA, CLASS_CLERIC, 13, 30);
+
+    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &wounded, NULL));
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &full, NULL));
+    // The ally-healing skill alone contributes nothing.
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &medic, NULL));
+}
+
+static void test_mixed_catalog_ally_heal_trace_is_silent(void)
+{
+    struct SkillTraceBuffer trace = { 0 };
+    struct SkillCritContext medic = ctx(CHARACTER_EIRIKA, CLASS_CLERIC, 13, 30);
+
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &medic, &trace));
+    TEST_ASSERT_EQUAL_INT(0, trace.count);
+    TEST_ASSERT_EQUAL_INT(0, trace.overflow);
+}
+
+static void test_mixed_catalog_unit_owning_both_skills(void)
+{
+    // Seth as a Cleric: Blood Fury by character, ally heal by class.
+    struct SkillCritContext wounded = ctx(CHARACTER_SETH, CLASS_CLERIC, 13, 30);
+    struct SkillTraceBuffer trace = { 0 };
+
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_SETH, CLASS_CLERIC, SKILL_MIXED_BLOOD_FURY));
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, CHARACTER_SETH, CLASS_CLERIC, SKILL_MIXED_ALLY_HEAL));
+    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &wounded, &trace));
+    // Exactly one crit event sequence: no ally-heal events at all.
+    TEST_ASSERT_EQUAL_INT(3, trace.count);
+    TEST_ASSERT_EQUAL_INT(SKILL_TRACE_RAW_DELTA, trace.events[2].kind);
+}
+
+static void test_mixed_catalog_duplicate_grants_do_not_double_count(void)
+{
+    // Eirika the Cleric matches both ally-heal grants; crit stays 0
+    // and the non-combat grants consume no deduplication capacity, so
+    // a crit skill on the same unit still applies exactly once.
+    struct SkillTraceBuffer trace = { 0 };
+    struct SkillCritContext medic = ctx(CHARACTER_EIRIKA, CLASS_CLERIC, 13, 30);
+    struct SkillCritContext both = ctx(CHARACTER_SETH, CLASS_CLERIC, 13, 30);
+
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &medic, &trace));
+    TEST_ASSERT_EQUAL_INT(0, trace.count);
+    TEST_ASSERT_EQUAL_INT(10, SkillEvalRawCritBonus(
+        sMixedGrants, SKILL_MIXED_GRANTS_COUNT, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT, &both, &trace));
+}
+
+static void test_mixed_catalog_undefined_reference_still_rejected(void)
+{
+    static const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_BLOOD_FURY },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 0x7F },
+    };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        grants, 2, sMixedDefs, SKILL_MIXED_DEFS_COUNT,
+        sMixedCritEffects, SKILL_MIXED_CRIT_COUNT));
+}
+
+// ---------------------------------------------------------------------------
+// Grant-count boundaries: 255 / 256 / 257 grants (u8 wrap regression)
+// ---------------------------------------------------------------------------
+
+#define BOUNDARY_MAX_GRANTS 257
+
+// n grants; the first n-1 belong to Eirika (no match for the queried
+// context), and the final grant gives skill 1 to Seth. With finalValid=0
+// the final grant instead references the undefined skill 0x7F.
+static void build_boundary_grants(struct SkillGrant * grants, s32 n, int finalValid)
+{
+    s32 i;
+
+    for (i = 0; i < n - 1; i++)
+    {
+        grants[i].source = SKILL_GRANT_CHARACTER;
+        grants[i].ownerId = CHARACTER_EIRIKA;
+        grants[i].skillId = 1;
+    }
+    grants[n - 1].source = SKILL_GRANT_CHARACTER;
+    grants[n - 1].ownerId = CHARACTER_SETH;
+    grants[n - 1].skillId = finalValid ? 1 : 0x7F;
+}
+
+static void test_boundary_255_256_257_grants_agree(void)
+{
+    // Regression: grant counts used to be u8 in evaluation and validation
+    // while ownership took s32, so a 256-entry catalog wrapped the count
+    // to zero in two of the three APIs. All three must agree at and past
+    // the old boundary; there is no 255-grant catalog limit.
+    static struct SkillGrant grants[BOUNDARY_MAX_GRANTS];
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    const s32 counts[] = { 255, 256, 257 };
+    struct SkillCritContext seth = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+    struct SkillCritContext eirika = ctx(CHARACTER_EIRIKA, CLASS_PALADIN, 13, 30);
+    int k;
+
+    for (k = 0; k < 3; k++)
+    {
+        s32 n = counts[k];
+        build_boundary_grants(grants, n, 1);
+
+        // Valid skill appears only in the final grant: ownership, crit
+        // evaluation and validation must all see the full table.
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, SkillUnitHasSkill(
+            grants, n, CHARACTER_SETH, CLASS_PALADIN, 1), "ownership");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(10, SkillEvalRawCritBonus(
+            grants, n, defs, 1, crit, 1, &seth, NULL), "crit");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(10, SkillEvalRawCritBonus(
+            grants, n, defs, 1, crit, 1, &eirika, NULL), "crit other owner");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(SKILL_CATALOG_OK, SkillValidateCatalog(
+            grants, n, defs, 1, crit, 1), "validate");
+
+        // Undefined skill appears only in the final grant: validation
+        // rejects the full table, evaluation awards nothing from it,
+        // and ownership (catalog-independent) still sees the grant.
+        build_boundary_grants(grants, n, 0);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+            grants, n, defs, 1, crit, 1), "validate undefined final");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, SkillEvalRawCritBonus(
+            grants, n, defs, 1, crit, 1, &seth, NULL), "crit undefined final");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, SkillUnitHasSkill(
+            grants, n, CHARACTER_SETH, CLASS_PALADIN, 0x7F), "ownership final grant");
+    }
+}
+
+static void test_boundary_invalid_final_grant_traced(void)
+{
+    // The undefined final grant is flagged INVALID_REF and awards nothing,
+    // while every earlier valid grant still applies once.
+    static struct SkillGrant grants[257];
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    struct SkillTraceBuffer trace = { 0 };
+    struct SkillCritContext seth = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+
+    build_boundary_grants(grants, 257, 0);
+    // Seth holds nothing this catalog grants him (the earlier grants
+    // belong to Eirika and the final one is undefined), so the delta
+    // stays 0 while the invalid grant is still flagged.
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(
+        grants, 257, defs, 1, crit, 1, &seth, &trace));
+    // Earlier grants target Eirika and emit nothing; the only event is the
+    // INVALID_REF for the undefined final grant.
+    TEST_ASSERT_EQUAL_INT(1, trace.count);
+    TEST_ASSERT_EQUAL_INT(0, trace.overflow);
+    TEST_ASSERT_EQUAL_INT(SKILL_TRACE_INVALID_REF, trace.events[0].kind);
+    TEST_ASSERT_EQUAL_UINT16(0x7F, trace.events[0].skillId);
+}
+
+static void test_negative_grant_counts_safe(void)
+{
+    static const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
+    };
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+
+    // Negative counts must be treated as empty, never as pointer bases or
+    // wrapped loop bounds.
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(
+        grants, -1, CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(
+        NULL, -5, CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, -1, crit, 1, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, -2147483647 - 1, crit, 1, &c, NULL));
+    // A negative crit count empties the crit table: the grant then has no
+    // effect, so nothing applies.
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(grants, 1, crit, -1, &c, NULL));
+
+    // Validation rejects negative counts outright.
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(grants, -1, defs, 1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(NULL, 0, defs, -1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(NULL, 0, defs, 1, crit, -1));
+}
+
+static void test_empty_grant_tables_with_valid_registry(void)
+{
+    static const struct SkillGrant sentinelGrants[] = { { 0 } };
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+
+    // NULL with zero count and sentinel table with zero count are both
+    // valid empty grant tables, at every width boundary.
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(NULL, 0, defs, 1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(sentinelGrants, 0, defs, 1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(NULL, 0, CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, eval_crit(NULL, 0, crit, 1, &c, NULL));
+}
+
+// ---------------------------------------------------------------------------
+// Catalog validation: skill identity, effect kinds, counts and pointers
+// ---------------------------------------------------------------------------
+
+static void test_zero_id_registry_entry_rejected(void)
+{
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT }, { 0, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
+
+    // Malformed zero-ID entry mixed in with a valid one.
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 2, crit, 1));
+    // A lone zero-ID registry entry is rejected too.
+    static const struct SkillDef onlyZero[] = { { 0, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect zeroCrit[] = { { 0, 10, SKILL_COND_ALWAYS } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        NULL, 0, onlyZero, 1, zeroCrit, 1));
+}
+
+static void test_zero_id_cannot_award_crit_bonus(void)
+{
+    // The critical review case: a catalog shaped so the old validator
+    // passed could award +10 while ownership said "not owned", because
+    // skillId 0 is the absence sentinel. Evaluation must never award it.
+    static const struct SkillDef defs[] = { { 0, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 0, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 0 } };
+    struct SkillCritContext c = ctx(CHARACTER_SETH, CLASS_PALADIN, 13, 30);
+
+    TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(grants, 1, defs, 1, crit, 1, &c, NULL));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitHasSkill(grants, 1, CHARACTER_SETH, CLASS_PALADIN, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, crit, 1));
+}
+
+static void test_zero_id_grant_rejected(void)
+{
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 0 },
+    };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 2, defs, 1, crit, 1));
+}
+
+static void test_zero_id_crit_effect_rejected(void)
+{
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS }, { 0, 5, SKILL_COND_ALWAYS } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, crit, 2));
+}
+
+static void test_unknown_effect_kind_rejected(void)
+{
+    // An unrecognized effectKind is a catalog error, not an implicitly
+    // valid non-combat skill, even when nothing grants it.
+    static const struct SkillDef unknown[] = { { 1, 99 } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_KIND, SkillValidateCatalog(NULL, 0, unknown, 1, NULL, 0));
+
+    // Mixed with a valid RAW_CRIT entry and its crit effect.
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT }, { 2, 99 } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_KIND, SkillValidateCatalog(
+        grants, 1, defs, 2, crit, 1));
+
+    // And an unknown-kind entry on a non-combat catalog shape.
+    static const struct SkillDef mixed[] = { { 1, SKILL_EFFECT_PHASE_HEAL }, { 2, 0xFF } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_KIND, SkillValidateCatalog(NULL, 0, mixed, 2, NULL, 0));
+}
+
+static void test_known_effect_kinds_still_valid(void)
+{
+    // Both supported kinds validate, including high-bit skill IDs: the
+    // strengthened checks must not reject legitimate nonzero IDs.
+    static const struct SkillDef defs[] = {
+        { 1, SKILL_EFFECT_RAW_CRIT },
+        { 2, SKILL_EFFECT_PHASE_HEAL },
+        { 0x8000, SKILL_EFFECT_RAW_CRIT },
+        { 0xFFFF, SKILL_EFFECT_PHASE_HEAL },
+    };
+    static const struct SkillCritEffect crit[] = {
+        { 1, 10, SKILL_COND_ALWAYS },
+        { 0x8000, 5, SKILL_COND_WOUNDED },
+    };
+    static const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
+        { SKILL_GRANT_CLASS, CLASS_CLERIC, 2 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 0x8000 },
+        { SKILL_GRANT_CLASS, CLASS_CLERIC, 0xFFFF },
+    };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 4, defs, 4, crit, 2));
+}
+
+static void test_null_table_with_positive_count_rejected(void)
+{
+    static const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 1 },
+    };
+    static const struct SkillDef defs[] = { { 1, SKILL_EFFECT_RAW_CRIT } };
+    static const struct SkillCritEffect crit[] = { { 1, 10, SKILL_COND_ALWAYS } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(
+        NULL, 1, defs, 1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(
+        grants, 1, NULL, 1, crit, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ARG, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 1));
+    // NULL with a zero count is still a valid empty table (non-combat
+    // registry, so no crit effect is required).
+    static const struct SkillDef healDef[] = { { 1, SKILL_EFFECT_PHASE_HEAL } };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        NULL, 0, healDef, 1, NULL, 0));
 }
 
 int main(void)
@@ -439,8 +951,19 @@ int main(void)
     RUN_TEST(test_129_definitions_final_definition_resolves);
     RUN_TEST(test_unknown_grant_source_ignored);
     RUN_TEST(test_shipped_seth_catalog_is_valid_and_assigns_seth);
+    RUN_TEST(test_phase_heal_flat_single_config_is_valid);
+    RUN_TEST(test_phase_heal_percent_boundary_configs_are_valid);
+    RUN_TEST(test_phase_heal_all_target_flat_config_is_valid);
+    RUN_TEST(test_phase_heal_invalid_target_mode_rejected);
+    RUN_TEST(test_phase_heal_invalid_heal_mode_rejected);
+    RUN_TEST(test_phase_heal_zero_percent_rejected);
+    RUN_TEST(test_phase_heal_over_100_percent_rejected);
+    RUN_TEST(test_phase_heal_zero_or_negative_flat_rejected);
     RUN_TEST(test_invalid_catalog_bad_ref);
     RUN_TEST(test_duplicate_definition_catalog);
+    RUN_TEST(test_duplicate_crit_effect_catalog);
+    RUN_TEST(test_crit_skill_without_effect_rejected);
+    RUN_TEST(test_crit_effect_for_non_crit_skill_rejected);
     RUN_TEST(test_empty_catalog_valid);
     RUN_TEST(test_definitions_validated_without_grants);
     RUN_TEST(test_grants_without_definitions_rejected);
@@ -450,5 +973,23 @@ int main(void)
     RUN_TEST(test_full_trace_overflows_without_changing_result);
     RUN_TEST(test_trace_disabled_enabled_full_equivalence);
     RUN_TEST(test_evaluator_is_pure);
+    RUN_TEST(test_mixed_catalog_validates);
+    RUN_TEST(test_mixed_catalog_ownership);
+    RUN_TEST(test_mixed_catalog_crit_evaluation);
+    RUN_TEST(test_mixed_catalog_ally_heal_trace_is_silent);
+    RUN_TEST(test_mixed_catalog_unit_owning_both_skills);
+    RUN_TEST(test_mixed_catalog_duplicate_grants_do_not_double_count);
+    RUN_TEST(test_mixed_catalog_undefined_reference_still_rejected);
+    RUN_TEST(test_boundary_255_256_257_grants_agree);
+    RUN_TEST(test_boundary_invalid_final_grant_traced);
+    RUN_TEST(test_negative_grant_counts_safe);
+    RUN_TEST(test_empty_grant_tables_with_valid_registry);
+    RUN_TEST(test_zero_id_registry_entry_rejected);
+    RUN_TEST(test_zero_id_cannot_award_crit_bonus);
+    RUN_TEST(test_zero_id_grant_rejected);
+    RUN_TEST(test_zero_id_crit_effect_rejected);
+    RUN_TEST(test_unknown_effect_kind_rejected);
+    RUN_TEST(test_known_effect_kinds_still_valid);
+    RUN_TEST(test_null_table_with_positive_count_rejected);
     return UNITY_END();
 }
