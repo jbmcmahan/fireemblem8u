@@ -40,9 +40,14 @@ enum
 
 enum
 {
+    US_HIDDEN = (1 << 0),
+    US_UNSELECTABLE = (1 << 1),
     US_DEAD = (1 << 2),
     US_NOT_DEPLOYED = (1 << 3),
+    US_RESCUING = (1 << 4),
     US_RESCUED = (1 << 5),
+    US_HAS_MOVED = (1 << 6),
+    US_CANTOING = US_HAS_MOVED,
     US_BIT16 = (1 << 16),
 };
 

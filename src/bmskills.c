@@ -4,14 +4,30 @@
 #include "bmunit.h"
 #include "bmitem.h"
 #include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_roster.h"
+#include "bmmap.h"
 #include "engine_mechanics/skill_phase_start.h"
 #include "engine_mechanics/skill_phase_display.h"
 #include "bmusailment.h"
 #include "variables.h"
 #include "constants/classes.h"
 
-#if defined(CURIOUS_DANCE_TEST_HACK)
+#if defined(MIXED_FULL_TEST_HACK)
+#include "fixtures/skill_grants_catalog_mixed_adjacency.h"
+#define SKILL_CATALOG_DEFS_COUNT SKILL_MIXED_ADJ_DEFS_COUNT
+#define SKILL_CATALOG_CRIT_COUNT SKILL_MIXED_ADJ_CRIT_COUNT
+#define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_ADJ_PHASE_COUNT
+#define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_ADJ_ADJACENCY_COUNT
+#define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_ADJ_GRANTS_COUNT
+#define sSkillDefs sMixedAdjDefs
+#define sSkillCritEffects sMixedAdjCritEffects
+#define sSkillPhaseEffects sMixedAdjPhaseEffects
+#define sSkillAdjacencyEffects sMixedAdjAdjacencyEffects
+#define sSkillGrants sMixedAdjGrants
+#elif defined(ALABASTER_DUTY_TEST_HACK)
+#include "skill_grants_catalog_alabaster_duty.h"
+#elif defined(CURIOUS_DANCE_TEST_HACK)
 #include "skill_grants_catalog_curious_dance.h"
 #elif defined(BLOOD_FURY_TEST_HACK)
 #include "skill_grants_catalog_seth.h"
@@ -19,12 +35,139 @@
 #include "skill_grants_catalog.h"
 #endif
 
-void ApplySkillRawCritBonus(struct BattleUnit *bu)
+static u8 SkillAdjacencyStateFromUnitState(u32 state)
+{
+    u8 result = SKILL_ROSTER_STATE_NONE;
+
+    if ((state & US_DEAD) != 0)
+        result |= SKILL_ROSTER_STATE_DEAD;
+    if ((state & US_NOT_DEPLOYED) != 0)
+        result |= SKILL_ROSTER_STATE_NOT_DEPLOYED;
+    if ((state & US_RESCUED) != 0)
+        result |= SKILL_ROSTER_STATE_RESCUED;
+    if ((state & US_BIT16) != 0)
+        result |= SKILL_ROSTER_STATE_UNAVAILABLE;
+
+    return result;
+}
+
+static s8 SkillAdjacencyNeighborAlreadyCollected(const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount, u16 depId)
+{
+    s32 i;
+
+    for (i = 0; i < neighborCount; i++)
+    {
+        if (neighbors[i].depId == depId)
+            return 1;
+    }
+
+    return 0;
+}
+
+static void SkillAdjacencyCollectNeighbors(const struct BattleUnit * bu, const struct BattleUnit * other, struct SkillAdjacencyNeighbor * neighbors, s32 neighborCapacity, s32 * outNeighborCount)
+{
+    static const s8 offsets[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    s32 neighborCount = 0;
+    s32 i;
+
+    if (outNeighborCount != NULL)
+        *outNeighborCount = 0;
+    if (bu == NULL || neighbors == NULL || outNeighborCount == NULL || neighborCapacity <= 0)
+        return;
+
+    if (gBmMapUnit != NULL && gBmMapSize.x > 0 && gBmMapSize.y > 0
+        && bu->unit.xPos >= 0 && bu->unit.xPos < gBmMapSize.x
+        && bu->unit.yPos >= 0 && bu->unit.yPos < gBmMapSize.y)
+    {
+        for (i = 0; i < 4 && neighborCount < neighborCapacity; i++)
+        {
+            s32 nx = (s32)bu->unit.xPos + offsets[i][0];
+            s32 ny = (s32)bu->unit.yPos + offsets[i][1];
+            u8 * row;
+            u8 depId;
+            struct Unit * unit;
+
+            if (nx < 0 || nx >= gBmMapSize.x || ny < 0 || ny >= gBmMapSize.y)
+                continue;
+            row = gBmMapUnit[ny];
+            if (row == NULL)
+                continue;
+            depId = row[nx];
+            if (depId == 0 || depId == (u8)bu->unit.index)
+                continue;
+            if (other != NULL && other->unit.index != 0 && depId == (u8)other->unit.index)
+                continue;
+            if (SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, depId))
+                continue;
+            unit = GetUnit((int)depId);
+            if (unit == NULL || !UNIT_IS_VALID(unit))
+                continue;
+            if (unit->xPos != (s8)nx || unit->yPos != (s8)ny)
+                continue;
+
+            neighbors[neighborCount].depId = depId;
+            neighbors[neighborCount].charId = UNIT_CHAR_ID(unit);
+            neighbors[neighborCount].classId = (unit->pClassData != NULL) ? UNIT_CLASS_ID(unit) : CLASS_NONE;
+            neighbors[neighborCount].x = (s16)nx;
+            neighbors[neighborCount].y = (s16)ny;
+            neighbors[neighborCount].faction = (u8)UNIT_FACTION(unit);
+            neighbors[neighborCount].state = SkillAdjacencyStateFromUnitState(unit->state);
+            neighbors[neighborCount].isValid = 1;
+            neighborCount++;
+        }
+    }
+
+    if (other != NULL && other != bu && other->unit.pCharacterData != NULL && other->unit.index != 0 && other->unit.index != bu->unit.index && neighborCount < neighborCapacity && !SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, (u8)other->unit.index))
+    {
+        neighbors[neighborCount].depId = (u8)other->unit.index;
+        neighbors[neighborCount].charId = UNIT_CHAR_ID(&other->unit);
+        neighbors[neighborCount].classId = (other->unit.pClassData != NULL) ? UNIT_CLASS_ID(&other->unit) : CLASS_NONE;
+        neighbors[neighborCount].x = other->unit.xPos;
+        neighbors[neighborCount].y = other->unit.yPos;
+        neighbors[neighborCount].faction = (u8)UNIT_FACTION(&other->unit);
+        neighbors[neighborCount].state = SkillAdjacencyStateFromUnitState(other->unit.state);
+        neighbors[neighborCount].isValid = 1;
+        neighborCount++;
+    }
+
+    if (gActiveUnit != NULL && gActiveUnitId != 0 && (u8)gActiveUnit->index == gActiveUnitId
+        && UNIT_IS_VALID(gActiveUnit)
+        && gActiveUnit->index != 0 && gActiveUnit->index != bu->unit.index
+        && neighborCount < neighborCapacity
+        && !SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, (u8)gActiveUnit->index)
+        && gBmMapUnit != NULL && gBmMapSize.x > 0 && gBmMapSize.y > 0
+        && bu->unit.xPos >= 0 && bu->unit.xPos < gBmMapSize.x && bu->unit.yPos >= 0 && bu->unit.yPos < gBmMapSize.y
+        && gActiveUnit->xPos >= 0 && gActiveUnit->xPos < gBmMapSize.x && gActiveUnit->yPos >= 0 && gActiveUnit->yPos < gBmMapSize.y
+        && gBmMapUnit[gActiveUnit->yPos] != NULL
+        && ((gActiveUnit->state & US_HIDDEN) != 0
+            || ((gBmSt.gameStateBits & BM_FLAG_PREPSCREEN) != 0
+                && gActiveUnit->xPos == gActiveUnitMoveOrigin.x
+                && gActiveUnit->yPos == gActiveUnitMoveOrigin.y
+                && gBmMapUnit[gActiveUnit->yPos][gActiveUnit->xPos] == 0)))
+    {
+        neighbors[neighborCount].depId = (u8)gActiveUnit->index;
+        neighbors[neighborCount].charId = UNIT_CHAR_ID(gActiveUnit);
+        neighbors[neighborCount].classId = (gActiveUnit->pClassData != NULL) ? UNIT_CLASS_ID(gActiveUnit) : CLASS_NONE;
+        neighbors[neighborCount].x = gActiveUnit->xPos;
+        neighbors[neighborCount].y = gActiveUnit->yPos;
+        neighbors[neighborCount].faction = (u8)UNIT_FACTION(gActiveUnit);
+        neighbors[neighborCount].state = SkillAdjacencyStateFromUnitState(gActiveUnit->state);
+        neighbors[neighborCount].isValid = 1;
+        neighborCount++;
+    }
+
+    *outNeighborCount = neighborCount;
+}
+
+void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)
 {
     struct SkillCritContext ctx;
+    struct SkillAdjacencyContext adjacencyCtx;
+    struct SkillAdjacencyNeighbor neighbors[6];
+    s32 neighborCount;
     s32 delta;
 
-    if (bu->unit.pCharacterData == NULL)
+    if (bu == NULL || bu->unit.pCharacterData == NULL)
         return;
 
     ctx.charId = UNIT_CHAR_ID(&bu->unit);
@@ -41,7 +184,30 @@ void ApplySkillRawCritBonus(struct BattleUnit *bu)
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
         &ctx, NULL);
 
+    if (SKILL_CATALOG_ADJACENCY_COUNT > 0 && bu->unit.index != 0 && (gBmSt.gameStateBits & BM_FLAG_LINKARENA) == 0)
+    {
+        adjacencyCtx.depId = (u8)bu->unit.index;
+        adjacencyCtx.charId = ctx.charId;
+        adjacencyCtx.classId = ctx.classId;
+        adjacencyCtx.x = bu->unit.xPos;
+        adjacencyCtx.y = bu->unit.yPos;
+        adjacencyCtx.faction = (u8)UNIT_FACTION(&bu->unit);
+        adjacencyCtx.isValid = ((bu->unit.state & (US_UNAVAILABLE | US_RESCUED)) == 0);
+
+        SkillAdjacencyCollectNeighbors(bu, other, neighbors, 6, &neighborCount);
+        delta += SkillEvalAdjacencyRawCritBonus(
+            sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+            sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+            sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+            &adjacencyCtx, neighbors, neighborCount);
+    }
+
     bu->battleCritRate += delta;
+}
+
+void ApplySkillRawCritBonus(struct BattleUnit *bu)
+{
+    ApplySkillRawCritBonusWithOther(bu, NULL);
 }
 
 static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount)
@@ -257,6 +423,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
         sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
+        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,
         SkillPhaseStartProbeLive, NULL,

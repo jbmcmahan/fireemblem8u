@@ -198,17 +198,18 @@ enum SkillCatalogError SkillValidateCatalog(
         critEffects, critEffectCount, NULL, 0);
 }
 
-enum SkillCatalogError SkillValidateCatalogWithPhase(
+static enum SkillCatalogError SkillValidateCatalogInternal(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     const struct SkillCritEffect * critEffects, s32 critEffectCount,
-    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount)
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount)
 {
     const struct SkillGrant * scan;
     s32 i;
     s32 j;
 
-    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0)
+    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0 || adjacencyEffectCount < 0)
         return SKILL_CATALOG_BAD_ARG;
     if (grants == NULL && grantCount > 0)
         return SKILL_CATALOG_BAD_ARG;
@@ -218,6 +219,8 @@ enum SkillCatalogError SkillValidateCatalogWithPhase(
         return SKILL_CATALOG_BAD_ARG;
     if (phaseEffects == NULL && phaseEffectCount > 0)
         return SKILL_CATALOG_BAD_ARG;
+    if (adjacencyEffects == NULL && adjacencyEffectCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
 
     for (i = 0; i < defCount; i++)
     {
@@ -225,7 +228,8 @@ enum SkillCatalogError SkillValidateCatalogWithPhase(
             return SKILL_CATALOG_BAD_ID;
 
         if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
-            && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL)
+            && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL
+            && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT)
             return SKILL_CATALOG_BAD_KIND;
 
         for (j = i + 1; j < defCount; j++)
@@ -281,16 +285,58 @@ enum SkillCatalogError SkillValidateCatalogWithPhase(
 
     for (i = 0; i < defCount; i++)
     {
-        if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT)
-            continue;
-
-        for (j = 0; j < critEffectCount; j++)
+        if (defs[i].effectKind == SKILL_EFFECT_RAW_CRIT)
         {
-            if (critEffects != NULL && critEffects[j].skillId == defs[i].skillId)
-                break;
+            for (j = 0; j < critEffectCount; j++)
+            {
+                if (critEffects != NULL && critEffects[j].skillId == defs[i].skillId)
+                    break;
+            }
+            if (j == critEffectCount)
+                return SKILL_CATALOG_BAD_REF;
         }
-        if (j == critEffectCount)
-            return SKILL_CATALOG_BAD_REF;
+        else if (defs[i].effectKind == SKILL_EFFECT_ADJACENCY_CRIT)
+        {
+            for (j = 0; j < adjacencyEffectCount; j++)
+            {
+                if (adjacencyEffects != NULL && adjacencyEffects[j].skillId == defs[i].skillId)
+                    break;
+            }
+            if (j == adjacencyEffectCount)
+                return SKILL_CATALOG_BAD_REF;
+        }
+    }
+
+    if (adjacencyEffects != NULL && adjacencyEffectCount > 0)
+    {
+        for (i = 0; i < adjacencyEffectCount; i++)
+        {
+            if (adjacencyEffects[i].skillId == 0)
+                return SKILL_CATALOG_BAD_ID;
+
+            for (j = i + 1; j < adjacencyEffectCount; j++)
+            {
+                if (adjacencyEffects[i].skillId == adjacencyEffects[j].skillId)
+                    return SKILL_CATALOG_DUP_EFFECT;
+            }
+        }
+
+        for (i = 0; i < adjacencyEffectCount; i++)
+        {
+            for (j = 0; j < defCount; j++)
+            {
+                if (defs[j].skillId == adjacencyEffects[i].skillId)
+                    break;
+            }
+            if (j == defCount || defs[j].effectKind != SKILL_EFFECT_ADJACENCY_CRIT)
+                return SKILL_CATALOG_BAD_REF;
+        }
+
+        for (i = 0; i < adjacencyEffectCount; i++)
+        {
+            if (adjacencyEffects[i].partnerCharId == 0 || adjacencyEffects[i].rawCritBonus <= 0)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
     }
 
     if (phaseEffects != NULL && phaseEffectCount > 0)
@@ -325,7 +371,60 @@ enum SkillCatalogError SkillValidateCatalogWithPhase(
             if (!SkillPhaseConfigIsValid(config))
                 return SKILL_CATALOG_BAD_CONFIG;
         }
+
+        for (i = 0; i < defCount; i++)
+        {
+            s8 granted;
+            s32 k;
+
+            if (defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL)
+                continue;
+
+            granted = 0;
+            for (k = 0; k < grantCount; k++)
+            {
+                if (grants != NULL && grants[k].skillId == defs[i].skillId)
+                {
+                    granted = 1;
+                    break;
+                }
+            }
+            if (!granted)
+                continue;
+
+            for (j = 0; j < phaseEffectCount; j++)
+            {
+                if (phaseEffects[j].skillId == defs[i].skillId)
+                    break;
+            }
+            if (j == phaseEffectCount)
+                return SKILL_CATALOG_BAD_REF;
+        }
     }
 
     return SKILL_CATALOG_OK;
+}
+
+enum SkillCatalogError SkillValidateCatalogWithPhase(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount)
+{
+    return SkillValidateCatalogInternal(
+        grants, grantCount, defs, defCount,
+        critEffects, critEffectCount, phaseEffects, phaseEffectCount, NULL, 0);
+}
+
+enum SkillCatalogError SkillValidateCatalogWithAdjacency(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount)
+{
+    return SkillValidateCatalogInternal(
+        grants, grantCount, defs, defCount,
+        critEffects, critEffectCount, phaseEffects, phaseEffectCount,
+        adjacencyEffects, adjacencyEffectCount);
 }

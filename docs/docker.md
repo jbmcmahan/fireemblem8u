@@ -69,16 +69,26 @@ docker compose run --rm fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=1 fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=curious-dance fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=alabaster-duty fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
-Seth Blood Fury and has no phase-start effect. `curious-dance` grants
+Seth Blood Fury and has no phase-start effect. `alabaster-duty` grants Seth
+Alabaster Duty (skill ID 3): +5 raw Crit when Seth or Eirika is adjacent
+to the other on the map. The bonus applies in map combat (forecast, AI
+simulations, and real attacks) and in on-map unit views. It does not
+apply in Link Arena battles, which do not enable the map-combat bonus,
+and it is not granted to a dead, not-deployed, or rescued unit; a
+temporarily hidden or already-acted unit can still be the partner or
+the beneficiary. Switching to `alabaster-duty` alone does not grant
+Blood Fury or Curious Dance. `curious-dance` grants
 Curious Dance (skill ID 2) to Eirika by character and to Clerics by class:
 10% of each recipient's effective maximum HP (rounded down), Manhattan
 range 1 to 2 tiles, every eligible wounded ally within range of any owner
 is healed, and when several owners are in range of the same ally the
 highest-value offer wins (one heal per recipient per phase start). Blood
-Fury is not enabled in the Curious Dance build. Any other value is
+Fury and Alabaster Duty are not enabled in the Curious Dance build. Any other value is
 rejected by the `Makefile` with an error. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp, so
 no clean build is needed between configurations.
@@ -183,6 +193,67 @@ phase, the verified run recorded:
    expected to recover 10% of its own maximum HP (rounded down, capped
    at missing HP), with one healing animation per healed ally, in
    deployment order.
+
+### Alabaster Duty playtest
+
+The checks below are expected behaviour, covered by the host test suite
+and not replayed in an emulator. Build the `alabaster-duty`
+configuration and start a fresh new game on Difficult.
+
+#### Prologue: forecast, real combat, and inactive cases (expected)
+
+- Move Eirika to (7, 5) and Wait, then attack the adjacent Soldier with
+  Seth from (8, 5). Forecast, reopened forecast, and actual combat
+  should agree at 11 Crit compared with 6 in the default build.
+- Attack the same Soldier from a non-adjacent tile, or use the default
+  build: the bonus does not appear.
+- Enemy-phase simulations and real attacks against an adjacent Eirika
+  should agree at 19 Crit compared with 14 in the default build.
+- Select Eirika without moving, then view Seth (or the reverse): the
+  hidden, selected partner still counts, so the same 11/19 Crit values
+  are expected. Cancelling the selection restores the map entry.
+
+#### Chapter 2: rescued beneficiary (expected)
+
+- Move Eirika to (1, 2) and Wait. Have Franz at (1, 1) rescue her and
+  Wait in place next to Seth at (0, 1). Open Franz's equipment page,
+  then press A to view Eirika: her Crit should be 14 while carried,
+  not 19.
+
+#### Chapter 7, Preparations: first R inspection (expected, not verified)
+
+These checks describe expected behaviour after the Preparations
+first-inspection fix. They are covered by the host test suite and
+were not replayed in an emulator; before the fix, the first
+inspection showed the default-ROM values and reopening showed the
+bonus. Build the `alabaster-duty` configuration, reach Chapter 7
+Preparations, use Check Map and Formation, place Seth at (2, 16)
+beside Eirika at (2, 17), then return to View Map:
+
+- Select Eirika with A to show range, hover Seth, press R and open
+  Items on the first inspection: Seth should show 11 Crit, matching
+  the value at rest and the default-ROM comparison of 6 without the
+  bonus. Close and reopen R without cancelling: the value should
+  stay 11, and after cancelling it should still be 11.
+- Reverse the roles: select Seth with A, hover Eirika, press R and
+  open Items. Eirika should show 19 Crit on first inspection, on
+  reopening, and after cancellation, compared with 14 in the
+  default build. Neither unit's position changes during the check.
+
+#### Link Arena Practice: adjacency excluded (expected, not verified)
+
+These checks describe expected behaviour after the Link Arena
+fix. They are covered by the host test suite and were not replayed
+in an emulator; before the fix, the Items pages showed the
+adjacency bonus. In a single-console Link Arena Practice match,
+put Eirika and Seth in the first two team slots at (7, 9) and
+(8, 9):
+
+- Their Items pages should show 14 and 6 Crit respectively, the
+  same values as the default ROM, not 19 and 11 with the bonus.
+- Seth attacking Franz with an Iron Sword should use 6 raw Crit and
+  4 effective Crit in both forecast and real combat, as in the
+  default ROM.
 
 ## How tool caching works
 

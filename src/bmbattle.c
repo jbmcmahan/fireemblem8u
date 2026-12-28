@@ -204,8 +204,8 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
 
     if ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && (target != NULL) &&
         (gActionData.scriptedBattleHits == NULL)) {
-        ApplySkillRawCritBonus(&gBattleActor);
-        ApplySkillRawCritBonus(&gBattleTarget);
+        ApplySkillRawCritBonusWithOther(&gBattleActor, &gBattleTarget);
+        ApplySkillRawCritBonusWithOther(&gBattleTarget, &gBattleActor);
     }
 
     ComputeBattleUnitEffectiveStats(&gBattleActor, &gBattleTarget);

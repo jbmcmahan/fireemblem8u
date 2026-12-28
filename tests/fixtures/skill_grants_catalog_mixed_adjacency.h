@@ -1,0 +1,51 @@
+#ifndef SKILL_GRANTS_CATALOG_MIXED_ADJACENCY_H
+#define SKILL_GRANTS_CATALOG_MIXED_ADJACENCY_H
+
+#include "prelude.h"
+#include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_adjacency.h"
+#include "engine_mechanics/skill_phase.h"
+#include "constants/characters.h"
+#include "constants/classes.h"
+
+#define SKILL_MIXED_ADJ_BLOOD_FURY 1
+#define SKILL_MIXED_ADJ_CURIOUS_DANCE 2
+#define SKILL_MIXED_ADJ_ALABASTER 3
+
+#define SKILL_MIXED_ADJ_DEFS_COUNT 3
+#define SKILL_MIXED_ADJ_CRIT_COUNT 1
+#define SKILL_MIXED_ADJ_PHASE_COUNT 1
+#define SKILL_MIXED_ADJ_ADJACENCY_COUNT 1
+#define SKILL_MIXED_ADJ_GRANTS_COUNT 4
+
+static CONST_DATA struct SkillDef sMixedAdjDefs[] =
+{
+    { SKILL_MIXED_ADJ_BLOOD_FURY, SKILL_EFFECT_RAW_CRIT },
+    { SKILL_MIXED_ADJ_CURIOUS_DANCE, SKILL_EFFECT_PHASE_HEAL },
+    { SKILL_MIXED_ADJ_ALABASTER, SKILL_EFFECT_ADJACENCY_CRIT },
+};
+
+static CONST_DATA struct SkillCritEffect sMixedAdjCritEffects[] =
+{
+    { SKILL_MIXED_ADJ_BLOOD_FURY, 10, SKILL_COND_WOUNDED },
+};
+
+static CONST_DATA struct SkillPhaseEffect sMixedAdjPhaseEffects[] =
+{
+    { SKILL_MIXED_ADJ_CURIOUS_DANCE, { 1, 2, SKILL_TARGET_POLICY_LOWEST_HP_FRACTION, SKILL_PHASE_COMBINE_HIGHEST, 0, SKILL_PHASE_TARGET_ALL_IN_RANGE, SKILL_PHASE_HEAL_PERCENT_MAX, 10 } },
+};
+
+static CONST_DATA struct SkillAdjacencyEffect sMixedAdjAdjacencyEffects[] =
+{
+    { SKILL_MIXED_ADJ_ALABASTER, 5, CHARACTER_EIRIKA },
+};
+
+static CONST_DATA struct SkillGrant sMixedAdjGrants[] =
+{
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_ADJ_BLOOD_FURY },
+    { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MIXED_ADJ_CURIOUS_DANCE },
+    { SKILL_GRANT_CLASS, CLASS_CLERIC, SKILL_MIXED_ADJ_CURIOUS_DANCE },
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_ADJ_ALABASTER },
+};
+
+#endif

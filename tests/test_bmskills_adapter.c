@@ -34,6 +34,12 @@ static s32 sDisplayHandoffCount;
 
 u8 gGenericBuffer[0x2000];
 struct PlaySt gPlaySt;
+struct Unit * gActiveUnit;
+u8 gActiveUnitId;
+struct Vec2 gActiveUnitMoveOrigin;
+struct BmSt gBmSt;
+struct Vec2 gBmMapSize;
+u8 ** gBmMapUnit;
 struct ProcCmd gProcScr_SkillPhaseHealDisplay[1];
 
 static int sProcDummy;
@@ -136,6 +142,11 @@ static void ResetWorld(void)
 
     memset(gGenericBuffer, 0, sizeof(gGenericBuffer));
     gPlaySt.faction = FACTION_BLUE;
+    gActiveUnit = NULL;
+    gActiveUnitId = 0;
+    gActiveUnitMoveOrigin.x = 0;
+    gActiveUnitMoveOrigin.y = 0;
+    gBmSt.gameStateBits = 0;
 }
 
 static void SetupUnit(u16 depId, u8 charId, u8 classId, s8 x, s8 y, s8 curHp, s8 maxHp, u32 state)

@@ -3,14 +3,16 @@
 
 #include "prelude.h"
 #include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_adjacency.h"
 #include "constants/characters.h"
 
 #define SKILL_BLOOD_FURY 1
 
-#define SKILL_CATALOG_DEFS_COUNT   1
-#define SKILL_CATALOG_CRIT_COUNT   1
-#define SKILL_CATALOG_PHASE_COUNT  0
-#define SKILL_CATALOG_GRANTS_COUNT 1
+#define SKILL_CATALOG_DEFS_COUNT       1
+#define SKILL_CATALOG_CRIT_COUNT       1
+#define SKILL_CATALOG_PHASE_COUNT      0
+#define SKILL_CATALOG_ADJACENCY_COUNT  0
+#define SKILL_CATALOG_GRANTS_COUNT     1
 
 static CONST_DATA struct SkillDef sSkillDefs[] =
 {
@@ -23,6 +25,8 @@ static CONST_DATA struct SkillCritEffect sSkillCritEffects[] =
 };
 
 static CONST_DATA struct SkillPhaseEffect sSkillPhaseEffects[] = { {0} };
+
+static CONST_DATA struct SkillAdjacencyEffect sSkillAdjacencyEffects[] = { {0} };
 
 static CONST_DATA struct SkillGrant sSkillGrants[] =
 {

@@ -58,10 +58,12 @@ ifeq ($(SKILL_TEST_HACK),1)
 CPPFLAGS += -DBLOOD_FURY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),curious-dance)
 CPPFLAGS += -DCURIOUS_DANCE_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),alabaster-duty)
+CPPFLAGS += -DALABASTER_DUTY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, or curious-dance)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, or alabaster-duty)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -270,7 +272,7 @@ SKILL_FORCE:
 
 $(DEPS_DIR)/skill_hack.flags: SKILL_FORCE
 	@mkdir -p $(DEPS_DIR)
-	@printf '%s\n' '$(if $(filter curious-dance,$(SKILL_TEST_HACK)),curious-dance,$(if $(filter 1,$(SKILL_TEST_HACK)),set,unset))' > $@.new
+	@printf '%s\n' '$(if $(filter alabaster-duty,$(SKILL_TEST_HACK)),alabaster-duty,$(if $(filter curious-dance,$(SKILL_TEST_HACK)),curious-dance,$(if $(filter 1,$(SKILL_TEST_HACK)),set,unset)))' > $@.new
 	@cmp -s $@.new $@ || mv $@.new $@
 	@$(RM) -f $@.new
 
@@ -369,6 +371,9 @@ $(TEST_BUILD)/%: $(TEST_DIR)/%.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST 
 
 $(TEST_BUILD)/test_bmskills_adapter: $(TEST_DIR)/test_bmskills_adapter.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DCURIOUS_DANCE_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_alabaster: $(TEST_DIR)/test_bmskills_adapter_alabaster.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DALABASTER_DUTY_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 test: $(TEST_BINS)
 	@test -n "$(strip $(TEST_BINS))" || { echo "No matching tests in $(TEST_DIR)/test_*.c" >&2; exit 1; }

@@ -186,9 +186,9 @@ static void test_ownership_independent_of_activation_condition(void)
 
     TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(grants, 1, CHARACTER_SETH, CLASS_PALADIN, SKILL_BLOOD_FURY));
     TEST_ASSERT_EQUAL_INT(0, SkillEvalRawCritBonus(grants, 1, defs, 1, crit, 1, &full, NULL));
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithPhase(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacency(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
-        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT));
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT, sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT));
     TEST_ASSERT_EQUAL_INT(1, SkillUnitHasSkill(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
         CHARACTER_SETH, CLASS_PALADIN, SKILL_BLOOD_FURY));

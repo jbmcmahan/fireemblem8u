@@ -27,6 +27,7 @@ enum
 {
     SKILL_EFFECT_RAW_CRIT,
     SKILL_EFFECT_PHASE_HEAL,
+    SKILL_EFFECT_ADJACENCY_CRIT,
 };
 
 struct SkillDef
@@ -40,6 +41,13 @@ struct SkillCritEffect
     u16 skillId;
     s8 rawCritBonus;
     u8 conditionKind; // SKILL_COND_*
+};
+
+struct SkillAdjacencyEffect
+{
+    u16 skillId;
+    s8 rawCritBonus;
+    u16 partnerCharId;
 };
 
 struct SkillCritContext
@@ -97,5 +105,6 @@ s8 SkillIsWounded(s32 currentHp, s32 effectiveMaxHp);
 
 enum SkillCatalogError SkillValidateCatalog(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount);
 enum SkillCatalogError SkillValidateCatalogWithPhase(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount);
+enum SkillCatalogError SkillValidateCatalogWithAdjacency(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount);
 
 #endif
