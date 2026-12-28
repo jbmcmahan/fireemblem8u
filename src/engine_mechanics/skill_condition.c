@@ -198,18 +198,21 @@ enum SkillCatalogError SkillValidateCatalog(
         critEffects, critEffectCount, NULL, 0);
 }
 
+static enum SkillCatalogError SkillValidateIsolationEffects(const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount, const struct SkillDef * defs, s32 defCount);
+
 static enum SkillCatalogError SkillValidateCatalogInternal(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     const struct SkillCritEffect * critEffects, s32 critEffectCount,
     const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
-    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount)
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount)
 {
     const struct SkillGrant * scan;
     s32 i;
     s32 j;
 
-    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0 || adjacencyEffectCount < 0)
+    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0 || adjacencyEffectCount < 0 || isolationEffectCount < 0)
         return SKILL_CATALOG_BAD_ARG;
     if (grants == NULL && grantCount > 0)
         return SKILL_CATALOG_BAD_ARG;
@@ -221,6 +224,8 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
         return SKILL_CATALOG_BAD_ARG;
     if (adjacencyEffects == NULL && adjacencyEffectCount > 0)
         return SKILL_CATALOG_BAD_ARG;
+    if (isolationEffects == NULL && isolationEffectCount > 0)
+        return SKILL_CATALOG_BAD_ARG;
 
     for (i = 0; i < defCount; i++)
     {
@@ -229,7 +234,8 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
 
         if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
             && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL
-            && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT)
+            && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_ISOLATION)
             return SKILL_CATALOG_BAD_KIND;
 
         for (j = i + 1; j < defCount; j++)
@@ -303,6 +309,16 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
                     break;
             }
             if (j == adjacencyEffectCount)
+                return SKILL_CATALOG_BAD_REF;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_ISOLATION)
+        {
+            for (j = 0; j < isolationEffectCount; j++)
+            {
+                if (isolationEffects != NULL && isolationEffects[j].skillId == defs[i].skillId)
+                    break;
+            }
+            if (j == isolationEffectCount)
                 return SKILL_CATALOG_BAD_REF;
         }
     }
@@ -402,6 +418,54 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
         }
     }
 
+    {
+        enum SkillCatalogError isolationError = SkillValidateIsolationEffects(isolationEffects, isolationEffectCount, defs, defCount);
+        if (isolationError != SKILL_CATALOG_OK)
+            return isolationError;
+    }
+
+    return SKILL_CATALOG_OK;
+}
+
+static enum SkillCatalogError SkillValidateIsolationEffects(
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillDef * defs, s32 defCount)
+{
+    s32 i;
+    s32 j;
+
+    if (isolationEffects == NULL || isolationEffectCount <= 0)
+        return SKILL_CATALOG_OK;
+
+    for (i = 0; i < isolationEffectCount; i++)
+    {
+        if (isolationEffects[i].skillId == 0)
+            return SKILL_CATALOG_BAD_ID;
+
+        for (j = i + 1; j < isolationEffectCount; j++)
+        {
+            if (isolationEffects[i].skillId == isolationEffects[j].skillId)
+                return SKILL_CATALOG_DUP_EFFECT;
+        }
+    }
+
+    for (i = 0; i < isolationEffectCount; i++)
+    {
+        for (j = 0; j < defCount; j++)
+        {
+            if (defs[j].skillId == isolationEffects[i].skillId)
+                break;
+        }
+        if (j == defCount || defs[j].effectKind != SKILL_EFFECT_ISOLATION)
+            return SKILL_CATALOG_BAD_REF;
+    }
+
+    for (i = 0; i < isolationEffectCount; i++)
+    {
+        if (isolationEffects[i].hitBonus == 0 || isolationEffects[i].avoidBonus == 0)
+            return SKILL_CATALOG_BAD_CONFIG;
+    }
+
     return SKILL_CATALOG_OK;
 }
 
@@ -413,7 +477,7 @@ enum SkillCatalogError SkillValidateCatalogWithPhase(
 {
     return SkillValidateCatalogInternal(
         grants, grantCount, defs, defCount,
-        critEffects, critEffectCount, phaseEffects, phaseEffectCount, NULL, 0);
+        critEffects, critEffectCount, phaseEffects, phaseEffectCount, NULL, 0, NULL, 0);
 }
 
 enum SkillCatalogError SkillValidateCatalogWithAdjacency(
@@ -426,5 +490,20 @@ enum SkillCatalogError SkillValidateCatalogWithAdjacency(
     return SkillValidateCatalogInternal(
         grants, grantCount, defs, defCount,
         critEffects, critEffectCount, phaseEffects, phaseEffectCount,
-        adjacencyEffects, adjacencyEffectCount);
+        adjacencyEffects, adjacencyEffectCount, NULL, 0);
+}
+
+enum SkillCatalogError SkillValidateCatalogWithAdjacencyAndIsolation(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount)
+{
+    return SkillValidateCatalogInternal(
+        grants, grantCount, defs, defCount,
+        critEffects, critEffectCount, phaseEffects, phaseEffectCount,
+        adjacencyEffects, adjacencyEffectCount,
+        isolationEffects, isolationEffectCount);
 }

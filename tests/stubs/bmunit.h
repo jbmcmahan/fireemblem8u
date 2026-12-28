@@ -48,6 +48,8 @@ enum
     US_RESCUED = (1 << 5),
     US_HAS_MOVED = (1 << 6),
     US_CANTOING = US_HAS_MOVED,
+    US_BIT8 = (1 << 8),
+    US_BIT9 = (1 << 9),
     US_BIT16 = (1 << 16),
 };
 

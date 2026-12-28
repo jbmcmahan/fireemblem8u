@@ -14,8 +14,11 @@ static struct ClassData sClassData[ADAPTER_MAX_ID];
 
 static u8 sMapRows[MAP_H][MAP_W];
 static u8 * sMapPtrs[MAP_H];
+static u8 sHiddenRows[MAP_H][MAP_W];
+static u8 * sHiddenPtrs[MAP_H];
 struct Vec2 gBmMapSize;
 u8 ** gBmMapUnit = sMapPtrs;
+u8 ** gBmMapHidden = sHiddenPtrs;
 
 u8 gGenericBuffer[0x2000];
 struct PlaySt gPlaySt;
@@ -82,12 +85,18 @@ static void ResetWorld(void)
     memset(sCharacterData, 0, sizeof(sCharacterData));
     memset(sClassData, 0, sizeof(sClassData));
     memset(sMapRows, 0, sizeof(sMapRows));
+    memset(sHiddenRows, 0, sizeof(sHiddenRows));
     for (i = 0; i < MAP_H; i++)
+    {
         sMapPtrs[i] = sMapRows[i];
+        sHiddenPtrs[i] = sHiddenRows[i];
+    }
     gBmMapUnit = sMapPtrs;
+    gBmMapHidden = sHiddenPtrs;
     gBmMapSize.x = MAP_W;
     gBmMapSize.y = MAP_H;
     gPlaySt.faction = FACTION_BLUE;
+    gPlaySt.chapterVisionRange = 0;
     gActiveUnit = NULL;
     gActiveUnitId = 0;
     gActiveUnitMoveOrigin.x = 0;

@@ -71,6 +71,8 @@ docker compose run --rm -e SKILL_TEST_HACK=1 fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=curious-dance fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=alabaster-duty fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=aspiring-hero fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -88,7 +90,11 @@ Curious Dance (skill ID 2) to Eirika by character and to Clerics by class:
 range 1 to 2 tiles, every eligible wounded ally within range of any owner
 is healed, and when several owners are in range of the same ally the
 highest-value offer wins (one heal per recipient per phase start). Blood
-Fury and Alabaster Duty are not enabled in the Curious Dance build. Any other value is
+Fury and Alabaster Duty are not enabled in the Curious Dance build.
+`aspiring-hero` grants Aspiring Hero (skill ID 4) to Eirika as Amber's FE8
+playtest stand-in, with the owner and both signed modifiers in the catalog
+data: when neither combatant has any other unit orthogonally adjacent, Eirika
+gains +20 raw Hit and -10 raw Avoid, Avoid floored at zero. Any other value is
 rejected by the `Makefile` with an error. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp, so
 no clean build is needed between configurations.
@@ -254,6 +260,46 @@ put Eirika and Seth in the first two team slots at (7, 9) and
 - Seth attacking Franz with an Iron Sword should use 6 raw Crit and
   4 effective Crit in both forecast and real combat, as in the
   default ROM.
+
+### Aspiring Hero playtest
+
+These checks passed in mGBA 0.10.2 on Difficult in the Prologue.
+Compare the default and `SKILL_TEST_HACK=aspiring-hero` builds using
+the same positions and weapons. Coordinates are zero-based.
+
+The forecast shows effective Hit. To inspect raw stats in a debugger,
+read signed halfwords in `gBattleActor` and `gBattleTarget` at offsets
+`0x60` for Hit and `0x62` for Avoid. Effective Hit is at `0x64`.
+In isolation, Eirika gains 20 raw Hit and loses 10 raw Avoid, with a
+floor of zero Avoid. Her displayed Hit can already be capped at 100%.
+
+#### Controller-only isolation check
+
+The two starting soldiers are adjacent, so moving Seth away alone
+cannot isolate Eirika’s opening attack.
+
+1. Move Seth to (2, 4), choose Wait and end the turn. Leave Eirika
+   at (4, 5). On turn 2, have her attack the survivor at (5, 5).
+2. The soldier shows 51% Hit with Aspiring Hero and 41% in the
+   default build. Eirika has 148 raw Hit and 13 Avoid with the
+   skill, compared with 128 and 23 in the default build. Cancel,
+   reopen the forecast and resolve the attack. The values stay
+   the same across all three calculations.
+3. For a blocked case, start fresh and end turn with Seth at (4, 4).
+   In the first enemy attack, the soldier has 39% effective Hit in
+   both builds. Check this in battle memory during enemy phase.
+
+#### Fog regression
+
+1. Start fresh. Before moving Seth, set `gPlaySt.chapterVisionRange`
+   at offset `0x0D` to 5 in temporary emulator RAM. Move Seth to
+   (2, 4) and choose Wait. Have Eirika attack the soldier at (8, 6)
+   from (8, 5). The enemy at (9, 6) is hidden but still blocks the
+   skill because it stands beside the target.
+2. Check the forecast, cancel, reopen and resolve. The soldier
+   shows 39% Hit. Eirika has 128 raw Hit and 23 Avoid in memory.
+3. Repeat from a fresh start with vision 6. The enemy at (9, 6)
+   is visible and the same values apply in both builds.
 
 ## How tool caching works
 

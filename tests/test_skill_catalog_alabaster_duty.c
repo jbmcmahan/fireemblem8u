@@ -92,10 +92,11 @@ static void test_alabaster_catalog_configuration(void)
 
 static void test_alabaster_catalog_validates(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacency(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacencyAndIsolation(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
-        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT));
+        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT));
 }
 
 static void test_alabaster_ownership_only_seth(void)

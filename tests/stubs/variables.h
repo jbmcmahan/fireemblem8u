@@ -26,6 +26,7 @@ enum
 struct PlaySt
 {
     u8 faction;
+    u8 chapterVisionRange;
 };
 
 extern struct PlaySt gPlaySt;

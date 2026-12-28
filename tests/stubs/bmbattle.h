@@ -8,6 +8,8 @@ struct BattleUnit
 {
     struct Unit unit;
     u16 weapon;
+    short battleHitRate;
+    short battleAvoidRate;
     short battleCritRate;
     s8 hpInitial;
 };

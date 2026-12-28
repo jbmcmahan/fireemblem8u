@@ -4,6 +4,7 @@
 #include "prelude.h"
 #include "engine_mechanics/skill_condition.h"
 #include "engine_mechanics/skill_adjacency.h"
+#include "engine_mechanics/skill_isolation.h"
 #include "constants/characters.h"
 
 #define SKILL_ALABASTER_DUTY 3
@@ -12,6 +13,7 @@
 #define SKILL_CATALOG_CRIT_COUNT       0
 #define SKILL_CATALOG_PHASE_COUNT      0
 #define SKILL_CATALOG_ADJACENCY_COUNT  1
+#define SKILL_CATALOG_ISOLATION_COUNT  0
 #define SKILL_CATALOG_GRANTS_COUNT     1
 
 static CONST_DATA struct SkillDef sSkillDefs[] =
@@ -27,6 +29,8 @@ static CONST_DATA struct SkillAdjacencyEffect sSkillAdjacencyEffects[] =
 {
     { SKILL_ALABASTER_DUTY, 5, CHARACTER_EIRIKA },
 };
+
+static CONST_DATA struct SkillIsolationEffect sSkillIsolationEffects[] = { {0} };
 
 static CONST_DATA struct SkillGrant sSkillGrants[] =
 {

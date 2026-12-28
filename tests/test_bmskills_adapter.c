@@ -40,6 +40,7 @@ struct Vec2 gActiveUnitMoveOrigin;
 struct BmSt gBmSt;
 struct Vec2 gBmMapSize;
 u8 ** gBmMapUnit;
+u8 ** gBmMapHidden;
 struct ProcCmd gProcScr_SkillPhaseHealDisplay[1];
 
 static int sProcDummy;
@@ -142,6 +143,7 @@ static void ResetWorld(void)
 
     memset(gGenericBuffer, 0, sizeof(gGenericBuffer));
     gPlaySt.faction = FACTION_BLUE;
+    gPlaySt.chapterVisionRange = 0;
     gActiveUnit = NULL;
     gActiveUnitId = 0;
     gActiveUnitMoveOrigin.x = 0;

@@ -16,8 +16,11 @@ static struct ClassData sClassData[ADAPTER_MAX_ID];
 
 static u8 sMapRows[MAP_H][MAP_W];
 static u8 * sMapPtrs[MAP_H];
+static u8 sHiddenRows[MAP_H][MAP_W];
+static u8 * sHiddenPtrs[MAP_H];
 struct Vec2 gBmMapSize;
 u8 ** gBmMapUnit = sMapPtrs;
+u8 ** gBmMapHidden = sHiddenPtrs;
 
 u8 gGenericBuffer[0x2000];
 struct PlaySt gPlaySt;
@@ -100,12 +103,18 @@ static void ResetWorld(void)
     memset(sCharacterData, 0, sizeof(sCharacterData));
     memset(sClassData, 0, sizeof(sClassData));
     memset(sMapRows, 0, sizeof(sMapRows));
+    memset(sHiddenRows, 0, sizeof(sHiddenRows));
     for (i = 0; i < MAP_H; i++)
+    {
         sMapPtrs[i] = sMapRows[i];
+        sHiddenPtrs[i] = sHiddenRows[i];
+    }
     gBmMapUnit = sMapPtrs;
+    gBmMapHidden = sHiddenPtrs;
     gBmMapSize.x = MAP_W;
     gBmMapSize.y = MAP_H;
     gPlaySt.faction = FACTION_BLUE;
+    gPlaySt.chapterVisionRange = 0;
     gActiveUnit = NULL;
     gActiveUnitId = 0;
     gActiveUnitMoveOrigin.x = 0;
@@ -159,16 +168,115 @@ static short CritDeltaWithOther(int depId, s8 x, s8 y, int otherDepId, s8 otherX
     bu.unit.xPos = x;
     bu.unit.yPos = y;
     bu.weapon = 0;
+    bu.battleHitRate = 70;
+    bu.battleAvoidRate = 25;
     bu.battleCritRate = 0;
     bu.hpInitial = sUnits[depId].curHP;
     other.unit = sUnits[otherDepId];
     other.unit.xPos = otherX;
     other.unit.yPos = otherY;
     other.weapon = 0;
+    other.battleHitRate = 80;
+    other.battleAvoidRate = 20;
     other.battleCritRate = 0;
     other.hpInitial = sUnits[otherDepId].curHP;
     ApplySkillRawCritBonusWithOther(&bu, &other);
     return bu.battleCritRate;
+}
+
+static void StatsDeltaWithOther(int depId, s8 x, s8 y, int otherDepId, s8 otherX, s8 otherY, short * outHit, short * outAvoid, short * outCrit)
+{
+    struct BattleUnit bu;
+    struct BattleUnit other;
+    bu.unit = sUnits[depId];
+    bu.unit.xPos = x;
+    bu.unit.yPos = y;
+    bu.weapon = 0;
+    bu.battleHitRate = 70;
+    bu.battleAvoidRate = 25;
+    bu.battleCritRate = 0;
+    bu.hpInitial = sUnits[depId].curHP;
+    other.unit = sUnits[otherDepId];
+    other.unit.xPos = otherX;
+    other.unit.yPos = otherY;
+    other.weapon = 0;
+    other.battleHitRate = 80;
+    other.battleAvoidRate = 20;
+    other.battleCritRate = 0;
+    other.hpInitial = sUnits[otherDepId].curHP;
+    ApplySkillRawCritBonusWithOther(&bu, &other);
+    *outHit = bu.battleHitRate;
+    *outAvoid = bu.battleAvoidRate;
+    *outCrit = bu.battleCritRate;
+}
+
+static void HitAvoidDeltaWithOther(int depId, s8 x, s8 y, int otherDepId, s8 otherX, s8 otherY, short * outHit, short * outAvoid)
+{
+    struct BattleUnit bu;
+    struct BattleUnit other;
+    bu.unit = sUnits[depId];
+    bu.unit.xPos = x;
+    bu.unit.yPos = y;
+    bu.weapon = 0;
+    bu.battleHitRate = 70;
+    bu.battleAvoidRate = 25;
+    bu.battleCritRate = 0;
+    bu.hpInitial = sUnits[depId].curHP;
+    other.unit = sUnits[otherDepId];
+    other.unit.xPos = otherX;
+    other.unit.yPos = otherY;
+    other.weapon = 0;
+    other.battleHitRate = 80;
+    other.battleAvoidRate = 20;
+    other.battleCritRate = 0;
+    other.hpInitial = sUnits[otherDepId].curHP;
+    ApplySkillRawCritBonusWithOther(&bu, &other);
+    *outHit = bu.battleHitRate;
+    *outAvoid = bu.battleAvoidRate;
+}
+
+static void test_mixed_full_isolated_eirika_gets_hit_and_avoid_modifiers(void)
+{
+    short hit;
+    short avoid;
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
+    HitAvoidDeltaWithOther(1, 4, 5, 0x82, 4, 7, &hit, &avoid);
+    TEST_ASSERT_EQUAL_INT(90, hit);
+    TEST_ASSERT_EQUAL_INT(15, avoid);
+    HitAvoidDeltaWithOther(0x82, 4, 7, 1, 4, 5, &hit, &avoid);
+    TEST_ASSERT_EQUAL_INT(70, hit);
+    TEST_ASSERT_EQUAL_INT(25, avoid);
+}
+
+static void test_mixed_full_blocked_eirika_keeps_raw_stats(void)
+{
+    short hit;
+    short avoid;
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
+    SetupUnit(2, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    HitAvoidDeltaWithOther(1, 4, 5, 0x82, 4, 7, &hit, &avoid);
+    TEST_ASSERT_EQUAL_INT(70, hit);
+    TEST_ASSERT_EQUAL_INT(25, avoid);
+}
+
+static void test_mixed_full_blocked_eirika_keeps_hit_avoid_and_adjacency_crit(void)
+{
+    short hit;
+    short avoid;
+    short crit;
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
+    SetupUnit(2, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    StatsDeltaWithOther(1, 4, 5, 0x82, 4, 7, &hit, &avoid, &crit);
+    TEST_ASSERT_EQUAL_INT(70, hit);
+    TEST_ASSERT_EQUAL_INT(25, avoid);
+    TEST_ASSERT_EQUAL_INT(5, crit);
+    TEST_ASSERT_EQUAL_INT(5, CritDeltaWithOther(1, 4, 5, 0x82, 4, 7));
 }
 
 void setUp(void) {}
@@ -176,12 +284,13 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacency(
-        sMixedAdjGrants, SKILL_MIXED_ADJ_GRANTS_COUNT,
-        sMixedAdjDefs, SKILL_MIXED_ADJ_DEFS_COUNT,
-        sMixedAdjCritEffects, SKILL_MIXED_ADJ_CRIT_COUNT,
-        sMixedAdjPhaseEffects, SKILL_MIXED_ADJ_PHASE_COUNT,
-        sMixedAdjAdjacencyEffects, SKILL_MIXED_ADJ_ADJACENCY_COUNT));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacencyAndIsolation(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
+        sMixedFullPhaseEffects, SKILL_MIXED_FULL_PHASE_COUNT,
+        sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
+        sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT));
 }
 
 static void test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup(void)
@@ -308,5 +417,8 @@ int main(void)
     RUN_TEST(test_mixed_full_rescued_beneficiary_keeps_blood_fury_without_adjacency);
     RUN_TEST(test_mixed_full_hidden_and_acted_beneficiaries_still_qualify);
     RUN_TEST(test_mixed_full_link_arena_keeps_blood_fury_without_adjacency);
+    RUN_TEST(test_mixed_full_isolated_eirika_gets_hit_and_avoid_modifiers);
+    RUN_TEST(test_mixed_full_blocked_eirika_keeps_raw_stats);
+    RUN_TEST(test_mixed_full_blocked_eirika_keeps_hit_avoid_and_adjacency_crit);
     return UNITY_END();
 }

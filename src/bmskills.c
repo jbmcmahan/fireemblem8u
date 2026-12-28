@@ -5,6 +5,7 @@
 #include "bmitem.h"
 #include "engine_mechanics/skill_condition.h"
 #include "engine_mechanics/skill_adjacency.h"
+#include "engine_mechanics/skill_isolation.h"
 #include "engine_mechanics/skill_roster.h"
 #include "bmmap.h"
 #include "engine_mechanics/skill_phase_start.h"
@@ -14,17 +15,21 @@
 #include "constants/classes.h"
 
 #if defined(MIXED_FULL_TEST_HACK)
-#include "fixtures/skill_grants_catalog_mixed_adjacency.h"
-#define SKILL_CATALOG_DEFS_COUNT SKILL_MIXED_ADJ_DEFS_COUNT
-#define SKILL_CATALOG_CRIT_COUNT SKILL_MIXED_ADJ_CRIT_COUNT
-#define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_ADJ_PHASE_COUNT
-#define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_ADJ_ADJACENCY_COUNT
-#define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_ADJ_GRANTS_COUNT
-#define sSkillDefs sMixedAdjDefs
-#define sSkillCritEffects sMixedAdjCritEffects
-#define sSkillPhaseEffects sMixedAdjPhaseEffects
-#define sSkillAdjacencyEffects sMixedAdjAdjacencyEffects
-#define sSkillGrants sMixedAdjGrants
+#include "fixtures/skill_grants_catalog_mixed_full.h"
+#define SKILL_CATALOG_DEFS_COUNT SKILL_MIXED_FULL_DEFS_COUNT
+#define SKILL_CATALOG_CRIT_COUNT SKILL_MIXED_FULL_CRIT_COUNT
+#define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_FULL_PHASE_COUNT
+#define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_FULL_ADJACENCY_COUNT
+#define SKILL_CATALOG_ISOLATION_COUNT SKILL_MIXED_FULL_ISOLATION_COUNT
+#define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_FULL_GRANTS_COUNT
+#define sSkillDefs sMixedFullDefs
+#define sSkillCritEffects sMixedFullCritEffects
+#define sSkillPhaseEffects sMixedFullPhaseEffects
+#define sSkillAdjacencyEffects sMixedFullAdjacencyEffects
+#define sSkillIsolationEffects sMixedFullIsolationEffects
+#define sSkillGrants sMixedFullGrants
+#elif defined(ASPIRING_HERO_TEST_HACK)
+#include "skill_grants_catalog_aspiring_hero.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
 #elif defined(CURIOUS_DANCE_TEST_HACK)
@@ -159,6 +164,248 @@ static void SkillAdjacencyCollectNeighbors(const struct BattleUnit * bu, const s
     *outNeighborCount = neighborCount;
 }
 
+static s8 SkillIsolationCombatantHasSkill(const struct BattleUnit * bu)
+{
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < SKILL_CATALOG_ISOLATION_COUNT; i++)
+    {
+        const struct SkillIsolationEffect * effect = &sSkillIsolationEffects[i];
+        const struct SkillDef * def;
+
+        if (effect->skillId == 0)
+            continue;
+
+        def = NULL;
+        for (j = 0; j < SKILL_CATALOG_DEFS_COUNT; j++)
+        {
+            if (sSkillDefs[j].skillId == effect->skillId)
+            {
+                def = &sSkillDefs[j];
+                break;
+            }
+        }
+        if (def == NULL || def->effectKind != SKILL_EFFECT_ISOLATION)
+            continue;
+        if (SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, UNIT_CHAR_ID(&bu->unit), (bu->unit.pClassData != NULL) ? UNIT_CLASS_ID(&bu->unit) : CLASS_NONE, effect->skillId))
+            return 1;
+    }
+
+    return 0;
+}
+
+static s8 SkillIsolationNeighborAlreadyCollected(const struct SkillIsolationNeighbor * neighbors, s32 neighborCount, u16 depId)
+{
+    s32 i;
+
+    for (i = 0; i < neighborCount; i++)
+    {
+        if (neighbors[i].depId == depId)
+            return 1;
+    }
+
+    return 0;
+}
+
+static s8 SkillIsolationCollectNeighbors(const struct BattleUnit * bu, const struct BattleUnit * other, struct SkillIsolationNeighbor * neighbors, s32 neighborCapacity, s32 * outNeighborCount, s8 * outHiddenBlocked)
+{
+    static const s8 offsets[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    const struct BattleUnit * centers[2];
+    struct Unit * liveFighters[2];
+    s32 neighborCount = 0;
+    s32 centerIndex;
+    s32 i;
+
+    if (outNeighborCount != NULL)
+        *outNeighborCount = 0;
+    if (outHiddenBlocked != NULL)
+        *outHiddenBlocked = 0;
+    if (bu == NULL || other == NULL || neighbors == NULL || outNeighborCount == NULL || outHiddenBlocked == NULL || neighborCapacity <= 0)
+        return 0;
+
+    centers[0] = bu;
+    centers[1] = other;
+    liveFighters[0] = GetUnit((int)(u8)bu->unit.index);
+    liveFighters[1] = GetUnit((int)(u8)other->unit.index);
+
+    for (centerIndex = 0; centerIndex < 2; centerIndex++)
+    {
+        const struct BattleUnit * center = centers[centerIndex];
+        const struct BattleUnit * otherCenter = centers[centerIndex ^ 1];
+
+        for (i = 0; i < 4; i++)
+        {
+            s32 nx = (s32)center->unit.xPos + offsets[i][0];
+            s32 ny = (s32)center->unit.yPos + offsets[i][1];
+            u8 depId;
+            struct Unit * unit;
+
+            if (nx < 0 || nx >= gBmMapSize.x || ny < 0 || ny >= gBmMapSize.y)
+                continue;
+            if (gBmMapUnit[ny] == NULL || gBmMapHidden[ny] == NULL)
+                continue;
+            depId = gBmMapUnit[ny][nx];
+            if (depId != 0)
+            {
+                if (depId == (u8)bu->unit.index || depId == (u8)other->unit.index)
+                    continue;
+                if (depId == 0xFF)
+                    return 1;
+                unit = GetUnit((int)depId);
+                if (unit == NULL || !UNIT_IS_VALID(unit))
+                    return 1;
+                if (unit->xPos != (s8)nx || unit->yPos != (s8)ny)
+                    continue;
+                if (SkillIsolationNeighborAlreadyCollected(neighbors, neighborCount, depId))
+                    continue;
+                if (neighborCount >= neighborCapacity)
+                    continue;
+                neighbors[neighborCount].depId = depId;
+                neighbors[neighborCount].charId = UNIT_CHAR_ID(unit);
+                neighbors[neighborCount].classId = (unit->pClassData != NULL) ? UNIT_CLASS_ID(unit) : CLASS_NONE;
+                neighbors[neighborCount].x = (s16)nx;
+                neighbors[neighborCount].y = (s16)ny;
+                neighbors[neighborCount].faction = (u8)UNIT_FACTION(unit);
+                neighbors[neighborCount].state = SkillAdjacencyStateFromUnitState(unit->state);
+                neighbors[neighborCount].isValid = 1;
+                neighborCount++;
+            }
+            else if ((gBmMapHidden[ny][nx] & HIDDEN_BIT_UNIT) != 0)
+            {
+                if (nx == otherCenter->unit.xPos && ny == otherCenter->unit.yPos)
+                    continue;
+                if ((liveFighters[0] != NULL && liveFighters[0]->xPos == (s8)nx && liveFighters[0]->yPos == (s8)ny)
+                    || (liveFighters[1] != NULL && liveFighters[1]->xPos == (s8)nx && liveFighters[1]->yPos == (s8)ny))
+                    continue;
+                *outHiddenBlocked = 1;
+                *outNeighborCount = neighborCount;
+                return 0;
+            }
+        }
+    }
+
+    if (gActiveUnit != NULL && gActiveUnitId != 0 && (u8)gActiveUnit->index == gActiveUnitId
+        && UNIT_IS_VALID(gActiveUnit)
+        && gActiveUnit->index != 0 && (u8)gActiveUnit->index != (u8)bu->unit.index && (u8)gActiveUnit->index != (u8)other->unit.index
+        && neighborCount < neighborCapacity
+        && !SkillIsolationNeighborAlreadyCollected(neighbors, neighborCount, (u8)gActiveUnit->index)
+        && gActiveUnit->xPos >= 0 && gActiveUnit->xPos < gBmMapSize.x && gActiveUnit->yPos >= 0 && gActiveUnit->yPos < gBmMapSize.y
+        && gBmMapUnit[gActiveUnit->yPos] != NULL
+        && ((gActiveUnit->state & US_HIDDEN) != 0
+            || ((gBmSt.gameStateBits & BM_FLAG_PREPSCREEN) != 0
+                && gActiveUnit->xPos == gActiveUnitMoveOrigin.x
+                && gActiveUnit->yPos == gActiveUnitMoveOrigin.y
+                && gBmMapUnit[gActiveUnit->yPos][gActiveUnit->xPos] == 0)))
+    {
+        neighbors[neighborCount].depId = (u8)gActiveUnit->index;
+        neighbors[neighborCount].charId = UNIT_CHAR_ID(gActiveUnit);
+        neighbors[neighborCount].classId = (gActiveUnit->pClassData != NULL) ? UNIT_CLASS_ID(gActiveUnit) : CLASS_NONE;
+        neighbors[neighborCount].x = gActiveUnit->xPos;
+        neighbors[neighborCount].y = gActiveUnit->yPos;
+        neighbors[neighborCount].faction = (u8)UNIT_FACTION(gActiveUnit);
+        neighbors[neighborCount].state = SkillAdjacencyStateFromUnitState(gActiveUnit->state);
+        neighbors[neighborCount].isValid = 1;
+        neighborCount++;
+    }
+
+    *outNeighborCount = neighborCount;
+    return 0;
+}
+
+static void SkillApplyIsolationBonus(struct BattleUnit * bu, const struct BattleUnit * other)
+{
+    struct SkillIsolationContext combatant;
+    struct SkillIsolationContext opponent;
+    struct SkillIsolationNeighbor neighbors[12];
+    struct SkillIsolationDelta delta;
+    struct Unit * liveBu;
+    struct Unit * liveOther;
+    s8 hiddenBlocked;
+    s32 neighborCount;
+    s32 avoid;
+    s32 i;
+    s32 dy;
+
+    if (SKILL_CATALOG_ISOLATION_COUNT <= 0 || other == NULL || other == bu)
+        return;
+    if ((gBmSt.gameStateBits & BM_FLAG_LINKARENA) != 0)
+        return;
+    if (bu->unit.index == 0 || other->unit.index == 0)
+        return;
+    if ((u8)bu->unit.index == 0xFF || (u8)other->unit.index == 0xFF)
+        return;
+    if ((u8)bu->unit.index == (u8)other->unit.index)
+        return;
+    if (bu->unit.pCharacterData == NULL || other->unit.pCharacterData == NULL)
+        return;
+    if ((SkillAdjacencyStateFromUnitState(bu->unit.state) & SKILL_ROSTER_STATE_EXCLUDED) != 0)
+        return;
+    if ((SkillAdjacencyStateFromUnitState(other->unit.state) & SKILL_ROSTER_STATE_EXCLUDED) != 0)
+        return;
+    if (bu->unit.xPos == other->unit.xPos && bu->unit.yPos == other->unit.yPos)
+        return;
+    if (!SkillIsolationCombatantHasSkill(bu))
+        return;
+    if (gBmMapUnit == NULL || gBmMapHidden == NULL || gBmMapSize.x <= 0 || gBmMapSize.y <= 0)
+        return;
+    if (bu->unit.xPos < 0 || bu->unit.xPos >= gBmMapSize.x || bu->unit.yPos < 0 || bu->unit.yPos >= gBmMapSize.y)
+        return;
+    if (other->unit.xPos < 0 || other->unit.xPos >= gBmMapSize.x || other->unit.yPos < 0 || other->unit.yPos >= gBmMapSize.y)
+        return;
+    liveBu = GetUnit((int)(u8)bu->unit.index);
+    liveOther = GetUnit((int)(u8)other->unit.index);
+    if (liveBu == NULL || !UNIT_IS_VALID(liveBu) || liveOther == NULL || !UNIT_IS_VALID(liveOther))
+        return;
+    for (i = 0; i < 2; i++)
+    {
+        s32 cy = (i == 0) ? bu->unit.yPos : other->unit.yPos;
+        for (dy = -1; dy <= 1; dy++)
+        {
+            s32 row = cy + dy;
+            if (row < 0 || row >= gBmMapSize.y)
+                continue;
+            if (gBmMapUnit[row] == NULL || gBmMapHidden[row] == NULL)
+                return;
+        }
+    }
+
+    combatant.depId = (u16)(u8)bu->unit.index;
+    combatant.charId = UNIT_CHAR_ID(&bu->unit);
+    combatant.classId = (bu->unit.pClassData != NULL) ? UNIT_CLASS_ID(&bu->unit) : CLASS_NONE;
+    combatant.x = bu->unit.xPos;
+    combatant.y = bu->unit.yPos;
+    combatant.state = SkillAdjacencyStateFromUnitState(bu->unit.state);
+    combatant.isValid = 1;
+
+    opponent.depId = (u16)(u8)other->unit.index;
+    opponent.charId = UNIT_CHAR_ID(&other->unit);
+    opponent.classId = (other->unit.pClassData != NULL) ? UNIT_CLASS_ID(&other->unit) : CLASS_NONE;
+    opponent.x = other->unit.xPos;
+    opponent.y = other->unit.yPos;
+    opponent.state = SkillAdjacencyStateFromUnitState(other->unit.state);
+    opponent.isValid = 1;
+
+    if (SkillIsolationCollectNeighbors(bu, other, neighbors, 12, &neighborCount, &hiddenBlocked) != 0)
+        return;
+    if (hiddenBlocked)
+        return;
+
+    SkillEvalIsolationDelta(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        &combatant, &opponent, neighbors, neighborCount, &delta);
+
+    if (delta.hitDelta != 0)
+        bu->battleHitRate += (short)delta.hitDelta;
+    if (delta.avoidDelta != 0)
+    {
+        avoid = (s32)bu->battleAvoidRate + delta.avoidDelta;
+        bu->battleAvoidRate = (short)(avoid < 0 ? 0 : avoid);
+    }
+}
+
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)
 {
     struct SkillCritContext ctx;
@@ -201,6 +448,8 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
             sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
             &adjacencyCtx, neighbors, neighborCount);
     }
+
+    SkillApplyIsolationBonus(bu, other);
 
     bu->battleCritRate += delta;
 }
@@ -424,6 +673,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
         sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
         sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,
         SkillPhaseStartProbeLive, NULL,

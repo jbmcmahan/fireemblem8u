@@ -11,5 +11,12 @@ struct Vec2
 
 extern struct Vec2 gBmMapSize;
 extern u8 ** gBmMapUnit;
+extern u8 ** gBmMapHidden;
+
+enum
+{
+    HIDDEN_BIT_UNIT = (1 << 0),
+    HIDDEN_BIT_TRAP = (1 << 1),
+};
 
 #endif

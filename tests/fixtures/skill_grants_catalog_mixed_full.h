@@ -1,0 +1,61 @@
+#ifndef SKILL_GRANTS_CATALOG_MIXED_FULL_H
+#define SKILL_GRANTS_CATALOG_MIXED_FULL_H
+
+#include "prelude.h"
+#include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_adjacency.h"
+#include "engine_mechanics/skill_isolation.h"
+#include "engine_mechanics/skill_phase.h"
+#include "constants/characters.h"
+#include "constants/classes.h"
+
+#define SKILL_MIXED_FULL_BLOOD_FURY 1
+#define SKILL_MIXED_FULL_CURIOUS_DANCE 2
+#define SKILL_MIXED_FULL_ALABASTER 3
+#define SKILL_MIXED_FULL_ASPIRING_HERO 4
+
+#define SKILL_MIXED_FULL_DEFS_COUNT 4
+#define SKILL_MIXED_FULL_CRIT_COUNT 1
+#define SKILL_MIXED_FULL_PHASE_COUNT 1
+#define SKILL_MIXED_FULL_ADJACENCY_COUNT 1
+#define SKILL_MIXED_FULL_ISOLATION_COUNT 1
+#define SKILL_MIXED_FULL_GRANTS_COUNT 5
+
+static CONST_DATA struct SkillDef sMixedFullDefs[] =
+{
+    { SKILL_MIXED_FULL_BLOOD_FURY, SKILL_EFFECT_RAW_CRIT },
+    { SKILL_MIXED_FULL_CURIOUS_DANCE, SKILL_EFFECT_PHASE_HEAL },
+    { SKILL_MIXED_FULL_ALABASTER, SKILL_EFFECT_ADJACENCY_CRIT },
+    { SKILL_MIXED_FULL_ASPIRING_HERO, SKILL_EFFECT_ISOLATION },
+};
+
+static CONST_DATA struct SkillCritEffect sMixedFullCritEffects[] =
+{
+    { SKILL_MIXED_FULL_BLOOD_FURY, 10, SKILL_COND_WOUNDED },
+};
+
+static CONST_DATA struct SkillPhaseEffect sMixedFullPhaseEffects[] =
+{
+    { SKILL_MIXED_FULL_CURIOUS_DANCE, { 1, 2, SKILL_TARGET_POLICY_LOWEST_HP_FRACTION, SKILL_PHASE_COMBINE_HIGHEST, 0, SKILL_PHASE_TARGET_ALL_IN_RANGE, SKILL_PHASE_HEAL_PERCENT_MAX, 10 } },
+};
+
+static CONST_DATA struct SkillAdjacencyEffect sMixedFullAdjacencyEffects[] =
+{
+    { SKILL_MIXED_FULL_ALABASTER, 5, CHARACTER_EIRIKA },
+};
+
+static CONST_DATA struct SkillIsolationEffect sMixedFullIsolationEffects[] =
+{
+    { SKILL_MIXED_FULL_ASPIRING_HERO, 20, -10 },
+};
+
+static CONST_DATA struct SkillGrant sMixedFullGrants[] =
+{
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_FULL_BLOOD_FURY },
+    { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MIXED_FULL_CURIOUS_DANCE },
+    { SKILL_GRANT_CLASS, CLASS_CLERIC, SKILL_MIXED_FULL_CURIOUS_DANCE },
+    { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_FULL_ALABASTER },
+    { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MIXED_FULL_ASPIRING_HERO },
+};
+
+#endif

@@ -326,6 +326,7 @@ SECTIONS
         src/engine_mechanics/skill_phase_display.o(.text);
         src/engine_mechanics/skill_roster.o(.text);
         src/engine_mechanics/skill_adjacency.o(.text);
+        src/engine_mechanics/skill_isolation.o(.text);
         src/bmtrade.o(.text);
         src/bmtrick.o(.text);
         src/bmusemind.o(.text);
@@ -663,6 +664,7 @@ SECTIONS
         . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_roster.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_adjacency.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_isolation.o(.rodata);
         . = ALIGN(4); src/bmtrade.o(.rodata);
         . = ALIGN(4); src/bmusemind.o(.rodata);
         . = ALIGN(4); src/menu_def.o(.rodata);
@@ -915,6 +917,7 @@ SECTIONS
         . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_roster.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_adjacency.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_isolation.o(.data);
         . = ALIGN(4); src/bmtrade.o(.data);
         . = ALIGN(4); src/bmtrick.o(.data);
         . = ALIGN(4); src/bmusemind.o(.data);
