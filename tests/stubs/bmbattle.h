@@ -11,7 +11,9 @@ struct BattleUnit
     short battleHitRate;
     short battleAvoidRate;
     short battleCritRate;
+    short battleAttack;
     short battleDefense;
+    s8 canCounter;
     s8 hpInitial;
 };
 

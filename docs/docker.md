@@ -87,6 +87,7 @@ docker compose run --rm -e SKILL_TEST_HACK=contemplative fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=crimson-cheer fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=disarming-sigh fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=divinely-inspiring fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -170,6 +171,21 @@ does not stack from duplicate grants, follow-ups, Brave hits, or repeated
 forecasts, and it does not apply in UI-only stats, scripted battles,
 ballista, arena, or Link Arena. Unit, BattleUnit, regular save, and
 suspend layouts are unchanged.
+
+`divinely-inspiring` grants Divinely Inspiring (skill ID 12) to Eirika
+by character only, as the Divine Dragon stand-in. The grant and the
+attack and defense amounts are in
+`include/skill_grants_catalog_divinely_inspiring.h`. In ordinary map
+combat, a living deployed ally of the same faction standing on an
+orthogonally adjacent tile gains +3 Attack and +1 Defense, including
+when the ally cannot counter. The source does not benefit from its own
+skill, and the opposing combatant cannot be a source. Each combatant
+is evaluated independently from its projected position, so forecast,
+AI simulation, and real combat agree. The effect applies once per
+combatant, does not stack from duplicate grants or multiple holders,
+and does not apply in UI-only stats, scripted battles, ballista,
+arena, or Link Arena. Unit, BattleUnit, regular save, and suspend
+layouts are unchanged.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -560,6 +576,54 @@ The unit's base Def, item bonuses and status slot are unchanged.
 `rangeBonus`. Heal range and Wait defense interpret it according to
 their effect kind. Positional initializers retain the same layout.
 Custom catalogs using `.rangeBonus` should use `.bonus` instead.
+
+### Divinely Inspiring playtest
+
+Compare default and `SKILL_TEST_HACK=divinely-inspiring` builds in
+mGBA. Start a fresh Difficult Prologue for each case. Coordinates are
+zero-based. Memory offsets are signed halfwords in `gBattleActor` and
+`gBattleTarget`: `0x5A` raw Attack, `0x5C` raw Defense.
+
+1. Have Eirika Wait at (7, 5). Attack the Soldier at (8, 6) with Seth
+   from (8, 5). With the skill, Seth's Attack and Defense should read
+   26 and 12 instead of 23 and 11, his hits should deal 21 instead of
+   18, and the Soldier's hits should deal 0 instead of 1. Hit, Avoid,
+   and Crit should match the default build. Cancel, reopen the
+   forecast and resolve.
+2. Start fresh and have Eirika Wait at (6, 5), two tiles from Seth.
+   Repeat the attack: both builds should show Seth at 23 Attack and 11
+   Defense, dealing 18 and taking 1.
+3. Have Seth Wait at (7, 5) and attack with Eirika from (8, 5). The
+   holder does not benefit from her own skill, so Eirika should stay at
+   12 Attack and 3 Defense in both builds.
+4. In a temporary RAM fixture that makes an enemy initiate against an
+   ally adjacent to Eirika, the AI simulation and real combat should
+   show the same modified stats, and a controlled noncritical hit with
+   sufficient HP and positive baseline damage should lose 1 less HP.
+   Move the source away for the control. Previewing must not alter
+   RNG sequence, live units, grids, inventory, or Charmer history
+   beyond normal first-equip reordering.
+
+For a disposable build in the upgraded Pi container, run
+`fe8-build --playtest default divinely-inspiring`. The built-in trials
+cover cases 1 and 3. Compare the attack and defense fields in the two
+`seth.json` and `eirika.json` files. Cases 2 and 4 need separate setups.
+In a controlled enemy-phase test at (4, 4), Seth began with 60 HP and
+4 Defense. With a 13 Attack enemy at (5, 4), a guaranteed noncritical
+hit left Seth at 51 HP by default and 52 HP with Eirika at (3, 4).
+Moving Eirika to (2, 4) left Seth at 51 HP in both builds.
+
+For a Stone regression, give the opponent Stone and put an allied
+aura source next to that opponent. With zero Resistance on the unit
+facing Stone, the forecast and actual damage must both stay at zero.
+The Stone wielder still gets the defensive bonus.
+
+The modifier is applied to raw Attack and Defense after normal raw
+stats and before effective stats, special overrides, and critical
+damage, so FE8 damage flooring, caps, effectiveness, crit
+multiplication, and no-counter sentinels are preserved. Hit, Avoid,
+Crit, attack speed, range, inventory, live stats, RNG, and history
+are unaffected by the aura itself.
 
 ### Disarming Sigh playtest
 

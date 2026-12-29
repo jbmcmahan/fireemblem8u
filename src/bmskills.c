@@ -6,6 +6,7 @@
 #include "engine_mechanics/skill_condition.h"
 #include "engine_mechanics/skill_history.h"
 #include "engine_mechanics/skill_adjacency.h"
+#include "engine_mechanics/skill_aura.h"
 #include "engine_mechanics/skill_isolation.h"
 #include "engine_mechanics/skill_roster.h"
 #include "engine_mechanics/skill_heal_range.h"
@@ -28,6 +29,7 @@
 #define SKILL_CATALOG_PAIR_GUARD_COUNT SKILL_MIXED_FULL_PAIR_GUARD_COUNT
 #define SKILL_CATALOG_ISOLATION_COUNT SKILL_MIXED_FULL_ISOLATION_COUNT
 #define SKILL_CATALOG_INITIATOR_COUNT SKILL_MIXED_FULL_INITIATOR_COUNT
+#define SKILL_CATALOG_AURA_COUNT SKILL_MIXED_FULL_AURA_COUNT
 #define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_FULL_GRANTS_COUNT
 #define sSkillDefs sMixedFullDefs
 #define sSkillCritEffects sMixedFullCritEffects
@@ -36,6 +38,7 @@
 #define sSkillPairGuardEffects sMixedFullPairGuardEffects
 #define sSkillIsolationEffects sMixedFullIsolationEffects
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
+#define sSkillAuraEffects sMixedFullAuraEffects
 #define sSkillGrants sMixedFullGrants
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
@@ -49,6 +52,8 @@
 #include "skill_grants_catalog_big_personality.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
+#elif defined(DIVINELY_INSPIRING_TEST_HACK)
+#include "skill_grants_catalog_divinely_inspiring.h"
 #elif defined(DISARMING_SIGH_TEST_HACK)
 #include "skill_grants_catalog_disarming_sigh.h"
 #elif defined(CRIMSON_CHEER_TEST_HACK)
@@ -66,6 +71,11 @@
 #ifndef SKILL_CATALOG_PAIR_GUARD_COUNT
 #define SKILL_CATALOG_PAIR_GUARD_COUNT 0
 #define sSkillPairGuardEffects ((const struct SkillPairGuardEffect *)NULL)
+#endif
+
+#ifndef SKILL_CATALOG_AURA_COUNT
+#define SKILL_CATALOG_AURA_COUNT 0
+#define sSkillAuraEffects ((const struct SkillAuraEffect *)NULL)
 #endif
 
 static u8 SkillAdjacencyStateFromUnitState(u32 state)
@@ -138,6 +148,7 @@ s32 SkillStaffEffectiveMaxRange(struct Unit * unit, u16 item)
 
 static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount);
 static s8 SkillPositionOnMap(const struct Unit * unit);
+static s8 SkillAllyOnMap(const struct Unit * ally, int id);
 
 static u8 SkillFogAllyAt(int faction, int x, int y)
 {
@@ -662,6 +673,60 @@ void ApplySkillDisarmingSigh(struct BattleUnit * actor, struct BattleUnit * targ
     SkillApplyMaleFoeHit(target, actor);
 }
 
+static void SkillApplyAuraToCombatant(struct BattleUnit * bu, const struct BattleUnit * other)
+{
+    struct SkillAdjacencyContext ctx;
+    struct SkillAdjacencyNeighbor neighbors[6];
+    struct SkillAuraDelta delta;
+    s32 neighborCount;
+    s32 i;
+
+    ctx.depId = (u16)(u8)bu->unit.index;
+    ctx.charId = UNIT_CHAR_ID(&bu->unit);
+    ctx.classId = (bu->unit.pClassData != NULL) ? UNIT_CLASS_ID(&bu->unit) : CLASS_NONE;
+    ctx.x = bu->unit.xPos;
+    ctx.y = bu->unit.yPos;
+    ctx.faction = (u8)UNIT_FACTION(&bu->unit);
+    ctx.isValid = TRUE;
+
+    SkillAdjacencyCollectNeighbors(bu, other, neighbors, 6, &neighborCount);
+
+    for (i = 0; i < neighborCount; i++)
+    {
+        const struct Unit * live = GetUnit(neighbors[i].depId);
+
+        if (!SkillAllyOnMap(live, neighbors[i].depId)
+            || live->xPos != neighbors[i].x || live->yPos != neighbors[i].y
+            || UNIT_CHAR_ID(live) != neighbors[i].charId || UNIT_CLASS_ID(live) != neighbors[i].classId)
+            neighbors[i].isValid = FALSE;
+    }
+
+    SkillEvalAuraDelta(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT,
+        &ctx, neighbors, neighborCount, (u8)other->unit.index, &delta);
+
+    if (delta.attack != 0 && GetItemIndex(bu->weapon) != ITEM_MONSTER_STONE)
+        bu->battleAttack += (short)delta.attack;
+    if (delta.defense != 0)
+        bu->battleDefense += (short)delta.defense;
+}
+
+void ApplySkillDivinelyInspiring(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (SKILL_CATALOG_AURA_COUNT <= 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || actor->unit.curHP <= 0 || target->unit.curHP <= 0)
+        return;
+    if (!gBmMapUnit || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit))
+        return;
+
+    SkillApplyAuraToCombatant(actor, target);
+    SkillApplyAuraToCombatant(target, actor);
+}
+
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)
 {
     struct SkillCritContext ctx;
@@ -757,7 +822,7 @@ static s8 SkillPositionOnMap(const struct Unit * unit)
         && unit->yPos >= 0 && unit->yPos < gBmMapSize.y;
 }
 
-static s8 SkillPairGuardAllyOnMap(const struct Unit * ally, int id)
+static s8 SkillAllyOnMap(const struct Unit * ally, int id)
 {
     int x;
     int y;
@@ -765,7 +830,7 @@ static s8 SkillPairGuardAllyOnMap(const struct Unit * ally, int id)
     if (!UNIT_IS_VALID(ally) || !ally->pClassData || !UNIT_CHAR_ID(ally) || UNIT_CLASS_ID(ally) == CLASS_NONE
         || (u8)ally->index != id || ally->curHP <= 0
         || (ally->state & (US_UNAVAILABLE | US_RESCUED | US_HIDDEN))
-        || !(UNIT_CATTRIBUTES(ally) & CA_FEMALE) || !SkillPositionOnMap(ally))
+        || !SkillPositionOnMap(ally))
         return FALSE;
 
     x = ally->xPos;
@@ -795,7 +860,8 @@ static s32 SkillCollectGuardAllies(const struct Unit * owner, const struct Unit 
     {
         const struct Unit * ally = GetUnit(id);
 
-        if (id == (u8)owner->index || id == (u8)foe->index || !SkillPairGuardAllyOnMap(ally, id))
+        if (id == (u8)owner->index || id == (u8)foe->index || !SkillAllyOnMap(ally, id)
+            || !(UNIT_CATTRIBUTES(ally) & CA_FEMALE))
             continue;
         // The attacker can occupy a different tile in a forecast or AI simulation.
         if (ally->xPos == foe->xPos && ally->yPos == foe->yPos)
@@ -1040,6 +1106,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
         sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
         sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT,
+        sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,
         SkillPhaseStartProbeLive, NULL,

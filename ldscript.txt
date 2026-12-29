@@ -328,6 +328,7 @@ SECTIONS
         src/engine_mechanics/skill_phase_display.o(.text);
         src/engine_mechanics/skill_roster.o(.text);
         src/engine_mechanics/skill_adjacency.o(.text);
+        src/engine_mechanics/skill_aura.o(.text);
         src/engine_mechanics/skill_isolation.o(.text);
         src/engine_mechanics/skill_heal_range.o(.text);
         src/engine_mechanics/target_list.o(.text);
@@ -671,6 +672,7 @@ SECTIONS
         . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_roster.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_adjacency.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_aura.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_isolation.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_heal_range.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/target_list.o(.rodata);
@@ -929,6 +931,7 @@ SECTIONS
         . = ALIGN(4); src/engine_mechanics/skill_phase_display.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_roster.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_adjacency.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_aura.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_isolation.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_heal_range.o(.data);
         . = ALIGN(4); src/engine_mechanics/target_list.o(.data);

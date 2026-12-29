@@ -398,6 +398,92 @@ s32 SkillInitiatorTargetAvoid(
     return avoid;
 }
 
+enum SkillCatalogError SkillValidateAuraEffects(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillAuraEffect * auraEffects, s32 auraEffectCount)
+{
+    s32 i;
+    s32 j;
+
+    if (auraEffectCount < 0 || (auraEffectCount > 0 && auraEffects == NULL)
+        || defCount < 0 || (defCount > 0 && defs == NULL)
+        || grantCount < 0 || (grantCount > 0 && grants == NULL))
+        return SKILL_CATALOG_BAD_ARG;
+
+    for (i = 0; i < grantCount; i++)
+    {
+        if (grants[i].skillId == 0)
+            return SKILL_CATALOG_BAD_ID;
+        for (j = 0; j < defCount; j++)
+        {
+            if (defs[j].skillId == grants[i].skillId)
+                break;
+        }
+        if (j == defCount)
+            return SKILL_CATALOG_BAD_REF;
+        if (defs[j].effectKind != SKILL_EFFECT_ADJACENT_AURA)
+            continue;
+        if (grants[i].source != SKILL_GRANT_CHARACTER && grants[i].source != SKILL_GRANT_CLASS)
+            return SKILL_CATALOG_BAD_CONFIG;
+        if (grants[i].ownerId == 0 || grants[i].ownerId > 0xFF)
+            return SKILL_CATALOG_BAD_ID;
+    }
+
+    for (i = 0; i < auraEffectCount; i++)
+    {
+        const struct SkillDef * def = NULL;
+
+        if (auraEffects[i].skillId == 0)
+            return SKILL_CATALOG_BAD_ID;
+        if (auraEffects[i].attackBonus <= 0 || auraEffects[i].defenseBonus <= 0)
+            return SKILL_CATALOG_BAD_CONFIG;
+
+        for (j = 0; j < i; j++)
+        {
+            if (auraEffects[j].skillId == auraEffects[i].skillId)
+                return SKILL_CATALOG_DUP_EFFECT;
+        }
+
+        for (j = 0; j < defCount; j++)
+        {
+            if (defs[j].skillId != auraEffects[i].skillId)
+                continue;
+            if (def != NULL)
+                return SKILL_CATALOG_DUP_DEF;
+            def = &defs[j];
+        }
+        if (def == NULL || def->effectKind != SKILL_EFFECT_ADJACENT_AURA)
+            return SKILL_CATALOG_BAD_REF;
+        if (def->bonus != 0)
+            return SKILL_CATALOG_BAD_CONFIG;
+    }
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_ADJACENT_AURA)
+            continue;
+
+        for (j = 0; j < auraEffectCount; j++)
+        {
+            if (auraEffects[j].skillId == defs[i].skillId)
+                break;
+        }
+        if (j == auraEffectCount)
+            return SKILL_CATALOG_BAD_REF;
+
+        for (j = 0; j < grantCount; j++)
+        {
+            if (grants[j].skillId == defs[i].skillId)
+                break;
+        }
+        if (j == grantCount)
+            return SKILL_CATALOG_BAD_REF;
+    }
+
+    return SKILL_CATALOG_OK;
+}
+
 enum SkillCatalogError SkillValidatePairGuards(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillPairGuardEffect * guards, s32 guardCount)
@@ -476,11 +562,33 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
     const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
     const struct SkillPairGuardEffect * guards, s32 guardCount)
 {
-    const struct SkillGrant * scan;
+    return SkillValidateFullCatalogWithPairGuardsAndAura(
+        grants, grantCount, defs, defCount, critEffects, critEffectCount,
+        phaseEffects, phaseEffectCount, adjacencyEffects, adjacencyEffectCount,
+        isolationEffects, isolationEffectCount, initiatorEffects, initiatorEffectCount,
+        guards, guardCount, NULL, 0);
+}
+
+enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount,
+    const struct SkillAuraEffect * auraEffects, s32 auraEffectCount)
+{
+    enum SkillCatalogError auraError;
     s32 i;
     s32 j;
 
-    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0 || adjacencyEffectCount < 0 || isolationEffectCount < 0)
+    if (grantCount < 0 || defCount < 0 || critEffectCount < 0 || phaseEffectCount < 0
+        || adjacencyEffectCount < 0 || isolationEffectCount < 0 || initiatorEffectCount < 0
+        || guardCount < 0 || auraEffectCount < 0)
+        return SKILL_CATALOG_BAD_ARG;
+    if (auraEffects == NULL && auraEffectCount > 0)
         return SKILL_CATALOG_BAD_ARG;
     if (grants == NULL && grantCount > 0)
         return SKILL_CATALOG_BAD_ARG;
@@ -509,6 +617,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_AVOID
             && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT
             && defs[i].effectKind != SKILL_EFFECT_MALE_FOE_HIT
+            && defs[i].effectKind != SKILL_EFFECT_ADJACENT_AURA
             && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE)
             return SKILL_CATALOG_BAD_KIND;
 
@@ -540,23 +649,9 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
         }
     }
 
-    if (grants != NULL && grantCount > 0)
-    {
-        for (scan = grants; scan < grants + grantCount; scan++)
-        {
-            if (scan->skillId == 0)
-                return SKILL_CATALOG_BAD_ID;
-
-            for (j = 0; j < defCount; j++)
-            {
-                if (defs[j].skillId == scan->skillId)
-                    break;
-            }
-
-            if (j == defCount)
-                return SKILL_CATALOG_BAD_REF;
-        }
-    }
+    auraError = SkillValidateAuraEffects(grants, grantCount, defs, defCount, auraEffects, auraEffectCount);
+    if (auraError != SKILL_CATALOG_OK)
+        return auraError;
 
     for (i = 0; i < defCount; i++)
     {

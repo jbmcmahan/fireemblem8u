@@ -270,6 +270,7 @@ static enum SkillPhaseStartResult RunFixture(s32 scratchCapacity, s32 changeCapa
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL,
         FakeProbe, NULL,
@@ -304,6 +305,7 @@ static enum SkillPhaseStartResult RunTwoEffects(s32 scratchCapacity, s32 changeC
 
     return SkillRunPhaseHealing(
         grants, 2, defs, 2, NULL, 0, effects, 2,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -346,6 +348,7 @@ static enum SkillPhaseStartResult RunAtomic(s32 scratchCapacity, s32 changeCapac
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL,
         FakeProbe, NULL,
@@ -380,6 +383,7 @@ static enum SkillPhaseStartResult RunValidationBuffers(
 
     return SkillRunPhaseHealing(
         grants, 2, defs, 2, NULL, 0, effects, 2,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -659,6 +663,7 @@ static void test_inactive_empty_catalog_is_noop(void)
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL, FakeProbe, NULL, FakeApplyCheck, NULL, FakeCommitHp, NULL,
         roster, 4, owners, 4, scratch, 4, changes, 4, plan, 4));
@@ -693,6 +698,7 @@ static void test_blood_fury_only_catalog_is_noop(void)
 
     TEST_ASSERT_EQUAL_INT(SKILL_PHASE_START_NO_EFFECT, SkillRunPhaseHealing(
         grants, 1, defs, 1, crit, 1, NULL, 0,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -918,6 +924,7 @@ static void test_effect_order_follows_skill_id_not_catalog_order(void)
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL, FakeProbe, NULL, FakeApplyCheck, NULL, FakeCommitHp, NULL,
         roster, 8, owners, 8, scratch, 8, changes, 8, plan, 8));
@@ -938,6 +945,7 @@ static void test_effect_order_follows_skill_id_not_catalog_order(void)
 
     TEST_ASSERT_EQUAL_INT(SKILL_PHASE_START_OK, SkillRunPhaseHealing(
         grants, 2, defs, 2, NULL, 0, descending, 2,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -1060,6 +1068,7 @@ static void test_same_recipient_across_effects_merges_into_capped_adjustment(voi
 
     TEST_ASSERT_EQUAL_INT(SKILL_PHASE_START_OK, SkillRunPhaseHealing(
         grants, 2, defs, 2, NULL, 0, effects, 2,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -1654,6 +1663,7 @@ static void test_inactive_catalog_with_invalid_workspaces_is_noop(void)
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL, FakeProbe, NULL, FakeApplyCheck, NULL, FakeCommitHp, NULL,
         NULL, -1, NULL, -1, NULL, -1, NULL, -1, NULL, -1));
@@ -1667,6 +1677,7 @@ static void test_inactive_catalog_with_invalid_workspaces_is_noop(void)
         NULL, 0,
         NULL, 0,
         NULL, 0,
+        NULL, 0,
         0x00,
         FakeRosterBuild, NULL, FakeProbe, NULL, FakeApplyCheck, NULL, FakeCommitHp, NULL,
         NULL, -1, NULL, -1, NULL, -1, NULL, -1, NULL, -1));
@@ -1676,6 +1687,7 @@ static void test_inactive_catalog_with_invalid_workspaces_is_noop(void)
     SeedTwoEffectValidation();
     TEST_ASSERT_EQUAL_INT(SKILL_PHASE_START_NO_EFFECT, SkillRunPhaseHealing(
         NULL, 0, NULL, 0, NULL, 0, NULL, 0,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,
@@ -1706,6 +1718,7 @@ static void test_invalid_catalog_applies_nothing(void)
         sPhaseFixtureDefs, SKILL_PHASE_FIXTURE_DEFS_COUNT,
         sPhaseFixtureCritEffects, SKILL_PHASE_FIXTURE_CRIT_COUNT,
         badHeal, 1,
+        NULL, 0,
         NULL, 0,
         NULL, 0,
         NULL, 0,

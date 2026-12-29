@@ -153,7 +153,7 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuardsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
@@ -161,7 +161,8 @@ static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
         sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
         sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT,
-        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT));
+        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT,
+        sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT));
 }
 
 static void test_mixed_pair_guard_uses_catalog_range_and_reduction_alongside_blood_fury(void)
@@ -439,6 +440,92 @@ static void test_disarming_sigh_mixed_with_charmer_first_and_repeat(void)
     TEST_ASSERT_EQUAL_INT(15, foe.battleCritRate);
 }
 
+static void test_malformed_aura_grants_disable_all_companion_bonuses(void)
+{
+    static const struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_ADJACENT_AURA, 0 },
+        { 43, SKILL_EFFECT_ADJACENT_AURA, 0 },
+    };
+    static const struct SkillAuraEffect effects[] = { { 42, 4, 2 }, { 43, 1, 3 } };
+    static const struct SkillGrant badGrants[] =
+    {
+        { 254, CLASS_EIRIKA_LORD, 43 },
+        { SKILL_GRANT_CLASS, CLASS_NONE, 43 },
+        { SKILL_GRANT_CHARACTER, 0, 43 },
+        { SKILL_GRANT_CHARACTER, 0x100, 43 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 44 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 43 },
+    };
+    struct SkillAdjacencyContext ctx = { 1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, FACTION_BLUE, 1 };
+    struct SkillAdjacencyNeighbor ally = { 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, FACTION_BLUE, 0, 1 };
+    struct SkillAuraDelta delta;
+    unsigned i;
+
+    SkillEvalAuraDelta(grants, 3, defs, 2, effects, 2, &ctx, &ally, 1, 0, &delta);
+    TEST_ASSERT_EQUAL_INT(5, delta.attack);
+    TEST_ASSERT_EQUAL_INT(5, delta.defense);
+    for (i = 0; i < ARRAY_COUNT(badGrants); i++)
+    {
+        grants[2] = badGrants[i];
+        TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuardsAndAura(
+            grants, 3, defs, 2, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, effects, 2));
+        SkillEvalAuraDelta(grants, 3, defs, 2, effects, 2, &ctx, &ally, 1, 0, &delta);
+        TEST_ASSERT_EQUAL_INT(0, delta.attack);
+        TEST_ASSERT_EQUAL_INT(0, delta.defense);
+    }
+
+    grants[1] = badGrants[0];
+    SkillEvalAuraDelta(grants, 2, defs, 2, effects, 2, &ctx, &ally, 1, 0, &delta);
+    TEST_ASSERT_EQUAL_INT(0, delta.attack);
+    TEST_ASSERT_EQUAL_INT(0, delta.defense);
+}
+
+static void test_divinely_inspiring_mixed_uses_catalog_amounts_with_other_skills(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 4, 6, 16, 16, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 5, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    actor.unit = sUnits[1];
+    actor.battleAttack = 20;
+    actor.battleDefense = 10;
+    actor.battleAvoidRate = 25;
+    actor.hpInitial = 30;
+    target.unit = sUnits[0x82];
+    target.battleAttack = 20;
+    target.battleDefense = 10;
+    target.hpInitial = 20;
+    ApplySkillRawCritBonusWithOther(&actor, &target);
+    ApplySkillPairGuards(&actor, &target);
+    ApplySkillDivinelyInspiring(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(25, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(16, actor.battleDefense);
+    TEST_ASSERT_EQUAL_INT(32, actor.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(20, target.battleAttack);
+    TEST_ASSERT_EQUAL_INT(10, target.battleDefense);
+
+    actor.battleAttack = 20;
+    actor.battleDefense = 10;
+    sUnits[3].state = US_RESCUED;
+    ApplySkillPairGuards(&target, &actor);
+    ApplySkillDivinelyInspiring(&target, &actor);
+    TEST_ASSERT_EQUAL_INT(20, target.battleAttack);
+    TEST_ASSERT_EQUAL_INT(12, actor.battleDefense);
+    TEST_ASSERT_EQUAL_INT(25, actor.battleAttack);
+}
+
 static void test_disarming_sigh_mixed_with_isolation_modifier(void)
 {
     struct BattleUnit target = {0};
@@ -465,6 +552,8 @@ static void test_disarming_sigh_mixed_with_isolation_modifier(void)
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_malformed_aura_grants_disable_all_companion_bonuses);
+    RUN_TEST(test_divinely_inspiring_mixed_uses_catalog_amounts_with_other_skills);
     RUN_TEST(test_disarming_sigh_mixed_with_isolation_modifier);
     RUN_TEST(test_disarming_sigh_mixed_with_charmer_first_and_repeat);
     RUN_TEST(test_disarming_sigh_mixed_uses_catalog_amount);

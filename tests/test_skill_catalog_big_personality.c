@@ -111,12 +111,12 @@ static void test_mixed_full_catalog_contains_big_personality(void)
     s8 foundDef = 0;
     s8 foundGrant = 0;
 
-    TEST_ASSERT_EQUAL_INT(11, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(12, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_CRIT_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_PHASE_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_ADJACENCY_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_ISOLATION_COUNT);
-    TEST_ASSERT_EQUAL_INT(13, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(14, SKILL_MIXED_FULL_GRANTS_COUNT);
 
     for (i = 0; i < SKILL_MIXED_FULL_DEFS_COUNT; i++)
     {
@@ -139,7 +139,7 @@ static void test_mixed_full_catalog_contains_big_personality(void)
     TEST_ASSERT_EQUAL_INT(1, foundDef);
     TEST_ASSERT_EQUAL_INT(1, foundGrant);
 
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuardsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
@@ -147,7 +147,8 @@ static void test_mixed_full_catalog_contains_big_personality(void)
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
         sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
         sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT,
-        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT));
+        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT,
+        sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT));
 
     TEST_ASSERT_EQUAL_INT(1, SkillHasHealRangeSkill(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,

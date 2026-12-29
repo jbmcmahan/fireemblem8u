@@ -103,16 +103,16 @@ static void test_malformed_isolation_catalogs_rejected(void)
 
 static void test_mixed_full_catalog_validates_with_isolation(void)
 {
-    TEST_ASSERT_EQUAL_INT(11, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(12, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_CRIT_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_PHASE_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_ADJACENCY_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_ISOLATION_COUNT);
-    TEST_ASSERT_EQUAL_INT(13, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(14, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(20, sMixedFullIsolationEffects[0].hitBonus);
     TEST_ASSERT_EQUAL_INT(-10, sMixedFullIsolationEffects[0].avoidBonus);
 
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuardsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
@@ -120,7 +120,8 @@ static void test_mixed_full_catalog_validates_with_isolation(void)
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
         sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
         sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT,
-        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT));
+        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT,
+        sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT));
 }
 
 int main(void)
