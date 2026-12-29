@@ -658,9 +658,104 @@ static void test_mixed_growth_multiplier_uses_only_the_matching_class(void)
     TEST_ASSERT_EQUAL_INT(35, rates[UNIT_GROWTH_POW]);
 }
 
+static void test_fair_fight_mixed_uses_catalog_amount(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 6, 20, 20, 0);
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x82];
+    holder.weapon = 1;
+    holder.canCounter = 1;
+    foe.weapon = 2;
+    foe.canCounter = 1;
+    holder.battleHitRate = 80;
+    holder.battleAvoidRate = 25;
+    holder.battleCritRate = 6;
+    foe.battleHitRate = 80;
+    foe.battleAvoidRate = 25;
+    foe.battleCritRate = 6;
+    ApplySkillFairFight(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(89, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(89, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(25, holder.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(6, holder.battleCritRate);
+    foe.canCounter = 0;
+    holder.battleHitRate = 80;
+    foe.battleHitRate = 80;
+    ApplySkillFairFight(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(80, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(80, foe.battleHitRate);
+}
+
+static void test_fair_fight_mixed_applies_before_disarming_sigh(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 6, 20, 20, 0);
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x82];
+    holder.weapon = 1;
+    holder.canCounter = 1;
+    foe.weapon = 2;
+    foe.canCounter = 1;
+    holder.battleHitRate = 3;
+    foe.battleHitRate = 3;
+    ApplySkillFairFight(&holder, &foe);
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(12, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(5, foe.battleHitRate);
+}
+
+static void test_fair_fight_stacks_with_isolation_and_blinding_flash_for_one_initiator(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x82];
+    holder.hpInitial = holder.unit.curHP;
+    foe.hpInitial = foe.unit.curHP;
+    holder.weapon = 1;
+    holder.canCounter = 1;
+    foe.weapon = 2;
+    foe.canCounter = 1;
+    holder.battleHitRate = 70;
+    holder.battleAvoidRate = 25;
+    foe.battleHitRate = 80;
+    foe.battleAvoidRate = 25;
+
+    ApplySkillRawCritBonusWithOther(&holder, &foe);
+    ApplySkillRawCritBonusWithOther(&foe, &holder);
+    ApplySkillInitiatorEffects(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(90, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, holder.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(80, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, foe.battleAvoidRate);
+
+    ApplySkillFairFight(&holder, &foe);
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(99, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(82, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, holder.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(15, foe.battleAvoidRate);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_fair_fight_mixed_uses_catalog_amount);
+    RUN_TEST(test_fair_fight_mixed_applies_before_disarming_sigh);
+    RUN_TEST(test_fair_fight_stacks_with_isolation_and_blinding_flash_for_one_initiator);
     RUN_TEST(test_mixed_growth_multiplier_uses_only_the_matching_class);
     RUN_TEST(test_energized_rejects_invalid_grants_in_either_order);
     RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);

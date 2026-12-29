@@ -58,6 +58,8 @@
 #include "skill_grants_catalog_alabaster_duty.h"
 #elif defined(DIVINELY_INSPIRING_TEST_HACK)
 #include "skill_grants_catalog_divinely_inspiring.h"
+#elif defined(FAIR_FIGHT_TEST_HACK)
+#include "skill_grants_catalog_fair_fight.h"
 #elif defined(DISARMING_SIGH_TEST_HACK)
 #include "skill_grants_catalog_disarming_sigh.h"
 #elif defined(CRIMSON_CHEER_TEST_HACK)
@@ -788,6 +790,24 @@ void ApplySkillDisarmingSigh(struct BattleUnit * actor, struct BattleUnit * targ
 
     SkillApplyMaleFoeHit(actor, target);
     SkillApplyMaleFoeHit(target, actor);
+}
+
+void ApplySkillFairFight(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    s32 bonus;
+
+    if (SKILL_CATALOG_DEFS_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || actor->unit.curHP <= 0 || target->unit.curHP <= 0)
+        return;
+
+    bonus = SkillInitiatorCounterHitBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), target->canCounter, target->weapon != 0);
+    actor->battleHitRate += bonus;
+    target->battleHitRate += bonus;
 }
 
 static void SkillApplyAuraToCombatant(struct BattleUnit * bu, const struct BattleUnit * other)

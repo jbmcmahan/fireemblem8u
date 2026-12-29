@@ -90,6 +90,7 @@ docker compose run --rm -e SKILL_TEST_HACK=disarming-sigh fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divinely-inspiring fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=energized fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=expertise fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=fair-fight fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -189,6 +190,25 @@ below.
 The grant and multiplier live in `include/skill_grants_catalog_expertise.h`.
 Her next level-up adds one copy of her current class's growth rates to
 her personal rates. See the Expertise playtest for the FE8 adaptation.
+
+`fair-fight` grants Fair Fight (skill ID 15) to Eirika by character only.
+The grant and the +15 amount are in
+`include/skill_grants_catalog_fair_fight.h`. When the holder initiates
+ordinary map combat and the prepared defender can counter with a
+usable weapon, both combatants gain +15 raw Hit for that battle. A
+holder defending against an ordinary attacker gives neither unit a
+bonus, and two holders give one bonus per side. Counter eligibility
+comes from the engine's prepared `canCounter` and `weapon` fields,
+including its range, status, Gorgon egg, and uncounterable-weapon
+rules. A legal counter qualifies even when the opening strike is
+lethal, and a defender with no usable weapon or no counter gives no
+bonus. The bonus is added to raw Hit before Disarming Sigh and before
+effective Hit subtracts Avoid and clamps to 0-100, so raw Hit may
+exceed 100. It applies in forecast, AI simulation, and real combat
+for player, enemy, and NPC initiators, once per battle generation.
+It does not apply in UI-only stats, scripted battles, arena,
+ballista, or Link Arena. Unit, BattleUnit, regular save, and suspend
+layouts are unchanged.
 
 `divinely-inspiring` grants Divinely Inspiring (skill ID 12) to Eirika
 by character only, as the Divine Dragon stand-in. The grant and the
@@ -759,6 +779,46 @@ each stopping at the first gain. The highest granted multiplier wins.
 Repeated grants do not stack. Link Arena and generic class-based enemy
 autoleveling are unaffected. Existing levels and stats are preserved.
 Unit, BattleUnit, regular save, and suspend layouts are unchanged.
+
+### Fair Fight playtest
+
+In Pi, run `fe8-build --playtest default fair-fight`. The command prints
+the path to the screenshots and combat JSON. Compare `1/eirika.json`
+(default) with `2/eirika.json` (Fair Fight). The first entry is the
+initiator and the second is the defender. Check both `raw` and `hit`.
+The standard smoke test checks forecast consistency but does not assert
+the skill-specific numbers.
+
+Start each case in a fresh Difficult Prologue. Coordinates are zero-based.
+
+1. Have Seth Wait at (7, 5). Eirika attacks the Soldier at (8, 6)
+   from (8, 5) with her Rapier. Her raw Hit rises from 128 to 143
+   while effective Hit stays at 100. The Soldier's raw Hit rises from
+   62 to 77 and effective Hit from 39 to 54 against Eirika's 23 Avoid.
+   Cancel, reopen and confirm. Both forecasts and real combat should
+   agree. Preserve preview RNG and live state apart from normal
+   first-equip reordering.
+2. Swap roles. Have Eirika Wait at (7, 5) and attack with Seth
+   from (8, 5). The Soldier stays at 25 effective Hit in `seth.json`.
+   Separately, end turn without moving either ally. The Soldier
+   attacking Eirika stays at 39 Hit in `enemy.json`. Compare the AI
+   simulation with real combat.
+3. For a no-counter control, remove the Soldier's weapons in temporary
+   RAM before the first forecast in both ROMs. Check that the defender
+   has no counter, both raw Hit values match between builds and the
+   defender's forecast shows dashes.
+4. To see the bonus on both sides without the 100 Hit cap, repeat the
+   enemy-phase check with a temporary copy of the Soldier's character
+   data in RAM. Set only the copy's character ID to Eirika's, then give
+   the Soldier 20 Speed and 10 Luck in the unit record. The Soldier's
+   effective Hit rises from 44 to 59 and Eirika's from 78 to 93. Both
+   have the skill, so this also checks that the bonus applies only once.
+
+For memory checks during the forecast, use the matching linker map.
+In each of `gBattleActor` and `gBattleTarget`, read `weapon` at `0x48`
+as an unsigned halfword and `canCounter` at `0x52` as one byte. The
+next byte holds the weapon triangle Hit modifier. Raw Hit, Avoid and
+effective Hit are signed halfwords at `0x60`, `0x62` and `0x64`.
 
 ## How tool caching works
 

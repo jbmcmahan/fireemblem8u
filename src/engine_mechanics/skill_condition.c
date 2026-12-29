@@ -235,7 +235,8 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             return SKILL_CATALOG_BAD_REF;
         if (defs[j].effectKind != SKILL_EFFECT_ADJACENT_AURA
             && defs[j].effectKind != SKILL_EFFECT_SELF_HEAL_POWER
-            && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH)
+            && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
+            && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT)
             continue;
         if (grants[i].source != SKILL_GRANT_CHARACTER && grants[i].source != SKILL_GRANT_CLASS)
             return SKILL_CATALOG_BAD_CONFIG;
@@ -450,6 +451,33 @@ static enum SkillCatalogError SkillValidateInitiatorEffects(
     }
 
     return SKILL_CATALOG_OK;
+}
+
+s32 SkillInitiatorCounterHitBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 holderCharId, u16 holderClassId, s8 targetCanCounter, s8 targetHasWeapon)
+{
+    s32 i;
+    s32 bonus = 0;
+
+    if (!targetCanCounter || !targetHasWeapon || defs == NULL || defCount <= 0
+        || holderCharId == 0 || holderCharId > 0xFF || holderClassId == 0 || holderClassId > 0xFF)
+        return 0;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
+            || !SkillUnitHasSkill(grants, grantCount, holderCharId, holderClassId, defs[i].skillId))
+            continue;
+        if (bonus == 0 && !SkillGrantedBonusesValid(grants, grantCount, defs, defCount,
+                SKILL_EFFECT_INITIATOR_COUNTER_HIT, 1))
+            return 0;
+
+        bonus += defs[i].bonus;
+    }
+
+    return bonus;
 }
 
 s32 SkillMaleFoeHit(
@@ -718,7 +746,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_ADJACENT_AURA
             && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE
             && defs[i].effectKind != SKILL_EFFECT_SELF_HEAL_POWER
-            && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH)
+            && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
+            && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT)
             return SKILL_CATALOG_BAD_KIND;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
@@ -741,6 +770,11 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
         else if (defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT)
         {
             if (defs[i].bonus >= 0)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT)
+        {
+            if (defs[i].bonus <= 0)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].bonus != 0)
@@ -766,7 +800,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
-            || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH)
+            || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
+            || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT)
         {
             for (j = 0; j < grantCount; j++)
             {

@@ -1024,6 +1024,129 @@ static void test_male_foe_hit_catalog_validation(void)
         NULL, 0, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
 }
 
+static void test_initiator_counter_hit_requires_counter_and_weapon(void)
+{
+    static const struct SkillDef defs[] = { { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT } };
+
+    TEST_ASSERT_EQUAL_INT(15, SKILL_FAIR_FIGHT);
+    TEST_ASSERT_EQUAL_INT(15, SkillInitiatorCounterHitBonus(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, defs, 1, CHARACTER_SETH, CLASS_PALADIN, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(NULL, 0, NULL, 0, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+}
+
+static void test_initiator_counter_hit_class_grant_and_duplicate_grants(void)
+{
+    static const struct SkillDef defs[] = { { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 9 } };
+    static const struct SkillGrant classOnly[] = { { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 } };
+    static const struct SkillGrant both[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 },
+    };
+    static const struct SkillGrant wrongClass[] = { { SKILL_GRANT_CLASS, CLASS_PALADIN, 42 } };
+
+    TEST_ASSERT_EQUAL_INT(9, SkillInitiatorCounterHitBonus(classOnly, 1, defs, 1, CHARACTER_FRANZ, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(9, SkillInitiatorCounterHitBonus(both, 2, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(wrongClass, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+}
+
+static void test_initiator_counter_hit_rejects_nonpositive_and_duplicate_defs(void)
+{
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 } };
+    static const struct SkillDef zeroDef[] = { { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 0 } };
+    static const struct SkillDef negativeDef[] = { { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, -15 } };
+    static const struct SkillDef dupDefs[] =
+    {
+        { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 },
+        { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 9 },
+        { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, zeroDef, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, negativeDef, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, dupDefs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, dupDefs + 1, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+}
+
+static void test_fair_fight_invalid_grant_cancels_the_bonus_in_either_order(void)
+{
+    static const struct SkillDef defs[] = { { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 } };
+    static const struct SkillGrant valid = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT };
+    static const struct SkillGrant invalid[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 99 },
+        { SKILL_GRANT_CLASS, 0, SKILL_FAIR_FIGHT },
+        { SKILL_GRANT_CHARACTER, 0x100, SKILL_FAIR_FIGHT },
+        { 254, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT },
+    };
+    struct SkillGrant pair[2];
+    unsigned i;
+    int slot;
+
+    for (i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++)
+    {
+        for (slot = 0; slot < 2; slot++)
+        {
+            pair[slot] = valid;
+            pair[1 - slot] = invalid[i];
+            TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(pair, 2, defs, 1, NULL, 0));
+            TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(pair, 2, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+        }
+    }
+}
+
+static void test_fair_fight_rejects_ungranted_companion_definition(void)
+{
+    static const struct SkillDef defs[] =
+    {
+        { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 },
+        { 42, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 9 },
+    };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT } };
+
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillInitiatorCounterHitBonus(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 1));
+}
+
+static void test_initiator_counter_hit_catalog_validation(void)
+{
+    static const struct SkillDef good[] = { { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 } };
+    static const struct SkillDef zeroBonus[] = { { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 0 } };
+    static const struct SkillDef negativeBonus[] = { { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, -15 } };
+    static const struct SkillDef dupDefs[] =
+    {
+        { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 },
+        { SKILL_FAIR_FIGHT, SKILL_EFFECT_INITIATOR_COUNTER_HIT, 15 },
+    };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT } };
+    static const struct SkillGrant badSource[] = { { 254, CHARACTER_EIRIKA, SKILL_FAIR_FIGHT } };
+    static const struct SkillGrant zeroOwner[] = { { SKILL_GRANT_CHARACTER, 0, SKILL_FAIR_FIGHT } };
+    static const struct SkillGrant largeOwner[] = { { SKILL_GRANT_CLASS, 0x100, SKILL_FAIR_FIGHT } };
+    static const struct SkillGrant missingDef[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 99 } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, zeroBonus, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, negativeBonus, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, dupDefs, 2, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateFullCatalogWithPairGuards(
+        NULL, 0, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateFullCatalogWithPairGuards(
+        badSource, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateFullCatalogWithPairGuards(
+        zeroOwner, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateFullCatalogWithPairGuards(
+        largeOwner, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateFullCatalogWithPairGuards(
+        missingDef, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+}
+
 static void test_class_growth_uses_strongest_grant_once(void)
 {
     static const struct SkillGrant grants[] =
@@ -1130,6 +1253,12 @@ int main(void)
     RUN_TEST(test_male_foe_hit_rejects_nonnegative_and_duplicate_defs);
     RUN_TEST(test_male_foe_hit_ignores_conflicting_definitions_in_either_order);
     RUN_TEST(test_male_foe_hit_catalog_validation);
+    RUN_TEST(test_initiator_counter_hit_requires_counter_and_weapon);
+    RUN_TEST(test_initiator_counter_hit_class_grant_and_duplicate_grants);
+    RUN_TEST(test_initiator_counter_hit_rejects_nonpositive_and_duplicate_defs);
+    RUN_TEST(test_fair_fight_invalid_grant_cancels_the_bonus_in_either_order);
+    RUN_TEST(test_fair_fight_rejects_ungranted_companion_definition);
+    RUN_TEST(test_initiator_counter_hit_catalog_validation);
     RUN_TEST(test_injured_gets_bonus);
     RUN_TEST(test_full_hp_gets_nothing);
     RUN_TEST(test_ko_hp_gets_nothing);

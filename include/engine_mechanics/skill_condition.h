@@ -40,6 +40,7 @@ enum
     SKILL_EFFECT_ADJACENT_AURA,
     SKILL_EFFECT_SELF_HEAL_POWER,
     SKILL_EFFECT_CLASS_GROWTH,
+    SKILL_EFFECT_INITIATOR_COUNTER_HIT,
 };
 
 struct SkillDef
@@ -176,6 +177,11 @@ s32 SkillOpponentCrit(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillCritEffect * effects, s32 effectCount,
     u16 charId, u16 classId, s8 recentOpponent, s32 crit);
+
+s32 SkillInitiatorCounterHitBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 holderCharId, u16 holderClassId, s8 targetCanCounter, s8 targetHasWeapon);
 
 s32 SkillMaleFoeHit(
     const struct SkillGrant * grants, s32 grantCount,
