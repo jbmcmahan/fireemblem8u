@@ -192,6 +192,7 @@ u8 sub_8022734(void) {
 u8 EffectWait(struct MenuProc* menu, struct MenuItemProc* menuItem) {
 
     gActionData.unitActionType = UNIT_ACTION_WAIT;
+    SkillOnUnitWait(gActiveUnit);
 
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
 }

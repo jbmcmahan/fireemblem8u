@@ -546,7 +546,14 @@ void ComputeBattleUnitDefense(struct BattleUnit* attacker, struct BattleUnit* de
     else if (GetItemAttributes(defender->weapon) & IA_MAGIC)
         attacker->battleDefense = attacker->terrainResistance + attacker->unit.res;
     else
+    {
         attacker->battleDefense = attacker->terrainDefense + attacker->unit.def;
+
+        if ((gBattleStats.config & BATTLE_CONFIG_BIT2)
+            || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
+                && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))))
+            attacker->battleDefense += SkillUnitWaitDefenseBonus(&attacker->unit);
+    }
 }
 
 void ComputeBattleUnitBaseDefense(struct BattleUnit* bu) {

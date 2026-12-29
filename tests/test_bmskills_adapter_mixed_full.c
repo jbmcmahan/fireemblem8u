@@ -317,9 +317,33 @@ static void test_charmer_reduces_crit_after_owner_and_adjacency_bonuses(void)
     TEST_ASSERT_EQUAL_INT(5, target.battleCritRate);
 }
 
+static void test_wait_defense_expires_independently_of_charmer_history(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    ResetWorld();
+    SkillHistoryReset();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 5, 5, 20, 20, 0);
+    SkillHistoryRecord(2, 0x82);
+    SkillOnUnitWait(&sUnits[2]);
+    actor.unit = sUnits[0x82];
+    actor.battleCritRate = 18;
+    target.unit = sUnits[2];
+    ApplySkillOpponentEffects(&actor, &target, FALSE);
+    TEST_ASSERT_EQUAL_INT(8, actor.battleCritRate);
+    TEST_ASSERT_EQUAL_INT(2, SkillUnitWaitDefenseBonus(&target.unit));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&actor.unit));
+    SkillExpireWaitDefense(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[2]));
+    TEST_ASSERT_TRUE(SkillHistoryMatches(2, 0x82));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_wait_defense_expires_independently_of_charmer_history);
     RUN_TEST(test_charmer_reduces_crit_after_owner_and_adjacency_bonuses);
     RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);
     RUN_TEST(test_mixed_full_catalog_validates_with_all_effect_tables);

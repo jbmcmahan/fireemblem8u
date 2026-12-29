@@ -33,7 +33,7 @@ static void test_catalog_grants_eirika_the_initiator_penalty(void)
     TEST_ASSERT_EQUAL_INT(1, SKILL_CATALOG_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_CATALOG_INITIATOR_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_EFFECT_INITIATOR_AVOID, sSkillDefs[0].effectKind);
-    TEST_ASSERT_EQUAL_INT(0, sSkillDefs[0].rangeBonus);
+    TEST_ASSERT_EQUAL_INT(0, sSkillDefs[0].bonus);
     TEST_ASSERT_EQUAL_INT(SKILL_BLINDING_FLASH, sSkillInitiatorEffects[0].skillId);
     TEST_ASSERT_EQUAL_INT(-10, sSkillInitiatorEffects[0].foeAvoid);
     TEST_ASSERT_EQUAL_INT(SKILL_GRANT_CHARACTER, sSkillGrants[0].source);

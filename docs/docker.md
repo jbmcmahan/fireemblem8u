@@ -79,6 +79,8 @@ docker compose run --rm -e SKILL_TEST_HACK=big-personality fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=blinding-flash fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=charmer fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=contemplative fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -125,6 +127,14 @@ Either side can initiate. Each combatant checks their own history before
 the fight updates both entries. Forecasts and AI simulations leave those
 entries unchanged. Scripted battles, arena, Link Arena and ballista
 combat skip both the effect and the history update.
+
+`contemplative` grants Contemplative (skill ID 8) to Eirika as Mauvier's
+FE8 playtest stand-in. Choosing Wait, including after moving, grants
++2 Def until the start of her next phase. Ending the turn, attacking,
+using an item or finishing Canto does not activate it. Dance leaves an
+existing bonus in place and a second Wait cannot stack it. The bonus
+applies to physical map combat and the on-map Def display. Magic uses
+Res. Scripted battles, arena, Link Arena and ballista combat skip it.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -425,6 +435,38 @@ or mismatched time clears history. Only living holders and opponents
 present in the suspend qualify. If more than ten holders qualify, the
 current action's participants have priority, followed by ascending
 deployment ID. Other holders resume with empty history.
+
+### Contemplative playtest
+
+Compare the default and `SKILL_TEST_HACK=contemplative` builds in mGBA
+0.10.2. Start a fresh Difficult Prologue for each case. Coordinates are
+zero-based. All three cases use the original unit stats and equipment.
+
+1. Have Eirika Wait at (4, 5). Open her stat screen with R. The default
+   build shows 3 Def. Contemplative shows 3 Def with a green +2. Close
+   the screen, move Seth to (2, 4) and Wait. Both enemy attacks use 12
+   Atk against 3 or 5 Def. In the tested sequence the first attack hits
+   for 9 or 7 damage and the second misses. Eirika starts turn 2 with
+   7/16 HP by default or 9/16 HP with the skill. Her Def returns to 3.
+2. Leave Eirika idle, move Seth to (2, 4) and Wait. Use End from an
+   empty square. Both builds use 3 Def and Eirika ends at 7/16 HP.
+3. Repeat case 1 and Suspend after Eirika waits, before moving Seth.
+   Resume Chapter preserves the bonus. Restart Chapter clears it.
+
+### Contemplative state and catalog
+
+`US_WAIT_DEFENSE` uses previously unused bit 28 of `Unit.state` at
+`0x0C`. The Wait menu sets it only for a qualifying holder. It expires
+at the start of the holder's next phase, even while rescued. New units,
+ordinary loads and chapter restarts begin with the bit clear. Suspend
+already copies the entire state word at packed unit offset `0x04`.
+Existing saves keep their layouts and pre-skill suspends grant no bonus.
+The unit's base Def, item bonuses and status slot are unchanged.
+
+`SkillDef.bonus` is the signed byte at offset 3 previously named
+`rangeBonus`. Heal range and Wait defense interpret it according to
+their effect kind. Positional initializers retain the same layout.
+Custom catalogs using `.rangeBonus` should use `.bonus` instead.
 
 ## How tool caching works
 

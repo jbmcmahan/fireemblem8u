@@ -35,6 +35,8 @@
 #define sSkillIsolationEffects sMixedFullIsolationEffects
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillGrants sMixedFullGrants
+#elif defined(CONTEMPLATIVE_TEST_HACK)
+#include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
 #include "skill_grants_catalog_charmer.h"
 #elif defined(BLINDING_FLASH_TEST_HACK)
@@ -471,18 +473,52 @@ static void SkillApplyIsolationBonus(struct BattleUnit * bu, const struct Battle
     }
 }
 
-static s8 SkillValidBattleUnit(const struct BattleUnit * bu)
+static s8 SkillValidMapUnit(const struct Unit * unit)
 {
-    const struct Unit * unit;
+    const struct Unit * deployed;
 
-    if (bu == NULL || bu->unit.pCharacterData == NULL || bu->unit.pClassData == NULL
-        || UNIT_CHAR_ID(&bu->unit) == 0 || UNIT_CLASS_ID(&bu->unit) == CLASS_NONE
-        || (u8)bu->unit.index == 0 || (u8)bu->unit.index == 0xFF
-        || (bu->unit.state & (US_UNAVAILABLE | US_RESCUED)))
+    if (!UNIT_IS_VALID(unit) || unit->pClassData == NULL
+        || UNIT_CHAR_ID(unit) == 0 || UNIT_CLASS_ID(unit) == CLASS_NONE
+        || (u8)unit->index == 0 || (u8)unit->index == 0xFF
+        || (unit->state & (US_UNAVAILABLE | US_RESCUED)))
         return FALSE;
 
-    unit = GetUnit((u8)bu->unit.index);
-    return UNIT_IS_VALID(unit);
+    deployed = GetUnit((u8)unit->index);
+    return UNIT_IS_VALID(deployed);
+}
+
+static s8 SkillValidBattleUnit(const struct BattleUnit * bu)
+{
+    return bu != NULL && SkillValidMapUnit(&bu->unit);
+}
+
+static s32 SkillWaitDefenseForUnit(const struct Unit * unit, s8 waited)
+{
+    if (!waited || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillValidMapUnit(unit))
+        return 0;
+
+    return SkillWaitDefenseBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), waited);
+}
+
+void SkillOnUnitWait(struct Unit * unit)
+{
+    if (unit == NULL || (unit->state & US_CANTOING) || GetUnit((u8)unit->index) != unit)
+        return;
+
+    if (SkillWaitDefenseForUnit(unit, TRUE) > 0)
+        unit->state |= US_WAIT_DEFENSE;
+}
+
+void SkillExpireWaitDefense(struct Unit * unit)
+{
+    unit->state &= ~US_WAIT_DEFENSE;
+}
+
+s32 SkillUnitWaitDefenseBonus(const struct Unit * unit)
+{
+    return SkillWaitDefenseForUnit(unit, unit != NULL && (unit->state & US_WAIT_DEFENSE));
 }
 
 void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target)

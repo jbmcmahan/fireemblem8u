@@ -51,6 +51,7 @@ enum
     US_BIT8 = (1 << 8),
     US_BIT9 = (1 << 9),
     US_BIT16 = (1 << 16),
+    US_WAIT_DEFENSE = (1 << 28),
 };
 
 #define US_UNAVAILABLE (US_DEAD | US_NOT_DEPLOYED | US_BIT16)

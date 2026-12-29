@@ -183,6 +183,38 @@ s32 SkillEvalRawCritBonus(
     return delta;
 }
 
+s32 SkillWaitDefenseBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 waited)
+{
+    s32 bonus = 0;
+    s32 i;
+    s32 j;
+
+    if (!waited || grants == NULL || grantCount <= 0 || defs == NULL || defCount <= 0)
+        return 0;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE)
+            continue;
+        if (!SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
+            continue;
+        if (defs[i].bonus <= 0)
+            return 0;
+        for (j = 0; j < defCount; j++)
+        {
+            if (j != i && defs[j].skillId == defs[i].skillId)
+                return 0;
+        }
+
+        bonus += defs[i].bonus;
+    }
+
+    return bonus;
+}
+
 static s8 SkillOpponentCritEffectValid(const struct SkillCritEffect * effect)
 {
     return effect->conditionKind == SKILL_COND_RECENT_OPPONENT && effect->rawCritBonus < 0;
@@ -209,7 +241,7 @@ s32 SkillOpponentCrit(
             continue;
         if (!SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
             continue;
-        if (defs[i].rangeBonus != 0)
+        if (defs[i].bonus != 0)
             return crit;
         for (j = 0; j < defCount; j++)
         {
@@ -287,7 +319,7 @@ static enum SkillCatalogError SkillValidateInitiatorEffects(
         }
         if (def == NULL || def->effectKind != SKILL_EFFECT_INITIATOR_AVOID)
             return SKILL_CATALOG_BAD_REF;
-        if (def->rangeBonus != 0)
+        if (def->bonus != 0)
             return SKILL_CATALOG_BAD_CONFIG;
     }
 
@@ -373,16 +405,22 @@ enum SkillCatalogError SkillValidateFullCatalog(
             && defs[i].effectKind != SKILL_EFFECT_ISOLATION
             && defs[i].effectKind != SKILL_EFFECT_HEAL_RANGE
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_AVOID
-            && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT)
+            && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE)
             return SKILL_CATALOG_BAD_KIND;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
         {
-            if (defs[i].rangeBonus < SKILL_HEAL_RANGE_MIN_BONUS
-                || defs[i].rangeBonus > SKILL_HEAL_RANGE_MAX_BONUS)
+            if (defs[i].bonus < SKILL_HEAL_RANGE_MIN_BONUS
+                || defs[i].bonus > SKILL_HEAL_RANGE_MAX_BONUS)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
-        else if (defs[i].rangeBonus != 0)
+        else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
+        {
+            if (defs[i].bonus <= 0)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].bonus != 0)
         {
             return SKILL_CATALOG_BAD_CONFIG;
         }
@@ -415,7 +453,7 @@ enum SkillCatalogError SkillValidateFullCatalog(
     for (i = 0; i < defCount; i++)
     {
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
-            || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT)
+            || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
         {
             for (j = 0; j < grantCount; j++)
             {

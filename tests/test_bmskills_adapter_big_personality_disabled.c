@@ -228,6 +228,17 @@ static void test_default_catalog_ignores_opponent_history(void)
     TEST_ASSERT_EQUAL_INT(25, target.battleCritRate);
 }
 
+static void test_default_catalog_neither_grants_nor_uses_wait_defense(void)
+{
+    struct Unit * unit = SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD);
+    u32 state = unit->state;
+
+    SkillOnUnitWait(unit);
+    TEST_ASSERT_EQUAL_HEX32(state, unit->state);
+    unit->state |= US_WAIT_DEFENSE;
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(unit));
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -237,6 +248,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_default_catalog_preserves_target_avoid);
     RUN_TEST(test_default_catalog_ignores_opponent_history);
+    RUN_TEST(test_default_catalog_neither_grants_nor_uses_wait_defense);
     RUN_TEST(test_disabled_build_grants_nobody);
     RUN_TEST(test_disabled_build_keeps_vanilla_ranges);
     RUN_TEST(test_disabled_build_default_catalog_is_empty);

@@ -9,6 +9,7 @@
 
 #include "bmitem.h"
 #include "bmunit.h"
+#include "bmskills.h"
 #include "engine_mechanics/skill_history.h"
 #include "bmmap.h"
 #include "bmidoten.h"
@@ -311,6 +312,11 @@ inline int GetUnitSpeed(struct Unit* unit) {
 
 inline int GetUnitDefense(struct Unit* unit) {
     return unit->def + GetItemDefBonus((u16) GetUnitEquippedWeapon(unit));
+}
+
+int GetUnitMapDefense(struct Unit * unit)
+{
+    return GetUnitDefense(unit) + SkillUnitWaitDefenseBonus(unit);
 }
 
 inline int GetUnitResistance(struct Unit* unit) {
@@ -1157,6 +1163,8 @@ void TickActiveFactionTurn(void) {
 
         if (!UNIT_IS_VALID(unit))
             continue;
+
+        SkillExpireWaitDefense(unit);
 
         if (unit->state & (US_UNAVAILABLE | US_RESCUED))
             continue;

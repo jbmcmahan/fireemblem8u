@@ -604,7 +604,7 @@ void DisplayPage0(void)
     // displaying def stat value
     DrawStatWithBar(4, 5, 9,
         gStatScreen.unit->def,
-        GetUnitDefense(gStatScreen.unit),
+        GetUnitMapDefense(gStatScreen.unit),
         UNIT_DEF_MAX(gStatScreen.unit));
 
     // displaying res stat value

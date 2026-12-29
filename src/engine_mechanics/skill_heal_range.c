@@ -67,13 +67,13 @@ s8 SkillHealRangeBonus(
         return 0;
 
     def = SkillHealRangeFindDef(defs, defCount, skillId);
-    if (def == NULL || def->rangeBonus <= 0)
+    if (def == NULL || def->bonus <= 0)
         return 0;
 
     for (i = 0; i < eligibleItemCount; i++)
     {
         if (eligibleItemIds[i] == itemId)
-            return def->rangeBonus;
+            return def->bonus;
     }
 
     return 0;
