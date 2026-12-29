@@ -8,6 +8,8 @@
 #include "gba/types.h"
 #include "prelude.h"
 
+#define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
+
 #ifndef TRUE
 #define TRUE 1
 #endif

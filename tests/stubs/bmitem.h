@@ -7,5 +7,8 @@ struct Unit;
 
 int GetItemHpBonus(int item);
 u16 GetUnitEquippedWeapon(struct Unit * unit);
+int GetItemIndex(int item);
+int GetItemMaxRange(int item);
+int GetItemEncodedRange(int item);
 
 #endif

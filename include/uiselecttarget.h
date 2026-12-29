@@ -1,6 +1,8 @@
 #ifndef GUARD_UI_SELECTTARGET_H
 #define GUARD_UI_SELECTTARGET_H
 
+#include "engine_mechanics/target_list.h"
+
 enum { MAX_TARGET_LIST_COUNT = 64 };
 
 enum
@@ -19,16 +21,6 @@ enum
     TARGETSELECTION_ACTION_SE_6B    = 1 << 3,
     TARGETSELECTION_ACTION_CLEARBGS = 1 << 4,
     TARGETSELECTION_ACTION_ENDFACE  = 1 << 5,
-};
-
-struct SelectTarget
-{
-    /* 00 */ s8 x, y;
-    /* 02 */ s8 uid;
-    /* 03 */ s8 extra;
-
-    /* 04 */ struct SelectTarget* next;
-    /* 08 */ struct SelectTarget* prev;
 };
 
 struct SelectInfo

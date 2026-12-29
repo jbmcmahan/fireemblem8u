@@ -58,5 +58,6 @@ enum
 struct Unit * GetUnit(int id);
 int GetUnitMaxHp(struct Unit * unit);
 void AddUnitHp(struct Unit * unit, int amount);
+int GetUnitMagBy2Range(struct Unit * unit);
 
 #endif

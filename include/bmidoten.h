@@ -36,6 +36,7 @@ void MapAddInRange(int x, int y, int range, int value);
 void MapSetInRange(int x, int y, int range, int value);
 void GenerateUnitCompleteAttackRange(struct Unit * unit);
 void GenerateUnitStandingReachRange(struct Unit * unit, int reach);
+void GenerateUnitStaffReachRange(struct Unit* unit, int x, int y, int itemSlot, s8 requireUsableTarget);
 void GenerateUnitCompleteStaffRange(struct Unit * unit);
 void GenerateDangerZoneRange(s8 boolDisplayStaffRange);
 void GenerateMagicSealMap(int value);

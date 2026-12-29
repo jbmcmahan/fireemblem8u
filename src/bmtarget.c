@@ -7,13 +7,17 @@
 #include "bmtrick.h"
 #include "bmphase.h"
 #include "bmitem.h"
+#include "bmskills.h"
 #include "bmreliance.h"
 #include "bmarch.h"
 #include "rng.h"
 #include "bmsave.h"
 #include "eventinfo.h"
 
+#include "engine_mechanics/skill_heal_range.h"
+
 #include "constants/classes.h"
+#include "constants/items.h"
 #include "constants/terrains.h"
 
 struct Unit* EWRAM_DATA gSubjectUnit = NULL;
@@ -903,16 +907,21 @@ void sub_8025DF0(struct Unit* unit) {
 }
 
 void TryAddUnitToHealTargetList(struct Unit* unit) {
+    struct SkillHealCandidate candidate;
 
-    if (!AreUnitsAllied(gSubjectUnit->index, unit->index)) {
+    if (GetSelectTargetCount() >= MAX_TARGET_LIST_COUNT) {
         return;
     }
 
-    if (unit->state & US_RESCUED) {
-        return;
-    }
+    candidate.x = unit->xPos;
+    candidate.y = unit->yPos;
+    candidate.unitId = unit->index;
+    candidate.allied = AreUnitsAllied(gSubjectUnit->index, unit->index);
+    candidate.rescued = (unit->state & US_RESCUED) != 0;
+    candidate.curHp = unit->curHP;
+    candidate.maxHp = GetUnitMaxHp(unit);
 
-    if (GetUnitCurrentHp(unit) == GetUnitMaxHp(unit)) {
+    if (!SkillHealTargetEligible(candidate, gSubjectUnit->index)) {
         return;
     }
 
@@ -924,19 +933,7 @@ void TryAddUnitToHealTargetList(struct Unit* unit) {
 void MakeTargetListForAdjacentHeal(struct Unit* unit) {
     int x = unit->xPos;
     int y = unit->yPos;
-
-    gSubjectUnit = unit;
-
-    BmMapFill(gBmMapRange, 0);
-
-    ForEachAdjacentUnit(x, y, TryAddUnitToHealTargetList);
-
-    return;
-}
-
-void MakeTargetListForRangedHeal(struct Unit* unit) {
-    int x = unit->xPos;
-    int y = unit->yPos;
+    int range;
 
     gSubjectUnit = unit;
 
@@ -944,7 +941,32 @@ void MakeTargetListForRangedHeal(struct Unit* unit) {
 
     BmMapFill(gBmMapRange, 0);
 
-    MapAddInRange(x, y, GetUnitMagBy2Range(gSubjectUnit), 1);
+    range = SkillStaffEffectiveMaxRange(unit, ITEM_STAFF_HEAL);
+
+    if (range <= 1) {
+        ForEachAdjacentUnit(x, y, TryAddUnitToHealTargetList);
+    } else {
+        MapAddInBoundedRange(x, y, 1, range);
+        ForEachUnitInRange(TryAddUnitToHealTargetList);
+    }
+
+    return;
+}
+
+void MakeTargetListForRangedHeal(struct Unit* unit) {
+    int x = unit->xPos;
+    int y = unit->yPos;
+    int range;
+
+    gSubjectUnit = unit;
+
+    InitTargets(x, y);
+
+    BmMapFill(gBmMapRange, 0);
+
+    range = SkillStaffEffectiveMaxRange(gSubjectUnit, ITEM_STAFF_PHYSIC);
+
+    MapAddInRange(x, y, range, 1);
 
     ForEachUnitInRange(TryAddUnitToHealTargetList);
 

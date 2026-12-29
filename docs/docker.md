@@ -73,6 +73,8 @@ docker compose run --rm -e SKILL_TEST_HACK=curious-dance fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=alabaster-duty fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=aspiring-hero fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=big-personality fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -94,10 +96,21 @@ Fury and Alabaster Duty are not enabled in the Curious Dance build.
 `aspiring-hero` grants Aspiring Hero (skill ID 4) to Eirika as Amber's FE8
 playtest stand-in, with the owner and both signed modifiers in the catalog
 data: when neither combatant has any other unit orthogonally adjacent, Eirika
-gains +20 raw Hit and -10 raw Avoid, Avoid floored at zero. Any other value is
-rejected by the `Makefile` with an error. Switching configurations
-rebuilds the affected object through the `.dep/skill_hack.flags` stamp, so
-no clean build is needed between configurations.
+gains +20 raw Hit and -10 raw Avoid, Avoid floored at zero.
+
+`big-personality` grants Big Personality (skill ID 5) to Moulder as
+Hortensia's FE8 playtest stand-in. The catalog sets the owner and the
++1 bonus. The eligible staves are listed in
+`include/engine_mechanics/skill_heal_range_items.h`. Heal, Mend, and
+Recover reach 1–2 tiles by Manhattan distance, including diagonals.
+Physic and Fortify reach `GetUnitMagBy2Range(caster) + 1`. The usual
+minimum applies first, so range increases from 5 to 6 at power 8 and
+from 7 to 8 at power 14. The bonus applies once per caster in any
+faction. All other items retain their usual range.
+
+The `Makefile` rejects unsupported values. Switching configurations
+rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
+so no clean build is needed between configurations.
 
 ### Curious Dance playtest
 
@@ -260,6 +273,29 @@ put Eirika and Seth in the first two team slots at (7, 9) and
 - Seth attacking Franz with an Iron Sword should use 6 raw Crit and
   4 effective Crit in both forecast and real combat, as in the
   default ROM.
+
+### Big Personality playtest
+
+These checks passed in mGBA 0.10.2 on Difficult in Chapter 2 using the
+default and `SKILL_TEST_HACK=big-personality` builds. Coordinates are
+zero-based. Use temporary emulator RAM edits to set up each case.
+
+1. Set Eirika at (2, 2) to 11 of 16 HP and keep Moulder at (3, 3)
+   with a Heal staff. Only the enabled build should show Eirika in
+   range and offer Heal on her. Cancel and reopen targeting. HP, EXP,
+   staff uses, and the random number sequence should stay unchanged.
+   Casting Heal restores Eirika to 16 HP, gives Moulder 11 EXP, and
+   spends one charge.
+2. Repeat with only Gilliam at (0, 3) wounded, Moulder still at (3, 3)
+   (distance 3). Neither build should reach him. Move Moulder adjacent
+   to Gilliam and verify both builds can heal him.
+3. Give Moulder 8 power and Fortify. Wound Eirika as in step 1 so he
+   can open the staff menu. With the menu open, place 65 allies at 7
+   of 50 HP within 1–6 tiles, including some at distance 6. In the
+   enabled build, all 65 should reach 25 HP even though the UI list
+   holds only 64 targets. The default build leaves allies at distance
+   6 untouched. Both casts spend one charge, give Moulder 60 EXP,
+   and leave his own HP unchanged.
 
 ### Aspiring Hero playtest
 

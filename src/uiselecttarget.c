@@ -59,12 +59,9 @@ void InitTargets(int xRoot, int yRoot) {
 }
 
 void AddTarget(int x, int y, int unitId, int tId) {
-    sSelectTargetList[sSelectTargetCount].x = x;
-    sSelectTargetList[sSelectTargetCount].y = y;
-    sSelectTargetList[sSelectTargetCount].uid = unitId;
-    sSelectTargetList[sSelectTargetCount].extra = tId;
-
-    sSelectTargetCount++;
+    sSelectTargetCount = EngineTargetListAdd(
+        sSelectTargetList, sSelectTargetCount,
+        MAX_TARGET_LIST_COUNT, (s8)x, (s8)y, (s8)unitId, (s8)tId);
 }
 
 inline int GetSelectTargetCount(void)

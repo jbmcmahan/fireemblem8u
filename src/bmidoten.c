@@ -3,6 +3,8 @@
 #include "constants/terrains.h"
 
 #include "bmitem.h"
+#include "bmitemuse.h"
+#include "bmskills.h"
 #include "bmmap.h"
 #include "bmphase.h"
 #include "bmunit.h"
@@ -11,6 +13,9 @@
 #include "rng.h"
 #include "bmarch.h"
 #include "bmmind.h"
+
+#include "engine_mechanics/skill_heal_range.h"
+#include "engine_mechanics/skill_staff_range.h"
 
 #include "bmidoten.h"
 
@@ -713,12 +718,95 @@ void GenerateUnitStandingReachRange(struct Unit* unit, int reach)
     } // switch (reach)
 }
 
+// Big Personality: mark the reach of every staff the unit can use from
+// (x, y), one staff at a time, because the REACH_MAGBY2 summary bit loses
+// the item identity needed to tell Heal from Physic. itemSlot < 0 scans the
+// whole inventory; requireUsableTarget additionally runs the CanUnitUseItem
+// target-list checks (alliance, HP, rescue, rank, silence) before a staff
+// counts. Items outside the Big Personality set keep their vanilla range.
+static s32 CollectStaffRangeIntervals(struct Unit* unit, int itemSlot, s8 requireUsableTarget, struct SkillStaffRangeInterval * intervals, s32 capacity)
+{
+    s32 intervalCount = 0;
+    int i;
+
+    for (i = 0; i < UNIT_ITEM_COUNT; i++)
+    {
+        int item;
+        s32 minRange;
+        s32 maxRange;
+        s8 special;
+        s32 bonus;
+
+        if (itemSlot >= 0 && i != itemSlot)
+            continue;
+
+        item = unit->items[i];
+
+        if (item == 0)
+            break;
+
+        if (GetItemType(item) != ITYPE_STAFF)
+            continue;
+
+        if (requireUsableTarget)
+        {
+            if (!CanUnitUseItem(unit, item))
+                continue;
+        }
+        else if (!CanUnitUseStaff(unit, item))
+        {
+            continue;
+        }
+
+        special = SkillComputeStaffRangeInterval(
+            (u8)GetItemEncodedRange(item), 0, GetUnitMagBy2Range(unit),
+            &minRange, &maxRange);
+
+        if (special)
+            continue;
+
+        bonus = SkillStaffRangeBonus(unit, (u16)item);
+
+        SkillComputeStaffRangeInterval(
+            (u8)GetItemEncodedRange(item), bonus, GetUnitMagBy2Range(unit),
+            &minRange, &maxRange);
+
+        intervalCount = SkillStaffRangeAddInterval(
+            intervals, intervalCount, capacity, minRange, maxRange);
+    }
+
+    return intervalCount;
+}
+
+void GenerateUnitStaffReachRange(struct Unit* unit, int x, int y, int itemSlot, s8 requireUsableTarget)
+{
+    struct SkillStaffRangeInterval intervals[UNIT_ITEM_COUNT];
+    s32 intervalCount;
+    int i;
+
+    intervalCount = CollectStaffRangeIntervals(unit, itemSlot, requireUsableTarget, intervals, UNIT_ITEM_COUNT);
+
+    if (requireUsableTarget)
+        BmMapFill(gBmMapRange, 0);
+
+    for (i = 0; i < intervalCount; i++)
+    {
+        MapAddInBoundedRange(x, y, intervals[i].minRange, intervals[i].maxRange);
+    }
+}
+
 void GenerateUnitCompleteStaffRange(struct Unit* unit)
 {
     int ix, iy;
+    int intervalIndex;
 
     int reach = GetUnitStaffReachBits(unit);
     int magBy2Range = GetUnitMagBy2Range(unit);
+    struct SkillStaffRangeInterval intervals[UNIT_ITEM_COUNT];
+    s32 intervalCount = 0;
+
+    if (SkillUnitHasBigPersonality(unit))
+        intervalCount = CollectStaffRangeIntervals(unit, -1, 0, intervals, UNIT_ITEM_COUNT);
 
     #define FOR_EACH_IN_MOVEMENT_RANGE(block) \
         for (iy = gBmMapSize.y - 1; iy >= 0; --iy) \
@@ -735,34 +823,56 @@ void GenerateUnitCompleteStaffRange(struct Unit* unit)
             } \
         }
 
-    switch (reach)
+    if (intervalCount > 0)
     {
-
-    case REACH_RANGE1:
         FOR_EACH_IN_MOVEMENT_RANGE({
-            MapAddInBoundedRange(ix, iy, 1, 1);
+            for (intervalIndex = 0; intervalIndex < intervalCount; intervalIndex++)
+            {
+                if (intervals[intervalIndex].minRange == 1)
+                {
+                    u8 center = gWorkingBmMap[iy][ix];
+
+                    MapSetInRange(ix, iy, intervals[intervalIndex].maxRange, 1);
+                    gWorkingBmMap[iy][ix] = center;
+                }
+                else
+                {
+                    MapAddInBoundedRange(ix, iy, intervals[intervalIndex].minRange, intervals[intervalIndex].maxRange);
+                }
+            }
         })
+    }
+    else
+    {
+        switch (reach)
+        {
 
-        break;
+        case REACH_RANGE1:
+            FOR_EACH_IN_MOVEMENT_RANGE({
+                MapAddInBoundedRange(ix, iy, 1, 1);
+            })
 
-    case REACH_RANGE1 | REACH_RANGE2:
-        FOR_EACH_IN_MOVEMENT_RANGE({
-            MapAddInBoundedRange(ix, iy, 1, 2);
-        })
+            break;
 
-        break;
+        case REACH_RANGE1 | REACH_RANGE2:
+            FOR_EACH_IN_MOVEMENT_RANGE({
+                MapAddInBoundedRange(ix, iy, 1, 2);
+            })
 
-    case REACH_MAGBY2:
-        FOR_EACH_IN_MOVEMENT_RANGE({
-            MapAddInBoundedRange(ix, iy, 1, magBy2Range);
-        })
+            break;
 
-        break;
+        case REACH_MAGBY2:
+            FOR_EACH_IN_MOVEMENT_RANGE({
+                MapAddInBoundedRange(ix, iy, 1, magBy2Range);
+            })
 
-    default:
-        break;
+            break;
 
-    } // switch (reach)
+        default:
+            break;
+
+        } // switch (reach)
+    }
 
     #undef FOR_EACH_IN_MOVEMENT_RANGE
 }

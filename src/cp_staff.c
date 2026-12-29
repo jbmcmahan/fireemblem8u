@@ -3,12 +3,15 @@
 #include "cp_common.h"
 
 #include "bmitem.h"
+#include "bmskills.h"
 #include "bmunit.h"
 #include "bmmap.h"
 #include "bmidoten.h"
 #include "bmbattle.h"
 #include "bmphase.h"
 #include "cp_utility.h"
+
+#include "engine_mechanics/skill_staff_ai.h"
 
 #include "constants/items.h"
 
@@ -161,11 +164,18 @@ s8 GetAiSafestAccessibleAdjacentPosition(int x, int y, struct Vec2* out) {
     return 0;
 }
 
+s32 AiStaffOriginScoreComponent(s32 x, s32 y, void * context) {
+    (void)context;
+
+    return AiGetTerrainCombatPositionScoreComponent((int)x, (int)y)
+        + AiGetFriendZoneCombatPositionScoreComponent((int)x, (int)y)
+        - (int)gBmMapOther[y][x] / 8;
+}
+
 //! FE8U = 0x0803FBB8
 void AiStaffHealMendRecover(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
     int ix;
     int iy;
-    struct Vec2 pos;
 
     u8 lowestHpPerc = 100;
 
@@ -183,18 +193,24 @@ void AiStaffHealMendRecover(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
         lowestHpPerc = gAiState.unk7C;
     }
 
-    for (iy = gBmMapSize.y - 1; iy >= 0; iy--) {
-        for (ix = gBmMapSize.x - 1; ix >= 0; ix--) {
-            u8 tmpHpPerc;
-            struct Unit* unit;
+    {
+        int maxRange = SkillStaffEffectiveMaxRange(
+            gActiveUnit, gActiveUnit->items[itemIdx]);
 
-            if (gBmMapMovement[iy][ix] > MAP_MOVEMENT_MAX) {
-                continue;
-            }
+        if (maxRange < 1) {
+            maxRange = 1;
+        }
 
-            if (gBmMapUnit[iy][ix] == 0 || gBmMapUnit[iy][ix] == gActiveUnitId) {
-                continue;
-            }
+        for (iy = gBmMapSize.y - 1; iy >= 0; iy--) {
+            for (ix = gBmMapSize.x - 1; ix >= 0; ix--) {
+                u8 tmpHpPerc;
+                struct Unit* unit;
+                int bestX;
+                int bestY;
+
+                if (gBmMapUnit[iy][ix] == 0 || gBmMapUnit[iy][ix] == gActiveUnitId) {
+                    continue;
+                }
 
             unit = GetUnit(gBmMapUnit[iy][ix]);
 
@@ -204,15 +220,21 @@ void AiStaffHealMendRecover(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
 
                     tmpHpPerc = Div(GetUnitCurrentHp(unit) * 100, GetUnitMaxHp(unit));
 
-                    if (tmpHpPerc <= lowestHpPerc && GetAiSafestAccessibleAdjacentPosition(ix, iy, &pos) != 0) {
+                    if (tmpHpPerc <= lowestHpPerc && SkillStaffAiFindBestOrigin(
+                            ix, iy, maxRange, (const u8 * const *)gBmMapMovement,
+                            (const u8 * const *)gBmMapUnit,
+                            gActiveUnitId, gBmMapSize.x, gBmMapSize.y,
+                            (u32)MAP_MOVEMENT_MAX, AiStaffOriginScoreComponent,
+                            NULL, &bestX, &bestY)) {
                         lowestHpPerc = tmpHpPerc;
-                        xDecision = pos.x;
-                        yDecision = pos.y;
+                        xDecision = bestX;
+                        yDecision = bestY;
                         targetId = gBmMapUnit[iy][ix];
                     }
                 }
             }
         }
+    }
     }
 
     if (xDecision != -1) {
@@ -231,9 +253,16 @@ void AiStaffPhysicRescue(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
     int xDecision = -1;
     int yDecision = -1;
     int targetId = 0;
+    int staffRange;
 
     if (gAiState.flags & AI_FLAG_BERSERKED) {
         return;
+    }
+
+    if (GetItemIndex(gActiveUnit->items[itemIdx]) == ITEM_STAFF_PHYSIC) {
+        staffRange = SkillStaffEffectiveMaxRange(gActiveUnit, gActiveUnit->items[itemIdx]);
+    } else {
+        staffRange = GetUnitMagBy2Range(gActiveUnit);
     }
 
     sub_803C490(gActiveUnit);
@@ -263,13 +292,13 @@ void AiStaffPhysicRescue(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
             if ((gAiState.unk7C != 0) || (unit->aiFlags & AI_UNIT_FLAG_0)) {
                 u8 tmpHpPerc;
 
-                if (AiIsWithinRectDistance(gActiveUnit->xPos, gActiveUnit->yPos, unit->xPos, unit->yPos, GetUnitMagBy2Range(gActiveUnit) + UNIT_MOV(gActiveUnit)) == 0) {
+                if (AiIsWithinRectDistance(gActiveUnit->xPos, gActiveUnit->yPos, unit->xPos, unit->yPos, staffRange + UNIT_MOV(gActiveUnit)) == 0) {
                     continue;
                 }
 
                 BmMapFill(gBmMapRange, 0);
 
-                MapAddInRange(unit->xPos, unit->yPos, GetUnitMagBy2Range(gActiveUnit), 1);
+                MapAddInRange(unit->xPos, unit->yPos, staffRange, 1);
 
                 if (sub_803C284(&pos) == 0) {
                     continue;
@@ -326,7 +355,7 @@ void AiStaffFortify(int itemIdx,  s8 (*isEnemy)(struct Unit* unit)) {
             if (gBmMapUnit[iy][ix] == 0 || gBmMapUnit[iy][ix] == gActiveUnitId) {
                 BmMapFill(gBmMapRange, 0);
 
-                MapAddInRange(ix, iy, GetUnitMagBy2Range(gActiveUnit), 1);
+                MapAddInRange(ix, iy, SkillStaffEffectiveMaxRange(gActiveUnit, gActiveUnit->items[itemIdx]), 1);
 
                 tempUnk = sub_803C3B0();
 

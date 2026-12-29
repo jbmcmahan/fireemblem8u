@@ -4,6 +4,7 @@
 #include "engine_mechanics/skill_roster.h"
 
 struct BattleUnit;
+struct Unit;
 
 static inline int SkillDeployIdIsLive(u16 depId)
 {
@@ -15,5 +16,13 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
 s8 StartPhaseSkillHealDisplay(void * proc);
 
 enum SkillRosterResult SkillRosterBuildForFaction(int faction, u16 skillId, struct SkillTargetCandidate * outRoster, s32 rosterCapacity, s32 * outRosterCount, u16 * outOwners, s32 ownerCapacity, s32 * outOwnerCount);
+
+// Big Personality adapters. SkillUnitHasBigPersonality reports whether the
+// unit's character or class grants the skill; SkillStaffEffectiveMaxRange
+// returns the same effective maximum Manhattan range used by target lists,
+// overlays, and AI for one carried item (durability bits included).
+s8 SkillUnitHasBigPersonality(struct Unit *unit);
+s32 SkillStaffRangeBonus(struct Unit *unit, u16 item);
+s32 SkillStaffEffectiveMaxRange(struct Unit *unit, u16 item);
 
 #endif

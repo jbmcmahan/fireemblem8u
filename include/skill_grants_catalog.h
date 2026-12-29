@@ -5,6 +5,7 @@
 #include "engine_mechanics/skill_condition.h"
 #include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_isolation.h"
+#include "constants/skill_ids.h"
 
 #define SKILL_CATALOG_DEFS_COUNT       0
 #define SKILL_CATALOG_CRIT_COUNT       0

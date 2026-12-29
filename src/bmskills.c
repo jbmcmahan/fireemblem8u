@@ -7,12 +7,16 @@
 #include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_isolation.h"
 #include "engine_mechanics/skill_roster.h"
+#include "engine_mechanics/skill_heal_range.h"
+#include "engine_mechanics/skill_heal_range_items.h"
+#include "constants/skill_ids.h"
 #include "bmmap.h"
 #include "engine_mechanics/skill_phase_start.h"
 #include "engine_mechanics/skill_phase_display.h"
 #include "bmusailment.h"
 #include "variables.h"
 #include "constants/classes.h"
+#include "constants/items.h"
 
 #if defined(MIXED_FULL_TEST_HACK)
 #include "fixtures/skill_grants_catalog_mixed_full.h"
@@ -30,6 +34,8 @@
 #define sSkillGrants sMixedFullGrants
 #elif defined(ASPIRING_HERO_TEST_HACK)
 #include "skill_grants_catalog_aspiring_hero.h"
+#elif defined(BIG_PERSONALITY_TEST_HACK)
+#include "skill_grants_catalog_big_personality.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
 #elif defined(CURIOUS_DANCE_TEST_HACK)
@@ -54,6 +60,58 @@ static u8 SkillAdjacencyStateFromUnitState(u32 state)
         result |= SKILL_ROSTER_STATE_UNAVAILABLE;
 
     return result;
+}
+
+
+s8 SkillUnitHasBigPersonality(struct Unit * unit)
+{
+    if (unit == NULL || unit->pCharacterData == NULL)
+        return 0;
+
+    return SkillHasHealRangeSkill(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        SKILL_BIG_PERSONALITY,
+        UNIT_CHAR_ID(unit),
+        (unit->pClassData != NULL) ? UNIT_CLASS_ID(unit) : CLASS_NONE);
+}
+
+// Effective maximum Manhattan range for one item carried by unit, using the
+// same value for forecast, target lists, overlays, and AI. Items outside the
+// Big Personality staff set keep their vanilla range. Physic and Fortify have
+// no fixed item range; their base reach is GetUnitMagBy2Range, and the bonus
+// applies after the usual minimum so Power 8 (5) reaches 6 and Power 14 (7)
+// reaches 8.
+s32 SkillStaffRangeBonus(struct Unit * unit, u16 item)
+{
+    if (unit == NULL || unit->pCharacterData == NULL || item == 0)
+        return 0;
+
+    return SkillHealRangeBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        SKILL_BIG_PERSONALITY,
+        UNIT_CHAR_ID(unit),
+        (unit->pClassData != NULL) ? UNIT_CLASS_ID(unit) : CLASS_NONE,
+        (u16)GetItemIndex((int)item),
+        gSkillHealRangeEligibleStaffIds,
+        SKILL_HEAL_RANGE_ELIGIBLE_STAFF_COUNT);
+}
+
+s32 SkillStaffEffectiveMaxRange(struct Unit * unit, u16 item)
+{
+    s32 minRange;
+    s32 maxRange;
+
+    if (unit == NULL || unit->pCharacterData == NULL || item == 0)
+        return 0;
+
+    SkillComputeStaffRangeInterval(
+        (u8)GetItemEncodedRange((int)item), SkillStaffRangeBonus(unit, item),
+        GetUnitMagBy2Range(unit), &minRange, &maxRange);
+
+    (void)minRange;
+    return maxRange;
 }
 
 static s8 SkillAdjacencyNeighborAlreadyCollected(const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount, u16 depId)

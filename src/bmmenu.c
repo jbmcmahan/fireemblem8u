@@ -13,6 +13,7 @@
 #include "bmmap.h"
 #include "bmitem.h"
 #include "bmidoten.h"
+#include "bmskills.h"
 #include "uiutils.h"
 #include "bksel.h"
 #include "bmbattle.h"
@@ -1313,12 +1314,23 @@ u8 StaffCommandEffect(struct MenuProc* menu, struct MenuItemProc* menuItem) {
 }
 
 int StaffCommandRange(struct MenuProc* menu, struct MenuItemProc* menuItem) {
-    int reach = GetUnitItemUseReachBits(gActiveUnit, -1);
+    int reach = 0;
+    s8 bigPersonality = SkillUnitHasBigPersonality(gActiveUnit);
+
+    if (!bigPersonality) {
+        reach = GetUnitItemUseReachBits(gActiveUnit, -1);
+    }
 
     BmMapFill(gBmMapMovement, -1);
     BmMapFill(gBmMapRange, 0);
 
-    GenerateUnitStandingReachRange(gActiveUnit, reach);
+    // Big Personality holders show the union of every usable staff's
+    // effective reach; the reach-bit summary cannot tell Heal from Physic.
+    if (bigPersonality) {
+        GenerateUnitStaffReachRange(gActiveUnit, gActiveUnit->xPos, gActiveUnit->yPos, -1, 1);
+    } else {
+        GenerateUnitStandingReachRange(gActiveUnit, reach);
+    }
 
     DisplayMoveRangeGraphics(5);
 
@@ -1364,14 +1376,25 @@ int StaffItemSelect_TextDraw(struct MenuProc* menu, struct MenuItemProc* menuIte
 }
 
 int StaffItemSelect_OnHover(struct MenuProc* menu, struct MenuItemProc* menuItem) {
-    int reach = GetUnitItemUseReachBits(gActiveUnit, menuItem->itemNumber);
+    int reach = 0;
+    s8 bigPersonality = SkillUnitHasBigPersonality(gActiveUnit);
+
+    if (!bigPersonality) {
+        reach = GetUnitItemUseReachBits(gActiveUnit, menuItem->itemNumber);
+    }
 
     UpdateMenuItemPanel(menuItem->itemNumber);
 
     BmMapFill(gBmMapMovement, -1);
     BmMapFill(gBmMapRange, 0);
 
-    GenerateUnitStandingReachRange(gActiveUnit, reach);
+    // Per-hover staff reach: Big Personality holders use the hovered staff's
+    // effective range; everyone else keeps the vanilla reach bits.
+    if (bigPersonality) {
+        GenerateUnitStaffReachRange(gActiveUnit, gActiveUnit->xPos, gActiveUnit->yPos, menuItem->itemNumber, 1);
+    } else {
+        GenerateUnitStandingReachRange(gActiveUnit, reach);
+    }
 
     DisplayMoveRangeGraphics(4);
 

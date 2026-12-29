@@ -8,8 +8,8 @@
 #include "engine_mechanics/skill_phase.h"
 #include "constants/characters.h"
 #include "constants/classes.h"
+#include "constants/skill_ids.h"
 
-#define SKILL_CURIOUS_DANCE 2
 
 #define SKILL_CATALOG_DEFS_COUNT       1
 #define SKILL_CATALOG_CRIT_COUNT       0

@@ -6,8 +6,8 @@
 #include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_isolation.h"
 #include "constants/characters.h"
+#include "constants/skill_ids.h"
 
-#define SKILL_BLOOD_FURY 1
 
 #define SKILL_CATALOG_DEFS_COUNT       1
 #define SKILL_CATALOG_CRIT_COUNT       1

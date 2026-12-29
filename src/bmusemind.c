@@ -24,6 +24,9 @@
 #include "eventinfo.h"
 #include "bmmind.h"
 #include "bmusemind.h"
+#include "bmskills.h"
+#include "bmphase.h"
+#include "engine_mechanics/skill_heal_range.h"
 #include "constants/songs.h"
 
 s8 CanUnitCrossTerrain(struct Unit* unit, int terrain);
@@ -332,8 +335,13 @@ void ExecStatusStaff(ProcPtr proc) {
 
 void ExecFortify(ProcPtr proc) {
     int i;
+    int ix;
+    int iy;
     int amount;
-    int targetCount;
+    int recipientCount;
+    int maxRange;
+    struct Unit * caster;
+    u16 recipients[0x100];
 
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex),
         gActionData.itemSlotIndex);
@@ -342,17 +350,45 @@ void ExecFortify(ProcPtr proc) {
         GetUnitFromCharId(GetPlayerLeaderPid())
     );
 
-    MakeTargetListForRangedHeal(GetUnit(gActionData.subjectIndex));
-
+    caster = GetUnit(gActionData.subjectIndex);
     amount = GetUnitItemHealAmount(
-        GetUnit(gActionData.subjectIndex),
-        GetUnit(gActionData.subjectIndex)->items[gActionData.itemSlotIndex]
+        caster,
+        caster->items[gActionData.itemSlotIndex]
     );
 
-    targetCount = GetSelectTargetCount();
+    maxRange = SkillStaffEffectiveMaxRange(caster, caster->items[gActionData.itemSlotIndex]);
+    recipientCount = 0;
+    for (iy = gBmMapSize.y - 1; iy >= 0; iy--) {
+        for (ix = gBmMapSize.x - 1; ix >= 0; ix--) {
+            struct Unit * unit;
+            struct SkillHealCandidate candidate;
 
-    for (i = 0; i < targetCount; i++) {
-        AddUnitHp(GetUnit(GetTarget(i)->uid), amount);
+            if (gBmMapUnit[iy][ix] == 0) {
+                continue;
+            }
+
+            unit = GetUnit(gBmMapUnit[iy][ix]);
+
+            if (unit == NULL) {
+                continue;
+            }
+
+            candidate.x = unit->xPos;
+            candidate.y = unit->yPos;
+            candidate.unitId = unit->index;
+            candidate.allied = AreUnitsAllied(caster->index, unit->index);
+            candidate.rescued = (unit->state & US_RESCUED) != 0;
+            candidate.curHp = unit->curHP;
+            candidate.maxHp = GetUnitMaxHp(unit);
+
+            recipientCount = SkillCollectHealTarget(
+                recipients, recipientCount, 0x100, candidate,
+                caster->index, caster->xPos, caster->yPos, 1, maxRange);
+        }
+    }
+
+    for (i = 0; i < recipientCount; i++) {
+        AddUnitHp(GetUnit(recipients[i]), amount);
     }
 
     BattleApplyItemEffect(proc);

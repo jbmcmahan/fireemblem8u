@@ -116,6 +116,39 @@ u16 GetUnitEquippedWeapon(struct Unit * unit)
     return 0;
 }
 
+int GetItemIndex(int item)
+{
+    return item & 0xFF;
+}
+
+int GetItemMaxRange(int item)
+{
+    (void)item;
+    return 0;
+}
+
+int GetItemEncodedRange(int item)
+{
+    switch (item & 0xFF)
+    {
+    case ITEM_STAFF_PHYSIC:
+    case ITEM_STAFF_FORTIFY:
+    case ITEM_STAFF_SILENCE:
+    case ITEM_STAFF_RESCUE:
+        return 0x10;
+    case ITEM_STAFF_LATONA:
+        return 0xFF;
+    default:
+        return 0x11;
+    }
+}
+
+int GetUnitMagBy2Range(struct Unit * unit)
+{
+    (void)unit;
+    return 5;
+}
+
 static void ResetWorld(void)
 {
     memset(sUnits, 0, sizeof(sUnits));

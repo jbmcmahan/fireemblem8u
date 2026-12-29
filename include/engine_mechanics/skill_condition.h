@@ -29,13 +29,18 @@ enum
     SKILL_EFFECT_PHASE_HEAL,
     SKILL_EFFECT_ADJACENCY_CRIT,
     SKILL_EFFECT_ISOLATION,
+    SKILL_EFFECT_HEAL_RANGE,
 };
 
 struct SkillDef
 {
     u16 skillId;
     u8 effectKind; // SKILL_EFFECT_*
+    s8 rangeBonus;
 };
+
+#define SKILL_HEAL_RANGE_MIN_BONUS 1
+#define SKILL_HEAL_RANGE_MAX_BONUS 8
 
 struct SkillCritEffect
 {

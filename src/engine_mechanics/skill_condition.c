@@ -235,8 +235,20 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
         if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
             && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL
             && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT
-            && defs[i].effectKind != SKILL_EFFECT_ISOLATION)
+            && defs[i].effectKind != SKILL_EFFECT_ISOLATION
+            && defs[i].effectKind != SKILL_EFFECT_HEAL_RANGE)
             return SKILL_CATALOG_BAD_KIND;
+
+        if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
+        {
+            if (defs[i].rangeBonus < SKILL_HEAL_RANGE_MIN_BONUS
+                || defs[i].rangeBonus > SKILL_HEAL_RANGE_MAX_BONUS)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].rangeBonus != 0)
+        {
+            return SKILL_CATALOG_BAD_CONFIG;
+        }
 
         for (j = i + 1; j < defCount; j++)
         {
@@ -259,6 +271,26 @@ static enum SkillCatalogError SkillValidateCatalogInternal(
             }
 
             if (j == defCount)
+                return SKILL_CATALOG_BAD_REF;
+        }
+    }
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
+        {
+            s8 foundGrant = 0;
+
+            for (scan = grants; scan < grants + grantCount; scan++)
+            {
+                if (scan->skillId == defs[i].skillId)
+                {
+                    foundGrant = 1;
+                    break;
+                }
+            }
+
+            if (!foundGrant)
                 return SKILL_CATALOG_BAD_REF;
         }
     }
