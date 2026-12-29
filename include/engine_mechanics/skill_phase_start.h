@@ -41,6 +41,7 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
     const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
     const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
     const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount,
     u8 activeFaction,
     SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext,
     SkillPhaseStartUnitProbe probe, void * probeContext,

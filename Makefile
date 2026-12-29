@@ -58,6 +58,8 @@ ifeq ($(SKILL_TEST_HACK),1)
 CPPFLAGS += -DBLOOD_FURY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),curious-dance)
 CPPFLAGS += -DCURIOUS_DANCE_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),admiration)
+CPPFLAGS += -DADMIRATION_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),alabaster-duty)
 CPPFLAGS += -DALABASTER_DUTY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),aspiring-hero)
@@ -73,7 +75,7 @@ CPPFLAGS += -DCONTEMPLATIVE_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, or contemplative)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, or contemplative)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -381,6 +383,9 @@ $(TEST_BUILD)/%: $(TEST_DIR)/%.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST 
 
 $(TEST_BUILD)/test_bmskills_adapter: $(TEST_DIR)/test_bmskills_adapter.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DCURIOUS_DANCE_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_admiration: $(TEST_DIR)/test_bmskills_adapter_admiration.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DADMIRATION_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_alabaster: $(TEST_DIR)/test_bmskills_adapter_alabaster.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DALABASTER_DUTY_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

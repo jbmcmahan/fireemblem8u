@@ -28,6 +28,14 @@ struct SkillAdjacencyNeighbor
     u8 isValid;
 };
 
+struct SkillAllyPosition
+{
+    u8 depId;
+    s8 x;
+    s8 y;
+};
+
+s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count);
 s32 SkillEvalAdjacencyRawCritBonus(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount, const struct SkillAdjacencyContext * ctx, const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount);
 
 #endif

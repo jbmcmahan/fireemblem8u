@@ -366,6 +366,59 @@ s32 SkillInitiatorTargetAvoid(
     return avoid;
 }
 
+enum SkillCatalogError SkillValidatePairGuards(
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount)
+{
+    s32 i;
+    s32 j;
+
+    if (guardCount < 0 || (guardCount && !guards) || defCount < 0 || (defCount && !defs))
+        return SKILL_CATALOG_BAD_ARG;
+
+    for (i = 0; i < guardCount; i++)
+    {
+        const struct SkillDef * def = NULL;
+
+        if (!guards[i].skillId)
+            return SKILL_CATALOG_BAD_ID;
+        if (guards[i].range < 2 || !guards[i].reduction)
+            return SKILL_CATALOG_BAD_CONFIG;
+
+        for (j = 0; j < i; j++)
+        {
+            if (guards[j].skillId == guards[i].skillId)
+                return SKILL_CATALOG_DUP_EFFECT;
+        }
+        for (j = 0; j < defCount; j++)
+        {
+            if (defs[j].skillId != guards[i].skillId)
+                continue;
+            if (def != NULL)
+                return SKILL_CATALOG_DUP_DEF;
+            def = &defs[j];
+        }
+        if (def == NULL || def->effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD)
+            return SKILL_CATALOG_BAD_REF;
+        if (def->bonus != 0)
+            return SKILL_CATALOG_BAD_CONFIG;
+    }
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD)
+            continue;
+        for (j = 0; j < guardCount; j++)
+        {
+            if (guards[j].skillId == defs[i].skillId)
+                break;
+        }
+        if (j == guardCount)
+            return SKILL_CATALOG_BAD_REF;
+    }
+    return SKILL_CATALOG_OK;
+}
+
 enum SkillCatalogError SkillValidateFullCatalog(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -374,6 +427,22 @@ enum SkillCatalogError SkillValidateFullCatalog(
     const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
     const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
     const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount)
+{
+    return SkillValidateFullCatalogWithPairGuards(
+        grants, grantCount, defs, defCount, critEffects, critEffectCount, phaseEffects, phaseEffectCount,
+        adjacencyEffects, adjacencyEffectCount, isolationEffects, isolationEffectCount,
+        initiatorEffects, initiatorEffectCount, NULL, 0);
+}
+
+enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount)
 {
     const struct SkillGrant * scan;
     s32 i;
@@ -402,6 +471,7 @@ enum SkillCatalogError SkillValidateFullCatalog(
         if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
             && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL
             && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
             && defs[i].effectKind != SKILL_EFFECT_ISOLATION
             && defs[i].effectKind != SKILL_EFFECT_HEAL_RANGE
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_AVOID
@@ -452,7 +522,8 @@ enum SkillCatalogError SkillValidateFullCatalog(
 
     for (i = 0; i < defCount; i++)
     {
-        if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
+        if (defs[i].effectKind == SKILL_EFFECT_FEMALE_PAIR_GUARD
+            || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
         {
             for (j = 0; j < grantCount; j++)
@@ -633,6 +704,12 @@ enum SkillCatalogError SkillValidateFullCatalog(
         enum SkillCatalogError isolationError = SkillValidateIsolationEffects(isolationEffects, isolationEffectCount, defs, defCount);
         if (isolationError != SKILL_CATALOG_OK)
             return isolationError;
+    }
+
+    {
+        enum SkillCatalogError guardError = SkillValidatePairGuards(defs, defCount, guards, guardCount);
+        if (guardError != SKILL_CATALOG_OK)
+            return guardError;
     }
 
     return SkillValidateInitiatorEffects(defs, defCount, initiatorEffects, initiatorEffectCount);

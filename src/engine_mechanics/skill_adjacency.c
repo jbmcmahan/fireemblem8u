@@ -17,6 +17,46 @@ static s32 SkillAdjacencyDistance(s16 x1, s16 y1, s16 x2, s16 y2)
     return dx + dy;
 }
 
+static s8 SkillAllyInRange(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * ally)
+{
+    s32 distance;
+
+    if (ally->depId == 0 || ally->depId == 0xFF || ally->depId == ownerId)
+        return 0;
+    if ((ally->depId & 0xC0) != (ownerId & 0xC0) || ally->x < 0 || ally->y < 0)
+        return 0;
+
+    distance = SkillAdjacencyDistance(x, y, ally->x, ally->y);
+    return distance > 0 && distance <= range;
+}
+
+s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count)
+{
+    s32 i;
+    s32 j;
+
+    if (ownerId == 0 || ownerId == 0xFF || x < 0 || y < 0 || allies == NULL || count < 2)
+        return 0;
+
+    for (i = 0; i < count - 1; i++)
+    {
+        if (!SkillAllyInRange(ownerId, x, y, range, &allies[i]))
+            continue;
+
+        for (j = i + 1; j < count; j++)
+        {
+            if (allies[i].depId == allies[j].depId)
+                continue;
+            if (SkillAdjacencyDistance(allies[i].x, allies[i].y, allies[j].x, allies[j].y) != 1)
+                continue;
+            if (SkillAllyInRange(ownerId, x, y, range, &allies[j]))
+                return 1;
+        }
+    }
+
+    return 0;
+}
+
 static s8 SkillAdjacencyNeighborIsAvailable(const struct SkillAdjacencyContext * ctx, const struct SkillAdjacencyNeighbor * neighbor)
 {
     if (neighbor == NULL || ctx == NULL)

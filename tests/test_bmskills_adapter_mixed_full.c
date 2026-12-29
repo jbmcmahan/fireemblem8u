@@ -144,14 +144,44 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalog(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
         sMixedFullPhaseEffects, SKILL_MIXED_FULL_PHASE_COUNT,
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
         sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
-        sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT));
+        sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT,
+        sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT));
+}
+
+static void test_mixed_pair_guard_uses_catalog_range_and_reduction_alongside_blood_fury(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 5, 15, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 1, 5, 16, 16, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 5, 5, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    actor.unit = sUnits[1];
+    target.unit = sUnits[0x82];
+    actor.hpInitial = 15;
+    target.hpInitial = 20;
+
+    ApplySkillRawCritBonusWithOther(&actor, &target);
+    ApplySkillPairGuards(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(10, actor.battleCritRate);
+    TEST_ASSERT_EQUAL_INT(4, actor.battleDefense);
+    TEST_ASSERT_EQUAL_INT(0, target.battleDefense);
+
+    actor.battleDefense = 0;
+    actor.unit.yPos++;
+    ApplySkillPairGuards(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(0, actor.battleDefense);
 }
 
 static void test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup(void)
@@ -347,6 +377,7 @@ int main(void)
     RUN_TEST(test_charmer_reduces_crit_after_owner_and_adjacency_bonuses);
     RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);
     RUN_TEST(test_mixed_full_catalog_validates_with_all_effect_tables);
+    RUN_TEST(test_mixed_pair_guard_uses_catalog_range_and_reduction_alongside_blood_fury);
     RUN_TEST(test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup);
     RUN_TEST(test_mixed_full_wounded_seth_adjacent_to_eirika_gets_blood_fury_plus_adjacency);
     RUN_TEST(test_mixed_full_eirika_adjacent_to_seth_gets_adjacency_only);

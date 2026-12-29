@@ -9,5 +9,6 @@
 #define SKILL_BLINDING_FLASH 6
 #define SKILL_CHARMER 7
 #define SKILL_CONTEMPLATIVE 8
+#define SKILL_ADMIRATION 9
 
 #endif

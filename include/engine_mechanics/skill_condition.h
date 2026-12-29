@@ -34,6 +34,7 @@ enum
     SKILL_EFFECT_INITIATOR_AVOID,
     SKILL_EFFECT_FOE_CRIT,
     SKILL_EFFECT_WAIT_DEFENSE,
+    SKILL_EFFECT_FEMALE_PAIR_GUARD,
 };
 
 struct SkillDef
@@ -71,6 +72,13 @@ struct SkillInitiatorEffect
 {
     u16 skillId;
     s8 foeAvoid;
+};
+
+struct SkillPairGuardEffect
+{
+    u16 skillId;
+    u8 range;
+    u8 reduction;
 };
 
 struct SkillCritContext
@@ -147,6 +155,20 @@ s32 SkillInitiatorTargetAvoid(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillInitiatorEffect * effects, s32 effectCount,
     u16 charId, u16 classId, s32 avoid);
+
+enum SkillCatalogError SkillValidatePairGuards(
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount);
+
+enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount);
 
 enum SkillCatalogError SkillValidateFullCatalog(
     const struct SkillGrant * grants, s32 grantCount,

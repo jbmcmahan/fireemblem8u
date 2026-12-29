@@ -25,6 +25,7 @@
 #define SKILL_CATALOG_CRIT_COUNT SKILL_MIXED_FULL_CRIT_COUNT
 #define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_FULL_PHASE_COUNT
 #define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_FULL_ADJACENCY_COUNT
+#define SKILL_CATALOG_PAIR_GUARD_COUNT SKILL_MIXED_FULL_PAIR_GUARD_COUNT
 #define SKILL_CATALOG_ISOLATION_COUNT SKILL_MIXED_FULL_ISOLATION_COUNT
 #define SKILL_CATALOG_INITIATOR_COUNT SKILL_MIXED_FULL_INITIATOR_COUNT
 #define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_FULL_GRANTS_COUNT
@@ -32,6 +33,7 @@
 #define sSkillCritEffects sMixedFullCritEffects
 #define sSkillPhaseEffects sMixedFullPhaseEffects
 #define sSkillAdjacencyEffects sMixedFullAdjacencyEffects
+#define sSkillPairGuardEffects sMixedFullPairGuardEffects
 #define sSkillIsolationEffects sMixedFullIsolationEffects
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillGrants sMixedFullGrants
@@ -47,12 +49,19 @@
 #include "skill_grants_catalog_big_personality.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
+#elif defined(ADMIRATION_TEST_HACK)
+#include "skill_grants_catalog_admiration.h"
 #elif defined(CURIOUS_DANCE_TEST_HACK)
 #include "skill_grants_catalog_curious_dance.h"
 #elif defined(BLOOD_FURY_TEST_HACK)
 #include "skill_grants_catalog_seth.h"
 #else
 #include "skill_grants_catalog.h"
+#endif
+
+#ifndef SKILL_CATALOG_PAIR_GUARD_COUNT
+#define SKILL_CATALOG_PAIR_GUARD_COUNT 0
+#define sSkillPairGuardEffects ((const struct SkillPairGuardEffect *)NULL)
 #endif
 
 static u8 SkillAdjacencyStateFromUnitState(u32 state)
@@ -639,13 +648,15 @@ void ApplySkillRawCritBonus(struct BattleUnit *bu)
     ApplySkillRawCritBonusWithOther(bu, NULL);
 }
 
+enum { SKILL_ROSTER_MAX_SLOTS = 62 };
+
 static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount)
 {
     switch (faction)
     {
     case FACTION_BLUE:
         *firstId = FACTION_BLUE + 1;
-        *slotCount = 62;
+        *slotCount = SKILL_ROSTER_MAX_SLOTS;
         return 1;
 
     case FACTION_RED:
@@ -666,6 +677,107 @@ static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount)
     default:
         return 0;
     }
+}
+
+static s8 SkillPositionOnMap(const struct Unit * unit)
+{
+    return unit->xPos >= 0 && unit->xPos < gBmMapSize.x
+        && unit->yPos >= 0 && unit->yPos < gBmMapSize.y;
+}
+
+static s8 SkillPairGuardAllyOnMap(const struct Unit * ally, int id)
+{
+    int x;
+    int y;
+
+    if (!UNIT_IS_VALID(ally) || !ally->pClassData || !UNIT_CHAR_ID(ally) || UNIT_CLASS_ID(ally) == CLASS_NONE
+        || (u8)ally->index != id || ally->curHP <= 0
+        || (ally->state & (US_UNAVAILABLE | US_RESCUED | US_HIDDEN))
+        || !(UNIT_CATTRIBUTES(ally) & CA_FEMALE) || !SkillPositionOnMap(ally))
+        return FALSE;
+
+    x = ally->xPos;
+    y = ally->yPos;
+    if (!gBmMapUnit[y])
+        return FALSE;
+    if (gBmMapUnit[y][x])
+        return gBmMapUnit[y][x] == id;
+
+    // Fog removes the deployment ID from the visible map but leaves a unit marker.
+    return gPlaySt.chapterVisionRange && (ally->state & US_BIT9)
+        && gBmMapHidden && gBmMapHidden[y] && (gBmMapHidden[y][x] & HIDDEN_BIT_UNIT);
+}
+
+static s32 SkillCollectGuardAllies(const struct Unit * owner, const struct Unit * foe,
+    struct SkillAllyPosition * allies)
+{
+    int first;
+    s32 slots;
+    s32 count = 0;
+    int id;
+
+    if (!SkillRosterFactionSlots(UNIT_FACTION(owner), &first, &slots))
+        return 0;
+
+    for (id = first; id < first + slots; id++)
+    {
+        const struct Unit * ally = GetUnit(id);
+
+        if (id == (u8)owner->index || id == (u8)foe->index || !SkillPairGuardAllyOnMap(ally, id))
+            continue;
+        // The attacker can occupy a different tile in a forecast or AI simulation.
+        if (ally->xPos == foe->xPos && ally->yPos == foe->yPos)
+            continue;
+
+        allies[count].depId = id;
+        allies[count].x = ally->xPos;
+        allies[count].y = ally->yPos;
+        count++;
+    }
+
+    return count;
+}
+
+static s32 SkillPairGuardReduction(const struct Unit * owner, const struct Unit * foe)
+{
+    struct SkillAllyPosition allies[SKILL_ROSTER_MAX_SLOTS];
+    s32 count = -1;
+    s32 best = 0;
+    s32 i;
+
+    for (i = 0; i < SKILL_CATALOG_PAIR_GUARD_COUNT; i++)
+    {
+        const struct SkillPairGuardEffect * guard = &sSkillPairGuardEffects[i];
+
+        if (!SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+            UNIT_CHAR_ID(owner), UNIT_CLASS_ID(owner), guard->skillId))
+            continue;
+
+        if (count < 0)
+            count = SkillCollectGuardAllies(owner, foe, allies);
+        if (guard->reduction > best && SkillHasAdjacentAllyPair(
+            (u8)owner->index, owner->xPos, owner->yPos, guard->range, allies, count))
+            best = guard->reduction;
+    }
+
+    return best;
+}
+
+void ApplySkillPairGuards(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (SKILL_CATALOG_PAIR_GUARD_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || !gBmMapUnit
+        || actor->unit.curHP <= 0 || target->unit.curHP <= 0
+        || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit))
+        return;
+    if (SkillValidatePairGuards(sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT) != SKILL_CATALOG_OK)
+        return;
+
+    actor->battleDefense += SkillPairGuardReduction(&actor->unit, &target->unit);
+    target->battleDefense += SkillPairGuardReduction(&target->unit, &actor->unit);
 }
 
 struct SkillRosterFillContext
@@ -855,6 +967,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
         sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
         sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
+        sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,
         SkillPhaseStartProbeLive, NULL,
