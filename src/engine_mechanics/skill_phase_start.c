@@ -114,6 +114,7 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
     const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
     const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
     const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount,
     u8 activeFaction,
     SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext,
     SkillPhaseStartUnitProbe probe, void * probeContext,
@@ -138,13 +139,14 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
     if (phaseEffects == NULL)
         return SKILL_PHASE_START_INVALID_CATALOG;
 
-    if (SkillValidateFullCatalog(
+    if (SkillValidateFullCatalogWithPairGuards(
             grants, grantCount, defs, defCount,
             critEffects, critEffectCount,
             phaseEffects, phaseEffectCount,
             adjacencyEffects, adjacencyEffectCount,
             isolationEffects, isolationEffectCount,
-            initiatorEffects, initiatorEffectCount) != SKILL_CATALOG_OK)
+            initiatorEffects, initiatorEffectCount,
+            guards, guardCount) != SKILL_CATALOG_OK)
         return SKILL_PHASE_START_INVALID_CATALOG;
 
     if (rosterCapacity < 0 || ownerCapacity < 0 || scratchCapacity < 0

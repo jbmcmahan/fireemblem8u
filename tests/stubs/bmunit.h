@@ -6,11 +6,13 @@
 struct CharacterData
 {
     u8 number;
+    u32 attributes;
 };
 
 struct ClassData
 {
     u8 number;
+    u32 attributes;
 };
 
 struct Unit
@@ -29,6 +31,9 @@ struct Unit
 #define UNIT_CHAR_ID(aUnit) ((aUnit)->pCharacterData->number)
 #define UNIT_CLASS_ID(aUnit) ((aUnit)->pClassData->number)
 #define UNIT_FACTION(aUnit) ((aUnit)->index & 0xC0)
+#define UNIT_CATTRIBUTES(aUnit) ((aUnit)->pCharacterData->attributes | (aUnit)->pClassData->attributes)
+
+enum { CA_FEMALE = (1 << 14) };
 
 enum
 {

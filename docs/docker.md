@@ -70,6 +70,8 @@ docker compose run --rm -e SKILL_TEST_HACK=1 fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=curious-dance fe8u build
 
+docker compose run --rm -e SKILL_TEST_HACK=admiration fe8u build
+
 docker compose run --rm -e SKILL_TEST_HACK=alabaster-duty fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=aspiring-hero fe8u build
@@ -101,6 +103,12 @@ Fury and Alabaster Duty are not enabled in the Curious Dance build.
 playtest stand-in, with the owner and both signed modifiers in the catalog
 data: when neither combatant has any other unit orthogonally adjacent, Eirika
 gains +20 raw Hit and -10 raw Avoid, Avoid floored at zero.
+
+`admiration` grants Admiration (skill ID 9) to Seth as Louis's FE8
+playtest stand-in. Two female allies must stand next to each other
+orthogonally, with both within two tiles of Seth by Manhattan distance.
+Seth then takes two less base damage per hit in either phase. The grant,
+range and reduction are in `include/skill_grants_catalog_admiration.h`.
 
 `big-personality` grants Big Personality (skill ID 5) to Moulder as
 Hortensia's FE8 playtest stand-in. The catalog sets the owner and the
@@ -230,6 +238,32 @@ phase, the verified run recorded:
    expected to recover 10% of its own maximum HP (rounded down, capped
    at missing HP), with one healing animation per healed ally, in
    deployment order.
+
+### Admiration playtest
+
+Compare a default build and an `admiration` build in the Difficult
+Prologue. Use temporary emulator RAM edits for this setup. Coordinates
+start at zero in the top left. Vanessa is an extra unit for this test.
+
+1. Put Seth at (4,4), Eirika at (3,4), Vanessa at (2,4) and an enemy
+   Soldier with an Iron Axe at (5,4). Give Seth an Iron Sword, 60 HP and
+   4 Def. Set up a single counterattack with 12 Atk, 100 Hit and zero Crit.
+2. Have Seth attack. The forecast should show 8 incoming damage by
+   default and 6 with Admiration. Cancel, reopen and confirm the fight.
+   Seth should finish at 52 or 54 HP respectively. His base Def stays 4.
+3. Move the allies to (2,4) and (4,2) and repeat. Both are in range,
+   but they are separated. Both builds should show and deal 8 damage.
+4. With the original pair, add Neimi at (3,5). Two pairs still give
+   a single reduction. A rescued, dead or undeployed ally cannot
+   complete a pair. An ally who has already acted can.
+
+The game checks the holder's projected position in forecasts, AI
+simulations and actual combat. Both allies must belong to the holder's
+faction and have `CA_FEMALE` on their character or class. A unit hidden
+by fog can support its own faction. The effect adds to physical or
+magical battle defense before critical damage is tripled. FE8 attacks
+that override defense still do so. Scripted battles, arena, Link Arena
+and ballista combat skip the effect. No unit or save layout changes.
 
 ### Alabaster Duty playtest
 
