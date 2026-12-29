@@ -77,6 +77,8 @@ docker compose run --rm -e SKILL_TEST_HACK=aspiring-hero fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=big-personality fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=blinding-flash fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=charmer fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -115,6 +117,14 @@ Kagetsu's FE8 playtest stand-in. When the holder initiates map combat,
 the foe loses 10 Avoid for that combat, with a minimum of zero. The
 penalty applies once across all strikes. A defending holder gets no
 benefit when counterattacking.
+
+`charmer` grants Charmer (skill ID 7) to Eirika as Fogado's FE8 playtest
+stand-in. When she fights her most recent opponent again, that foe loses
+10 raw Crit, floored at zero. The catalog sets the owner and penalty.
+Either side can initiate. Each combatant checks their own history before
+the fight updates both entries. Forecasts and AI simulations leave those
+entries unchanged. Scripted battles, arena, Link Arena and ballista
+combat skip both the effect and the history update.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -367,6 +377,54 @@ calculations. See the Aspiring Hero playtest above for memory offsets.
    Hand Axe in slot one and A axes. Attack with the Light Brand from
    (4, 4). Eirika has 88 raw Hit in both builds. With 6 Avoid by
    default and 0 with the skill, displayed Hit rises from 82% to 88%.
+
+### Charmer playtest
+
+Compare the default and `SKILL_TEST_HACK=charmer` builds in mGBA 0.10.2.
+Start the Prologue on Difficult with a disposable save. Coordinates are
+zero-based. These temporary emulator edits keep the combatants alive and
+give the enemy enough Crit to show the difference.
+
+1. Give Eirika (slot `0x02`) and the enemy at (8, 6) (slot `0x82`) 60
+   current and maximum HP and 11 Def. Give the enemy 40 Skl. Mark the
+   enemy at (9, 6) hidden and undeployed and clear its map occupancy.
+2. Move Seth to (2, 4), Wait and end the turn with Eirika at (4, 5).
+   The enemy attacks her from (5, 5). Its raw Crit is 20 and effective
+   Crit is 15 in both builds. Inspect the enemy's battle unit at offsets
+   `0x66` and `0x6A`, respectively.
+3. On turn 2 restore the enemy's Skl to 40 after the game caps it.
+   Attack from (4, 5), cancel the forecast, reopen it and resolve the
+   fight. The enemy keeps 20 raw and 15 effective Crit by default.
+   Charmer lowers those values to 10 and 5 in both previews and combat.
+4. Repeat from a fresh game and end turn 2 instead of attacking. The AI
+   simulation and enemy attack show the same reduction. Fighting another
+   unit before the rematch restores the first enemy's usual Crit.
+5. Try Suspend on turn 2 before editing Skl. Reset, choose Resume Chapter
+   and repeat step 3. The reduction survives. Resuming a suspend created
+   before Charmer starts with empty history and requires a new fight
+   before the reduction applies.
+6. Choose Restart Chapter after the first fight. Reapply the temporary
+   stat edits and repeat steps 2 and 3. The first fight again shows
+   15 effective Crit and the rematch shows 5.
+
+### Charmer memory and saves
+
+The current link map places the 256-byte opponent table at
+`0x030067B0–0x030068AF` in IWRAM. A deployment ID indexes the table
+and zero means no opponent. The unit-loading buffer stays at
+`0x0203EFB8`, outside the table. Chapter starts, restarts and ordinary
+loads clear history. Changing factions moves references to the new slot.
+Retiring a unit clears its entry and every reference to that slot.
+
+The unit and packed unit layouts are unchanged. Each suspend block
+remains `0x1F78` bytes. Its former `wmMonsterUnit` area at `0xAE0` now
+has the name `mapRecords`. The two dungeon records still occupy the first
+`0x18` bytes. The previously unused `0xAF8–0xB13` holds a `CHR1` tag, the
+save time and up to ten pairs of holder and opponent IDs. A missing tag
+or mismatched time clears history. Only living holders and opponents
+present in the suspend qualify. If more than ten holders qualify, the
+current action's participants have priority, followed by ascending
+deployment ID. Other holders resume with empty history.
 
 ## How tool caching works
 

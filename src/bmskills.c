@@ -4,6 +4,7 @@
 #include "bmunit.h"
 #include "bmitem.h"
 #include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/skill_history.h"
 #include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_isolation.h"
 #include "engine_mechanics/skill_roster.h"
@@ -34,6 +35,8 @@
 #define sSkillIsolationEffects sMixedFullIsolationEffects
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillGrants sMixedFullGrants
+#elif defined(CHARMER_TEST_HACK)
+#include "skill_grants_catalog_charmer.h"
 #elif defined(BLINDING_FLASH_TEST_HACK)
 #include "skill_grants_catalog_blinding_flash.h"
 #elif defined(ASPIRING_HERO_TEST_HACK)
@@ -495,6 +498,56 @@ void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUn
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
         UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), target->battleAvoidRate);
+}
+
+s8 SkillUnitUsesOpponentHistory(const struct Unit * unit)
+{
+    s32 i;
+
+    if (!UNIT_IS_VALID(unit) || unit->pClassData == NULL)
+        return FALSE;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+    {
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_FOE_CRIT
+            && SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), sSkillDefs[i].skillId))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static void SkillApplyFoeCrit(const struct Unit * holder, struct BattleUnit * foe)
+{
+    foe->battleCritRate = SkillOpponentCrit(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
+        UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder),
+        SkillHistoryMatches((u8)holder->index, (u8)foe->unit.index), foe->battleCritRate);
+}
+
+void ApplySkillOpponentEffects(struct BattleUnit * actor, struct BattleUnit * target, s8 realCombat)
+{
+    s32 i;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+    {
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_FOE_CRIT)
+            break;
+    }
+    if (i == SKILL_CATALOG_DEFS_COUNT || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index)
+        return;
+
+    SkillApplyFoeCrit(&actor->unit, target);
+    SkillApplyFoeCrit(&target->unit, actor);
+
+    if (realCombat)
+        SkillHistoryRecord((u8)actor->unit.index, (u8)target->unit.index);
 }
 
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)

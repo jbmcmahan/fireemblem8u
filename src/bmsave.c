@@ -14,6 +14,8 @@
 #include "bmreliance.h"
 #include "bmunit.h"
 #include "bmsave.h"
+#include "bmskills.h"
+#include "engine_mechanics/skill_history.h"
 #include "sram-layout.h"
 #include "eventinfo.h"
 
@@ -479,12 +481,36 @@ void InvalidateSuspendSave(int slot)
         WriteSaveBlockInfo(&chunk, SAVE_ID_SUSPEND_ALT);
 }
 
+typedef char SuspendMapRecordsSizeCheck[
+    sizeof(struct Dungeon) * 2 == 0x18 &&
+    sizeof(struct SuspendMapRecords) == SUSPENDSAVE_SIZE_GMMONSTER &&
+    sizeof(struct SuspendSaveBlock) == 0x1F78 ? 1 : -1];
+
+static s8 IsSuspendedUnit(u8 id)
+{
+    struct Unit * unit;
+
+    if (!(id > FACTION_BLUE && id <= FACTION_BLUE + UNIT_SAVE_AMOUNT_BLUE)
+        && !(id > FACTION_GREEN && id <= FACTION_GREEN + UNIT_SAVE_AMOUNT_GREEN)
+        && !(id > FACTION_RED && id <= FACTION_RED + UNIT_SAVE_AMOUNT_RED))
+        return FALSE;
+
+    unit = GetUnit(id);
+    return UNIT_IS_VALID(unit) && !(unit->state & US_DEAD);
+}
+
+static s8 CanSaveOpponentHistory(u8 holder, u8 opponent)
+{
+    return IsSuspendedUnit(holder) && IsSuspendedUnit(opponent)
+        && SkillUnitUsesOpponentHistory(GetUnit(holder));
+}
+
 void WriteSuspendSave(int slot)
 {
     struct SuspendSaveBlock *dest;
     struct SaveBlockInfo chunk;
     u8 list[MENU_OVERRIDE_MAX];
-    struct Dungeon dungeon[2];
+    struct SuspendMapRecords records;
     int i, val;
     struct SuspendSavePackedUnit *buf;
 
@@ -528,14 +554,13 @@ void WriteSuspendSave(int slot)
 
     WriteWorldMapStuff(&dest->wmStuff, &gGMData);
 
-    /**
-     * I think this maybe a coincidence that I$ find that gm-generated-monster does not require the suspend save space
-     */
-    SaveDungeonRecords(dungeon);
-    WriteAndVerifySramFast(dungeon, &dest->wmMonsterUnit, sizeof(dungeon));
+    SaveDungeonRecords(records.dungeons);
+    SkillHistoryPack(&records.history, gPlaySt.time_saved, gActionData.subjectIndex,
+        gActionData.targetIndex, CanSaveOpponentHistory);
+    WriteAndVerifySramFast(&records, &dest->mapRecords, sizeof(records));
 
-    SaveDungeonState(dungeon);
-    WriteAndVerifySramFast(dungeon, &dest->dungeon, sizeof(struct Dungeon));
+    SaveDungeonState(records.dungeons);
+    WriteAndVerifySramFast(records.dungeons, &dest->dungeon, sizeof(struct Dungeon));
 
     val = GetEventSlotCounter();
     WriteAndVerifySramFast(&val, &dest->eventSlotCnt, sizeof(int));
@@ -552,7 +577,7 @@ void ReadSuspendSave(int slot)
 {
     int i, val;
     u8 list[MENU_OVERRIDE_MAX];
-    struct Dungeon dungeon[2];
+    struct SuspendMapRecords records;
     struct SuspendSaveBlock *src = GetSaveReadAddr(slot + gSuspendSaveIdOffset);
 
     ReadSramFast(&src->playSt, &gPlaySt, sizeof(gPlaySt));
@@ -583,11 +608,12 @@ void ReadSuspendSave(int slot)
 
     ReadWorldMapStuff(&src->wmStuff, &gGMData);
 
-    ReadSramFast(&src->wmMonsterUnit, dungeon, sizeof(dungeon));
-    LoadDungeonRecords(dungeon);
+    ReadSramFast(&src->mapRecords, &records, sizeof(records));
+    LoadDungeonRecords(records.dungeons);
+    SkillHistoryUnpack(&records.history, gPlaySt.time_saved, CanSaveOpponentHistory);
 
-    ReadSramFast(&src->dungeon, dungeon, sizeof(struct Dungeon));
-    LoadDungeonState(dungeon);
+    ReadSramFast(&src->dungeon, records.dungeons, sizeof(struct Dungeon));
+    LoadDungeonState(records.dungeons);
 
     ReadSramFast(&src->eventSlotCnt, &val, sizeof(int));
     SetEventSlotCounter(val);

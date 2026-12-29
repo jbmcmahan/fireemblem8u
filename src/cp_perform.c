@@ -2,6 +2,7 @@
 
 #include "cp_common.h"
 #include "bmunit.h"
+#include "engine_mechanics/skill_history.h"
 #include "bmmap.h"
 #include "bmidoten.h"
 #include "mu.h"
@@ -604,6 +605,7 @@ s8 AiDummyAction(struct CpPerformProc* proc) {
 
 s8 AiEscapeAction(struct CpPerformProc* proc) {
     if (!MuExistsActive()) {
+        SkillHistoryForget((u8)gActiveUnit->index);
         gActiveUnit->pCharacterData = NULL;
         return 1;
     }

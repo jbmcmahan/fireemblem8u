@@ -8,6 +8,7 @@
 #include "bmdifficulty.h"
 #include "bonusclaim.h"
 #include "bmmind.h"
+#include "engine_mechanics/skill_history.h"
 
 enum {
     UNIT_SAVE_AMOUNT_BLUE = 51,
@@ -360,11 +361,17 @@ struct GameSaveBlock {
     struct Dungeon dungeons[2];
 }; /* size = 0xDC8 */
 
+struct SuspendMapRecords
+{
+    struct Dungeon dungeons[2];
+    struct SkillHistorySuspend history;
+};
+
 struct SuspendSaveBlock {
     struct PlaySt playSt;
     struct ActionData action;
     struct SuspendSavePackedUnit blueUnits[UNIT_SAVE_AMOUNT_BLUE];
-    struct SuspendSavePackedUnit wmMonsterUnit; // TODO: update this to `struct Dungeon dungeons[2]; u8 filler[0x1C];`?
+    struct SuspendMapRecords mapRecords;
     struct SuspendSavePackedUnit redUnits[UNIT_SAVE_AMOUNT_RED];
     struct SuspendSavePackedUnit greenUnits[UNIT_SAVE_AMOUNT_GREEN];
     struct Trap traps[TRAP_MAX_COUNT];

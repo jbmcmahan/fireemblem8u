@@ -295,9 +295,32 @@ static void test_mixed_initiator_penalty_stacks_with_target_isolation(void)
     TEST_ASSERT_EQUAL_INT(2, SkillStaffEffectiveMaxRange(&sUnits[2], ITEM_STAFF_HEAL));
 }
 
+static void test_charmer_reduces_crit_after_owner_and_adjacency_bonuses(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    ResetWorld();
+    SkillHistoryReset();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_SETH, CLASS_PALADIN, 4, 6, 12, 30, 0);
+    SetupUnit(0x83, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 7, 16, 16, 0);
+    actor.unit = sUnits[1];
+    target.unit = sUnits[0x82];
+    actor.hpInitial = 30;
+    target.hpInitial = 12;
+    TEST_ASSERT_FALSE(SkillUnitUsesOpponentHistory(&target.unit));
+    SkillHistoryRecord(1, 0x82);
+    ApplySkillRawCritBonusWithOther(&target, &actor);
+    TEST_ASSERT_EQUAL_INT(15, target.battleCritRate);
+    ApplySkillOpponentEffects(&actor, &target, FALSE);
+    TEST_ASSERT_EQUAL_INT(5, target.battleCritRate);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_charmer_reduces_crit_after_owner_and_adjacency_bonuses);
     RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);
     RUN_TEST(test_mixed_full_catalog_validates_with_all_effect_tables);
     RUN_TEST(test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup);

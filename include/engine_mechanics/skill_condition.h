@@ -14,6 +14,7 @@ enum
 {
     SKILL_COND_ALWAYS,
     SKILL_COND_WOUNDED,
+    SKILL_COND_RECENT_OPPONENT,
 };
 
 struct SkillGrant
@@ -31,6 +32,7 @@ enum
     SKILL_EFFECT_ISOLATION,
     SKILL_EFFECT_HEAL_RANGE,
     SKILL_EFFECT_INITIATOR_AVOID,
+    SKILL_EFFECT_FOE_CRIT,
 };
 
 struct SkillDef
@@ -127,6 +129,12 @@ enum SkillCatalogError SkillValidateCatalog(const struct SkillGrant * grants, s3
 enum SkillCatalogError SkillValidateCatalogWithPhase(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount);
 enum SkillCatalogError SkillValidateCatalogWithAdjacency(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount);
 enum SkillCatalogError SkillValidateCatalogWithAdjacencyAndIsolation(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount, const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount);
+
+s32 SkillOpponentCrit(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * effects, s32 effectCount,
+    u16 charId, u16 classId, s8 recentOpponent, s32 crit);
 
 s32 SkillInitiatorTargetAvoid(
     const struct SkillGrant * grants, s32 grantCount,

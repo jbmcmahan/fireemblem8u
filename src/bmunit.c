@@ -9,6 +9,7 @@
 
 #include "bmitem.h"
 #include "bmunit.h"
+#include "engine_mechanics/skill_history.h"
 #include "bmmap.h"
 #include "bmidoten.h"
 #include "bmbattle.h"
@@ -213,23 +214,30 @@ inline const struct CharacterData* GetCharacterData(int charId) {
     return gCharacterData + (charId - 1);
 }
 
+static void ClearUnitSlot(struct Unit * unit, u8 id)
+{
+    CpuFill16(0, unit, sizeof(struct Unit));
+    unit->index = id;
+}
+
 void InitUnits(void) {
     int i;
 
+    SkillHistoryReset();
     for (i = 0; i < 0x100; ++i) {
         struct Unit* unit = GetUnit(i);
 
-        if (unit) {
-            ClearUnit(unit);
-            unit->index = i;
-        }
+        if (unit)
+            ClearUnitSlot(unit, i);
     }
 }
 
 void ClearUnit(struct Unit* unit) {
     u8 id = unit->index;
-    CpuFill16(0, unit, sizeof(struct Unit));
-    unit->index = id;
+
+    if (GetUnit(id) == unit)
+        SkillHistoryForget(id);
+    ClearUnitSlot(unit, id);
 }
 
 void CopyUnit(struct Unit* from, struct Unit* to) {
@@ -956,6 +964,9 @@ inline char* GetUnitRescueName(struct Unit* unit) {
 }
 
 void UnitKill(struct Unit* unit) {
+    if (GetUnit((u8)unit->index) == unit)
+        SkillHistoryForget((u8)unit->index);
+
     if (UNIT_FACTION(unit) == FACTION_BLUE) {
         if (UNIT_IS_PHANTOM(unit))
             unit->pCharacterData = NULL;
@@ -974,6 +985,7 @@ void UnitChangeFaction(struct Unit* unit, int faction) {
         gActiveUnit = newUnit;
 
     CopyUnit(unit, newUnit);
+    SkillHistoryMove((u8)unit->index, (u8)newUnit->index);
     ClearUnit(unit);
 
     if (newUnit->exp == UNIT_EXP_DISABLED) {

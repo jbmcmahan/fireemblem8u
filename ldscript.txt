@@ -238,6 +238,7 @@ SECTIONS
     ALIGN(4)
     {
         INCLUDE "sym_iwram.txt"
+        . = ALIGN(4); src/engine_mechanics/skill_history.o(.bss);
     }
 
     ROM __text_start :
@@ -320,6 +321,7 @@ SECTIONS
         src/bmbattle.o(.text);
         src/bmskills.o(.text);
         src/engine_mechanics/skill_condition.o(.text);
+        src/engine_mechanics/skill_history.o(.text);
         src/engine_mechanics/skill_target.o(.text);
         src/engine_mechanics/skill_phase.o(.text);
         src/engine_mechanics/skill_phase_start.o(.text);
@@ -662,6 +664,7 @@ SECTIONS
         . = ALIGN(4); src/bmbattle.o(.rodata);
         . = ALIGN(4); src/bmskills.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/skill_history.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_phase.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.rodata);
@@ -919,6 +922,7 @@ SECTIONS
         . = ALIGN(4); src/bmbattle.o(.data);
         . = ALIGN(4); src/bmskills.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.data);
+        . = ALIGN(4); src/engine_mechanics/skill_history.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_phase.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.data);

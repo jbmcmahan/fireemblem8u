@@ -211,6 +211,23 @@ static void test_default_catalog_preserves_target_avoid(void)
     TEST_ASSERT_EQUAL_INT(25, target.battleAvoidRate);
 }
 
+static void test_default_catalog_ignores_opponent_history(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    actor.unit = *SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD);
+    target.unit = *SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE);
+    target.battleCritRate = 25;
+    SkillHistoryReset();
+    TEST_ASSERT_FALSE(SkillUnitUsesOpponentHistory(&actor.unit));
+    ApplySkillOpponentEffects(&actor, &target, TRUE);
+    TEST_ASSERT_FALSE(SkillHistoryMatches(2, 0x82));
+    SkillHistoryRecord(2, 0x82);
+    ApplySkillOpponentEffects(&actor, &target, FALSE);
+    TEST_ASSERT_EQUAL_INT(25, target.battleCritRate);
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -219,6 +236,7 @@ int main(void)
     ResetWorld();
     UNITY_BEGIN();
     RUN_TEST(test_default_catalog_preserves_target_avoid);
+    RUN_TEST(test_default_catalog_ignores_opponent_history);
     RUN_TEST(test_disabled_build_grants_nobody);
     RUN_TEST(test_disabled_build_keeps_vanilla_ranges);
     RUN_TEST(test_disabled_build_default_catalog_is_empty);
