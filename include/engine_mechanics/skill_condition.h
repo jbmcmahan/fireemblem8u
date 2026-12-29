@@ -36,6 +36,7 @@ enum
     SKILL_EFFECT_WAIT_DEFENSE,
     SKILL_EFFECT_FEMALE_PAIR_GUARD,
     SKILL_EFFECT_ADJACENCY_AVOID,
+    SKILL_EFFECT_MALE_FOE_HIT,
 };
 
 struct SkillDef
@@ -155,6 +156,11 @@ s32 SkillOpponentCrit(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillCritEffect * effects, s32 effectCount,
     u16 charId, u16 classId, s8 recentOpponent, s32 crit);
+
+s32 SkillMaleFoeHit(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 holderCharId, u16 holderClassId, s8 foeFemale, s32 hit);
 
 s32 SkillInitiatorTargetAvoid(
     const struct SkillGrant * grants, s32 grantCount,

@@ -17,6 +17,7 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
 void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target);
 s8 SkillUnitUsesOpponentHistory(const struct Unit * unit);
 void ApplySkillOpponentEffects(struct BattleUnit * actor, struct BattleUnit * target, s8 realCombat);
+void ApplySkillDisarmingSigh(struct BattleUnit * actor, struct BattleUnit * target);
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit);

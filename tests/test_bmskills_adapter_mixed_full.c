@@ -379,9 +379,95 @@ static void test_wait_defense_expires_independently_of_charmer_history(void)
     TEST_ASSERT_TRUE(SkillHistoryMatches(2, 0x82));
 }
 
+static void test_disarming_sigh_mixed_uses_catalog_amount(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 6, 20, 20, 0);
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x82];
+    holder.battleHitRate = 80;
+    holder.battleAvoidRate = 25;
+    holder.battleCritRate = 6;
+    foe.battleHitRate = 80;
+    foe.battleAvoidRate = 25;
+    foe.battleCritRate = 6;
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(73, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(80, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(25, foe.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(6, foe.battleCritRate);
+    sCharacterData[0x82].attributes = CA_FEMALE;
+    foe.battleHitRate = 80;
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(80, foe.battleHitRate);
+}
+
+static void test_disarming_sigh_mixed_with_charmer_first_and_repeat(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+
+    ResetWorld();
+    SkillHistoryReset();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_SETH, CLASS_PALADIN, 4, 6, 20, 20, 0);
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x82];
+    holder.battleHitRate = 80;
+    foe.battleHitRate = 80;
+    foe.battleCritRate = 25;
+    ApplySkillOpponentEffects(&holder, &foe, FALSE);
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(73, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(25, foe.battleCritRate);
+    TEST_ASSERT_FALSE(SkillHistoryMatches(1, 0x82));
+    foe.battleHitRate = 80;
+    ApplySkillOpponentEffects(&holder, &foe, TRUE);
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(73, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(25, foe.battleCritRate);
+    TEST_ASSERT_TRUE(SkillHistoryMatches(1, 0x82));
+    foe.battleHitRate = 80;
+    foe.battleCritRate = 25;
+    ApplySkillOpponentEffects(&holder, &foe, FALSE);
+    ApplySkillDisarmingSigh(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(73, foe.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, foe.battleCritRate);
+}
+
+static void test_disarming_sigh_mixed_with_isolation_modifier(void)
+{
+    struct BattleUnit target = {0};
+    struct BattleUnit holder = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_EIRIKA, CLASS_MAGE, 4, 7, 20, 20, 0);
+    target.unit = sUnits[1];
+    target.battleHitRate = 70;
+    target.battleAvoidRate = 25;
+    target.battleCritRate = 0;
+    target.hpInitial = 30;
+    holder.unit = sUnits[0x82];
+    holder.battleHitRate = 80;
+    ApplySkillRawCritBonusWithOther(&target, &holder);
+    TEST_ASSERT_EQUAL_INT(90, target.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, target.battleAvoidRate);
+    ApplySkillDisarmingSigh(&holder, &target);
+    TEST_ASSERT_EQUAL_INT(83, target.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(15, target.battleAvoidRate);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_disarming_sigh_mixed_with_isolation_modifier);
+    RUN_TEST(test_disarming_sigh_mixed_with_charmer_first_and_repeat);
+    RUN_TEST(test_disarming_sigh_mixed_uses_catalog_amount);
     RUN_TEST(test_wait_defense_expires_independently_of_charmer_history);
     RUN_TEST(test_charmer_reduces_crit_after_owner_and_adjacency_bonuses);
     RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);

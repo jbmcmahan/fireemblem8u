@@ -938,9 +938,100 @@ static void test_null_table_with_positive_count_rejected(void)
         NULL, 0, healDef, 1, NULL, 0));
 }
 
+static void test_male_foe_hit_uses_holder_grant_and_female_flag(void)
+{
+    static const struct SkillDef defs[] = { { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, -20 } };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_DISARMING_SIGH } };
+
+    TEST_ASSERT_EQUAL_INT(60, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 80));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_SETH, CLASS_PALADIN, 0, 80));
+    TEST_ASSERT_EQUAL_INT(0, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 12));
+    TEST_ASSERT_EQUAL_INT(10, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 30));
+    TEST_ASSERT_EQUAL_INT(110, SkillMaleFoeHit(grants, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 130));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(NULL, 0, NULL, 0, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+}
+
+static void test_male_foe_hit_class_grant_and_duplicate_grants(void)
+{
+    static const struct SkillDef defs[] = { { 42, SKILL_EFFECT_MALE_FOE_HIT, -7 } };
+    static const struct SkillGrant classOnly[] = { { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 } };
+    static const struct SkillGrant both[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 },
+    };
+    static const struct SkillGrant wrongClass[] = { { SKILL_GRANT_CLASS, CLASS_PALADIN, 42 } };
+
+    TEST_ASSERT_EQUAL_INT(73, SkillMaleFoeHit(classOnly, 1, defs, 1, CHARACTER_FRANZ, CLASS_EIRIKA_LORD, 0, 80));
+    TEST_ASSERT_EQUAL_INT(73, SkillMaleFoeHit(both, 2, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(wrongClass, 1, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+}
+
+static void test_male_foe_hit_rejects_nonnegative_and_duplicate_defs(void)
+{
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 } };
+    static const struct SkillDef zeroDef[] = { { 42, SKILL_EFFECT_MALE_FOE_HIT, 0 } };
+    static const struct SkillDef positiveDef[] = { { 42, SKILL_EFFECT_MALE_FOE_HIT, 5 } };
+    static const struct SkillDef dupDefs[] =
+    {
+        { 42, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+        { 42, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(grants, 1, zeroDef, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(grants, 1, positiveDef, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+    TEST_ASSERT_EQUAL_INT(80, SkillMaleFoeHit(grants, 1, dupDefs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80));
+}
+
+static void test_male_foe_hit_ignores_conflicting_definitions_in_either_order(void)
+{
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 } };
+    static const struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+        { 42, SKILL_EFFECT_MALE_FOE_HIT, -7 },
+        { 42, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+    };
+    s32 first = SkillMaleFoeHit(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80);
+    s32 second = SkillMaleFoeHit(grants, 1, defs + 1, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 0, 80);
+
+    TEST_ASSERT_EQUAL_INT(first, second);
+    TEST_ASSERT_EQUAL_INT(80, first);
+}
+
+static void test_male_foe_hit_catalog_validation(void)
+{
+    static const struct SkillDef good[] = { { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, -20 } };
+    static const struct SkillDef zeroBonus[] = { { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, 0 } };
+    static const struct SkillDef positiveBonus[] = { { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, 20 } };
+    static const struct SkillDef dupDefs[] =
+    {
+        { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+        { SKILL_DISARMING_SIGH, SKILL_EFFECT_MALE_FOE_HIT, -20 },
+    };
+    static const struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_DISARMING_SIGH } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, zeroBonus, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, positiveBonus, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateFullCatalogWithPairGuards(
+        grants, 1, dupDefs, 2, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateFullCatalogWithPairGuards(
+        NULL, 0, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_male_foe_hit_uses_holder_grant_and_female_flag);
+    RUN_TEST(test_male_foe_hit_class_grant_and_duplicate_grants);
+    RUN_TEST(test_male_foe_hit_rejects_nonnegative_and_duplicate_defs);
+    RUN_TEST(test_male_foe_hit_ignores_conflicting_definitions_in_either_order);
+    RUN_TEST(test_male_foe_hit_catalog_validation);
     RUN_TEST(test_injured_gets_bonus);
     RUN_TEST(test_full_hp_gets_nothing);
     RUN_TEST(test_ko_hp_gets_nothing);

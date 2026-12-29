@@ -213,6 +213,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillPairGuards(&gBattleActor, &gBattleTarget);
             ApplySkillOpponentEffects(&gBattleActor, &gBattleTarget,
                 (gBattleStats.config & (BATTLE_CONFIG_REAL | BATTLE_CONFIG_SIMULATE)) == BATTLE_CONFIG_REAL);
+            ApplySkillDisarmingSigh(&gBattleActor, &gBattleTarget);
         }
     }
 

@@ -340,6 +340,38 @@ static enum SkillCatalogError SkillValidateInitiatorEffects(
     return SKILL_CATALOG_OK;
 }
 
+s32 SkillMaleFoeHit(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 holderCharId, u16 holderClassId, s8 foeFemale, s32 hit)
+{
+    s32 i;
+    s32 j;
+    s32 result = hit;
+
+    if (grants == NULL || grantCount <= 0 || defs == NULL || defCount <= 0 || hit <= 0 || foeFemale)
+        return hit;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_MALE_FOE_HIT)
+            continue;
+        if (!SkillUnitHasSkill(grants, grantCount, holderCharId, holderClassId, defs[i].skillId))
+            continue;
+        if (defs[i].bonus >= 0)
+            return hit;
+        for (j = 0; j < defCount; j++)
+        {
+            if (j != i && defs[j].skillId == defs[i].skillId)
+                return hit;
+        }
+        if (result > 0)
+            result += defs[i].bonus;
+    }
+
+    return result > 0 ? result : 0;
+}
+
 s32 SkillInitiatorTargetAvoid(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -476,6 +508,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
             && defs[i].effectKind != SKILL_EFFECT_HEAL_RANGE
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_AVOID
             && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_MALE_FOE_HIT
             && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE)
             return SKILL_CATALOG_BAD_KIND;
 
@@ -488,6 +521,11 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
         else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
         {
             if (defs[i].bonus <= 0)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT)
+        {
+            if (defs[i].bonus >= 0)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].bonus != 0)
@@ -525,7 +563,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
         if (defs[i].effectKind == SKILL_EFFECT_FEMALE_PAIR_GUARD
             || defs[i].effectKind == SKILL_EFFECT_ADJACENCY_AVOID
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
-            || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
+            || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
+            || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT)
         {
             for (j = 0; j < grantCount; j++)
             {

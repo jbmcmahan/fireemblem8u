@@ -85,6 +85,8 @@ docker compose run --rm -e SKILL_TEST_HACK=charmer fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=contemplative fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=crimson-cheer fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=disarming-sigh fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -152,6 +154,22 @@ are on the same side and orthogonally adjacent, each gets +10 Avoid.
 The effect applies once per unit, including when more than one partner
 qualifies. The grant, partner and amount are in
 `include/skill_grants_catalog_crimson_cheer.h`. The default catalog is empty.
+
+`disarming-sigh` grants Disarming Sigh (skill ID 11) to Eirika by
+character only, as Goldmary's FE8 stand-in. The grant and the -20 penalty
+are in `include/skill_grants_catalog_disarming_sigh.h`. A holder of any
+gender reduces the raw Hit of an unflagged foe by 20, floored at zero,
+before effective Hit is calculated. FE8 has no gender data beyond the
+`CA_FEMALE` flag on character or class data, so eligibility uses
+`UNIT_CATTRIBUTES(foe) & CA_FEMALE` after checking both data pointers:
+either female flag makes the foe ineligible, and every otherwise valid
+unflagged foe, including monsters, is treated as male. Both directions
+apply in ordinary map combat whoever initiates, so two male holders
+penalize each other while a female holder is not penalized. The effect
+does not stack from duplicate grants, follow-ups, Brave hits, or repeated
+forecasts, and it does not apply in UI-only stats, scripted battles,
+ballista, arena, or Link Arena. Unit, BattleUnit, regular save, and
+suspend layouts are unchanged.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -542,6 +560,36 @@ The unit's base Def, item bonuses and status slot are unchanged.
 `rangeBonus`. Heal range and Wait defense interpret it according to
 their effect kind. Positional initializers retain the same layout.
 Custom catalogs using `.rangeBonus` should use `.bonus` instead.
+
+### Disarming Sigh playtest
+
+Compare default and `SKILL_TEST_HACK=disarming-sigh` builds in mGBA.
+Start a fresh Difficult Prologue for each case. Coordinates are
+zero-based. Memory offsets are signed halfwords in `gBattleActor` and
+`gBattleTarget`: `0x60` raw Hit, `0x62` Avoid, `0x64` effective Hit.
+
+1. Have Seth Wait at (7, 5). Attack the Soldier at (8, 6) with Eirika
+   from (8, 5) using her Rapier. The Soldier's raw Hit should fall from
+   62 to 42. Eirika's 23 Avoid brings the displayed Hit from 39 to 19.
+   Cancel, reopen the forecast and resolve. Allow for the normal
+   weapon slot reordering on first equip.
+2. Start fresh and end the first turn without moving either ally.
+   Compare the Soldier's AI simulation and real attack against Eirika:
+   the same penalty should apply on the enemy phase.
+3. Have Eirika Wait at (7, 5) and attack with Seth from (8, 5). Neither
+   combatant holds the skill, so the Soldier's Hit should remain 25 in
+   both builds. In a separate temporary fixture, give Eirika's opponent
+   the female flag on the character or class and compare against the
+   matching default control: the skill should have no effect.
+4. Check a ranged male attacker against a holder who cannot counter.
+   The penalty still applies, native no-counter `0xFF` display values
+   are preserved, and forecast cancellation and reopening leave state
+   and RNG identical.
+
+The modifier is applied to raw Hit after normal raw stats and other raw
+Hit bonuses and before effective Hit subtracts Avoid and clamps to
+0-100, so 130 raw Hit against 15 Avoid gives 100 by default and 95 with
+the skill, not 80. A raw Hit of 12 falls to 0 without underflow.
 
 ## How tool caching works
 

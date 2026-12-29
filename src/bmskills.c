@@ -49,6 +49,8 @@
 #include "skill_grants_catalog_big_personality.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
+#elif defined(DISARMING_SIGH_TEST_HACK)
+#include "skill_grants_catalog_disarming_sigh.h"
 #elif defined(CRIMSON_CHEER_TEST_HACK)
 #include "skill_grants_catalog_crimson_cheer.h"
 #elif defined(ADMIRATION_TEST_HACK)
@@ -631,6 +633,33 @@ void ApplySkillOpponentEffects(struct BattleUnit * actor, struct BattleUnit * ta
 
     if (realCombat)
         SkillHistoryRecord((u8)actor->unit.index, (u8)target->unit.index);
+}
+
+static void SkillApplyMaleFoeHit(const struct BattleUnit * holder, struct BattleUnit * foe)
+{
+    if (holder == NULL || foe == NULL || holder == foe)
+        return;
+    if (holder->unit.pCharacterData == NULL || holder->unit.pClassData == NULL
+        || foe->unit.pCharacterData == NULL || foe->unit.pClassData == NULL)
+        return;
+
+    foe->battleHitRate = SkillMaleFoeHit(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&holder->unit), UNIT_CLASS_ID(&holder->unit),
+        (UNIT_CATTRIBUTES(&foe->unit) & CA_FEMALE) != 0, foe->battleHitRate);
+}
+
+void ApplySkillDisarmingSigh(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (SKILL_CATALOG_DEFS_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || actor->unit.curHP <= 0 || target->unit.curHP <= 0)
+        return;
+
+    SkillApplyMaleFoeHit(actor, target);
+    SkillApplyMaleFoeHit(target, actor);
 }
 
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)
