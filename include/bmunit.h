@@ -254,7 +254,7 @@ enum
     US_BIT26 = (1 << 26),
     US_BIT27 = (1 << 27),
     US_WAIT_DEFENSE = (1 << 28),
-    // = (1 << 29),
+    US_ENERGIZED = (1 << 29),
     // = (1 << 30),
     // = (1 << 31),
 
@@ -456,6 +456,7 @@ int GetUnitSkill(struct Unit* unit);
 int GetUnitSpeed(struct Unit* unit);
 int GetUnitDefense(struct Unit* unit);
 int GetUnitMapDefense(struct Unit * unit);
+int GetUnitMapPower(struct Unit * unit);
 int GetUnitResistance(struct Unit* unit);
 int GetUnitLuck(struct Unit* unit);
 int GetUnitPortraitId(struct Unit* unit);

@@ -40,6 +40,8 @@
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillAuraEffects sMixedFullAuraEffects
 #define sSkillGrants sMixedFullGrants
+#elif defined(ENERGIZED_TEST_HACK)
+#include "skill_grants_catalog_energized.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -579,6 +581,71 @@ void SkillExpireWaitDefense(struct Unit * unit)
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit)
 {
     return SkillWaitDefenseForUnit(unit, unit != NULL && (unit->state & US_WAIT_DEFENSE));
+}
+
+static s32 SkillSelfHealPower(const struct Unit * unit)
+{
+    return SkillEnergizedBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), TRUE);
+}
+
+void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
+{
+    struct Unit * live;
+    int item;
+
+    if (!SkillValidBattleUnit(bu) || bu->hpInitial <= 0 || bu->unit.curHP <= bu->hpInitial
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return;
+
+    item = GetItemIndex(bu->weapon);
+    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2 && item != ITEM_ELIXIR)
+        return;
+
+    live = GetUnit((u8)bu->unit.index);
+    if (!UNIT_IS_VALID(live) || live->index != bu->unit.index
+        || live->pCharacterData != bu->unit.pCharacterData || live->pClassData != bu->unit.pClassData
+        || (live->state & (US_UNAVAILABLE | US_RESCUED)) || !SkillPositionOnMap(live)
+        || live->curHP != bu->unit.curHP || live->curHP > GetUnitMaxHp(live))
+        return;
+    if ((gActiveUnit != NULL && gActiveUnit != live)
+        || (gActiveUnitId != 0 && (u8)live->index != gActiveUnitId))
+        return;
+
+    if (SkillSelfHealPower(&bu->unit) > 0)
+        bu->unit.state |= US_ENERGIZED;
+}
+
+void SkillExpireEnergized(struct Unit * unit)
+{
+    unit->state &= ~US_ENERGIZED;
+}
+
+s32 SkillUnitEnergizedBonus(const struct Unit * unit)
+{
+    if (unit == NULL || !(unit->state & US_ENERGIZED) || unit->curHP <= 0
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillValidMapUnit(unit))
+        return 0;
+
+    return SkillSelfHealPower(unit);
+}
+
+s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats)
+{
+    if (bu == NULL || bu->weapon == 0 || (bu->unit.state & US_IN_BALLISTA)
+        || !(bu->weaponAttributes & IA_WEAPON) || (bu->weaponAttributes & (IA_MAGIC | IA_STAFF)))
+        return 0;
+
+    if (bu->weaponAttributes & IA_MAGICDAMAGE)
+    {
+        int item = GetItemIndex(bu->weapon);
+
+        if (!uiStats || (item != ITEM_SWORD_LIGHTBRAND && item != ITEM_SWORD_WINDSWORD))
+            return 0;
+    }
+
+    return SkillUnitEnergizedBonus(&bu->unit);
 }
 
 void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target)

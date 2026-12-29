@@ -572,7 +572,7 @@ void DisplayPage0(void)
     // displaying str/mag stat value
     DrawStatWithBar(0, 5, 1,
         gStatScreen.unit->pow,
-        GetUnitPower(gStatScreen.unit),
+        GetUnitMapPower(gStatScreen.unit),
         UNIT_POW_MAX(gStatScreen.unit));
 
     // displaying skl stat value

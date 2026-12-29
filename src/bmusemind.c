@@ -507,6 +507,8 @@ void ExecVulneraryItem(ProcPtr proc, int amount) {
 
     gBattleActor.unit.curHP = GetUnitCurrentHp(GetUnit(gActionData.subjectIndex));
 
+    SkillOnBattleUnitSelfHeal(&gBattleActor);
+
     gBattleActor.weaponBefore = ITEM_VULNERARY;
 
     BattleApplyItemEffect(proc);
@@ -527,6 +529,8 @@ void ExecElixirItem(ProcPtr proc) {
     gBattleHitIterator->hpChange = gBattleActor.unit.curHP - GetUnitCurrentHp(GetUnit(gActionData.subjectIndex));
 
     gBattleActor.unit.curHP = GetUnitCurrentHp(GetUnit(gActionData.subjectIndex));
+
+    SkillOnBattleUnitSelfHeal(&gBattleActor);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();

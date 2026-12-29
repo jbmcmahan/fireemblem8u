@@ -549,9 +549,98 @@ static void test_disarming_sigh_mixed_with_isolation_modifier(void)
     TEST_ASSERT_EQUAL_INT(15, target.battleAvoidRate);
 }
 
+static void test_energized_rejects_invalid_grants_in_either_order(void)
+{
+    static const struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_SELF_HEAL_POWER, 4 },
+        { 43, SKILL_EFFECT_SELF_HEAL_POWER, 1 },
+    };
+    static const struct SkillGrant invalid[] =
+    {
+        { 254, CLASS_PALADIN, 43 },
+        { SKILL_GRANT_CLASS, CLASS_NONE, 43 },
+        { SKILL_GRANT_CHARACTER, 0, 43 },
+        { SKILL_GRANT_CHARACTER, 0x100, 43 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 44 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 0 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 43 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 43 },
+    };
+    unsigned i;
+
+    TEST_ASSERT_EQUAL_INT(5, SkillEnergizedBonus(grants, 3, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    for (i = 0; i < ARRAY_COUNT(invalid); i++)
+    {
+        grants[2] = invalid[i];
+        TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+        TEST_ASSERT_EQUAL_INT(0, SkillEnergizedBonus(grants, 3, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+        grants[2] = grants[0];
+        grants[0] = invalid[i];
+        TEST_ASSERT_EQUAL_INT(0, SkillEnergizedBonus(grants, 3, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+        grants[0] = grants[2];
+    }
+}
+
+static void test_energized_requires_valid_companion_definitions_and_grants(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_SELF_HEAL_POWER, 4 },
+        { 43, SKILL_EFFECT_SELF_HEAL_POWER, 1 },
+    };
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 43 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(4, SkillEnergizedBonus(grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillEnergizedBonus(grants, 1, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillEnergizedBonus(grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+}
+
+static void test_energized_mixed_uses_catalog_amount_alongside_contemplative(void)
+{
+    struct BattleUnit bu = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 13, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+
+    sUnits[1].curHP = 23;
+    bu.unit = sUnits[1];
+    bu.hpInitial = 13;
+    bu.weapon = ITEM_VULNERARY;
+    SkillOnBattleUnitSelfHeal(&bu);
+    TEST_ASSERT_EQUAL_HEX32(US_ENERGIZED, bu.unit.state);
+    sUnits[1].state = bu.unit.state;
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitEnergizedBonus(&sUnits[1]));
+    bu.unit = sUnits[1];
+    bu.weapon = ITEM_SWORD_IRON;
+    bu.weaponAttributes = IA_WEAPON;
+    TEST_ASSERT_EQUAL_INT(4, SkillBattleUnitEnergizedBonus(&bu, FALSE));
+
+    SkillOnUnitWait(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(2, SkillUnitWaitDefenseBonus(&sUnits[2]));
+    SkillExpireEnergized(&sUnits[1]);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitEnergizedBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(2, SkillUnitWaitDefenseBonus(&sUnits[2]));
+    SkillExpireWaitDefense(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[2]));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_energized_rejects_invalid_grants_in_either_order);
+    RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);
+    RUN_TEST(test_energized_mixed_uses_catalog_amount_alongside_contemplative);
     RUN_TEST(test_malformed_aura_grants_disable_all_companion_bonuses);
     RUN_TEST(test_divinely_inspiring_mixed_uses_catalog_amounts_with_other_skills);
     RUN_TEST(test_disarming_sigh_mixed_with_isolation_modifier);

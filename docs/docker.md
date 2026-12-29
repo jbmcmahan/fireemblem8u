@@ -88,6 +88,7 @@ docker compose run --rm -e SKILL_TEST_HACK=crimson-cheer fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=disarming-sigh fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divinely-inspiring fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=energized fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -171,6 +172,17 @@ does not stack from duplicate grants, follow-ups, Brave hits, or repeated
 forecasts, and it does not apply in UI-only stats, scripted battles,
 ballista, arena, or Link Arena. Unit, BattleUnit, regular save, and
 suspend layouts are unchanged.
+
+`energized` grants Energized (skill ID 13) to Seth by character only.
+The grant and the +2 amount are in
+`include/skill_grants_catalog_energized.h`. Restoring Seth's own HP
+with either Vulnerary variant or an Elixir on the map gives him
++2 temporary Strength until the start of his next phase. Healing
+capped to 1 HP counts. Zero healing, staves, terrain, dances, drain
+effects, and healing other units do not. The bonus applies once to
+physical attacks and counters and is shown in map Str display. Magic,
+base Str, and other stats are unchanged. See the Energized playtest
+below.
 
 `divinely-inspiring` grants Divinely Inspiring (skill ID 12) to Eirika
 by character only, as the Divine Dragon stand-in. The grant and the
@@ -654,6 +666,49 @@ The modifier is applied to raw Hit after normal raw stats and other raw
 Hit bonuses and before effective Hit subtracts Avoid and clamps to
 0-100, so 130 raw Hit against 15 Avoid gives 100 by default and 95 with
 the skill, not 80. A raw Hit of 12 falls to 0 without underflow.
+
+### Energized playtest
+
+Compare default and `SKILL_TEST_HACK=energized` builds in a fresh
+Difficult Prologue. Seth starts at (4, 4) with 13/30 HP and a
+Vulnerary (3 uses) in his third item slot. His base Str is 14.
+Coordinates are zero-based.
+
+1. Move Seth to (7, 5), use the Vulnerary on himself, then Wait to
+   finish Canto at (7, 5). He heals 13 to 23 HP and the Vulnerary
+   falls to 2 uses in both builds. His status screen shows 22 Attack
+   by default and 24 with Energized. Have Eirika Wait at (2, 4). During the enemy
+   phase the Soldier at slot `0x82` initiates against Seth (slot `0x01`)
+   with 12 Attack / 5 Defense by default, Seth showing 23 Attack / 11
+   Defense by default and 25 Attack / 11 Defense with Energized. His
+   counter hits deal 18 by default and 20 with Energized. Hit, Avoid,
+   and Crit are unchanged. On player turn 2 the bonus is gone and
+   Attack is 22 again.
+2. Choose Wait directly. Seth stays at 13 HP with 3 uses,
+   and the enemy phase shows 23 Attack in both builds.
+3. Suspend after the item use and Canto, before Eirika acts. Resume
+   Chapter preserves the bonus. Restart Chapter clears it. An ordinary
+   save and load also clears it (the packed save only restores a fixed
+   set of state flags).
+4. Zero healing, a staff or a Refresh grants no bonus. A refreshed
+   holder keeps an existing bonus. Light Brand and Wind Sword show
+   their melee Attack in the status screen. Their ranged attacks and
+   Runesword gain nothing. A unit with a Magic label shows its normal
+   Magic on both the stat screen and the sorted unit list.
+
+For a disposable build in the upgraded Pi container, run
+`fe8-build --playtest default energized`. The built-in smoke tests
+skip healing items. Run the cases above separately using the two
+ROMs and their matching maps from the printed output directory.
+
+Energized uses previously unused bit 29 of `Unit.state` at `0x0C`,
+set on the `gBattleActor` copy during item use so the normal state
+copy-back preserves it. It expires at the start of the holder's next
+phase, even while rescued. No `Unit`, `BattleUnit`, or packed save
+layout changes. New units, ordinary loads, and chapter restarts begin
+with the bit clear, and suspend copies the state word verbatim.
+Base Str, caps, level-ups, staff amount and range, and status slots
+are unchanged.
 
 ## How tool caching works
 

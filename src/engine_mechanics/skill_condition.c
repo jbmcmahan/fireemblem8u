@@ -215,6 +215,77 @@ s32 SkillWaitDefenseBonus(
     return bonus;
 }
 
+static enum SkillCatalogError SkillValidateGrantReferences(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount)
+{
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < grantCount; i++)
+    {
+        if (grants[i].skillId == 0)
+            return SKILL_CATALOG_BAD_ID;
+        for (j = 0; j < defCount; j++)
+        {
+            if (defs[j].skillId == grants[i].skillId)
+                break;
+        }
+        if (j == defCount)
+            return SKILL_CATALOG_BAD_REF;
+        if (defs[j].effectKind != SKILL_EFFECT_ADJACENT_AURA
+            && defs[j].effectKind != SKILL_EFFECT_SELF_HEAL_POWER)
+            continue;
+        if (grants[i].source != SKILL_GRANT_CHARACTER && grants[i].source != SKILL_GRANT_CLASS)
+            return SKILL_CATALOG_BAD_CONFIG;
+        if (grants[i].ownerId == 0 || grants[i].ownerId > 0xFF)
+            return SKILL_CATALOG_BAD_ID;
+    }
+
+    return SKILL_CATALOG_OK;
+}
+
+s32 SkillEnergizedBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 energized)
+{
+    s32 bonus = 0;
+    s32 i;
+    s32 j;
+
+    if (!energized || grants == NULL || grantCount <= 0 || defs == NULL || defCount <= 0)
+        return 0;
+
+    if (SkillValidateGrantReferences(grants, grantCount, defs, defCount) != SKILL_CATALOG_OK)
+        return 0;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind != SKILL_EFFECT_SELF_HEAL_POWER)
+            continue;
+        if (defs[i].skillId == 0 || defs[i].bonus <= 0)
+            return 0;
+        for (j = 0; j < defCount; j++)
+        {
+            if (j != i && defs[j].skillId == defs[i].skillId)
+                return 0;
+        }
+
+        for (j = 0; j < grantCount; j++)
+        {
+            if (grants[j].skillId == defs[i].skillId)
+                break;
+        }
+        if (j == grantCount)
+            return 0;
+        if (SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
+            bonus += defs[i].bonus;
+    }
+
+    return bonus;
+}
+
 static s8 SkillOpponentCritEffectValid(const struct SkillCritEffect * effect)
 {
     return effect->conditionKind == SKILL_COND_RECENT_OPPONENT && effect->rawCritBonus < 0;
@@ -403,6 +474,7 @@ enum SkillCatalogError SkillValidateAuraEffects(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillAuraEffect * auraEffects, s32 auraEffectCount)
 {
+    enum SkillCatalogError grantError;
     s32 i;
     s32 j;
 
@@ -411,24 +483,9 @@ enum SkillCatalogError SkillValidateAuraEffects(
         || grantCount < 0 || (grantCount > 0 && grants == NULL))
         return SKILL_CATALOG_BAD_ARG;
 
-    for (i = 0; i < grantCount; i++)
-    {
-        if (grants[i].skillId == 0)
-            return SKILL_CATALOG_BAD_ID;
-        for (j = 0; j < defCount; j++)
-        {
-            if (defs[j].skillId == grants[i].skillId)
-                break;
-        }
-        if (j == defCount)
-            return SKILL_CATALOG_BAD_REF;
-        if (defs[j].effectKind != SKILL_EFFECT_ADJACENT_AURA)
-            continue;
-        if (grants[i].source != SKILL_GRANT_CHARACTER && grants[i].source != SKILL_GRANT_CLASS)
-            return SKILL_CATALOG_BAD_CONFIG;
-        if (grants[i].ownerId == 0 || grants[i].ownerId > 0xFF)
-            return SKILL_CATALOG_BAD_ID;
-    }
+    grantError = SkillValidateGrantReferences(grants, grantCount, defs, defCount);
+    if (grantError != SKILL_CATALOG_OK)
+        return grantError;
 
     for (i = 0; i < auraEffectCount; i++)
     {
@@ -618,7 +675,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT
             && defs[i].effectKind != SKILL_EFFECT_MALE_FOE_HIT
             && defs[i].effectKind != SKILL_EFFECT_ADJACENT_AURA
-            && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE)
+            && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE
+            && defs[i].effectKind != SKILL_EFFECT_SELF_HEAL_POWER)
             return SKILL_CATALOG_BAD_KIND;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
@@ -627,7 +685,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
                 || defs[i].bonus > SKILL_HEAL_RANGE_MAX_BONUS)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
-        else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
+        else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
+            || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER)
         {
             if (defs[i].bonus <= 0)
                 return SKILL_CATALOG_BAD_CONFIG;
@@ -659,7 +718,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_ADJACENCY_AVOID
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
-            || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT)
+            || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER)
         {
             for (j = 0; j < grantCount; j++)
             {

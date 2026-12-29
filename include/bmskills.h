@@ -22,6 +22,10 @@ void ApplySkillDivinelyInspiring(struct BattleUnit * actor, struct BattleUnit * 
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit);
+void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu);
+void SkillExpireEnergized(struct Unit * unit);
+s32 SkillUnitEnergizedBonus(const struct Unit * unit);
+s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats);
 s8 StartPhaseSkillHealDisplay(void * proc);
 
 enum SkillRosterResult SkillRosterBuildForFaction(int faction, u16 skillId, struct SkillTargetCandidate * outRoster, s32 rosterCapacity, s32 * outRosterCount, u16 * outOwners, s32 ownerCapacity, s32 * outOwnerCount);

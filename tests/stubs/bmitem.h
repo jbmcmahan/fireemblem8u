@@ -5,6 +5,15 @@
 
 struct Unit;
 
+enum
+{
+    IA_NONE = 0,
+    IA_WEAPON = (1 << 0),
+    IA_MAGIC = (1 << 1),
+    IA_STAFF = (1 << 2),
+    IA_MAGICDAMAGE = (1 << 6),
+};
+
 int GetItemHpBonus(int item);
 u16 GetUnitEquippedWeapon(struct Unit * unit);
 int GetItemIndex(int item);

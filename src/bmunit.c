@@ -319,6 +319,11 @@ int GetUnitMapDefense(struct Unit * unit)
     return GetUnitDefense(unit) + SkillUnitWaitDefenseBonus(unit);
 }
 
+int GetUnitMapPower(struct Unit * unit)
+{
+    return GetUnitPower(unit) + (UnitHasMagicRank(unit) ? 0 : SkillUnitEnergizedBonus(unit));
+}
+
 inline int GetUnitResistance(struct Unit* unit) {
     return unit->res + GetItemResBonus((u16) GetUnitEquippedWeapon(unit)) + unit->barrierDuration;
 }
@@ -1165,6 +1170,7 @@ void TickActiveFactionTurn(void) {
             continue;
 
         SkillExpireWaitDefense(unit);
+        SkillExpireEnergized(unit);
 
         if (unit->state & (US_UNAVAILABLE | US_RESCUED))
             continue;

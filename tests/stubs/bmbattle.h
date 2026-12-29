@@ -8,6 +8,7 @@ struct BattleUnit
 {
     struct Unit unit;
     u16 weapon;
+    u32 weaponAttributes;
     short battleHitRate;
     short battleAvoidRate;
     short battleCritRate;

@@ -52,11 +52,13 @@ enum
     US_RESCUING = (1 << 4),
     US_RESCUED = (1 << 5),
     US_HAS_MOVED = (1 << 6),
+    US_IN_BALLISTA = (1 << 11),
     US_CANTOING = US_HAS_MOVED,
     US_BIT8 = (1 << 8),
     US_BIT9 = (1 << 9),
     US_BIT16 = (1 << 16),
     US_WAIT_DEFENSE = (1 << 28),
+    US_ENERGIZED = (1 << 29),
 };
 
 #define US_UNAVAILABLE (US_DEAD | US_NOT_DEPLOYED | US_BIT16)

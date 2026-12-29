@@ -598,6 +598,12 @@ void ComputeBattleUnitAttack(struct BattleUnit* attacker, struct BattleUnit* def
     attacker->battleAttack = attack;
     attacker->battleAttack += attacker->unit.pow;
 
+    if ((gBattleStats.config & BATTLE_CONFIG_BIT2)
+        || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
+            && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))))
+        attacker->battleAttack += SkillBattleUnitEnergizedBonus(attacker,
+            (gBattleStats.config & BATTLE_CONFIG_BIT2) != 0);
+
     if (GetItemIndex(attacker->weapon) == ITEM_MONSTER_STONE)
         attacker->battleAttack = 0;
 }

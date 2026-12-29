@@ -2249,7 +2249,7 @@ void UnitList_PutRow(struct UnitListScreenProc * proc, u8 unitNum, u16 * tm, u8 
             PutNumberOrBlank(
                 tm + y * 0x20 + 9,
                 UNIT_POW_MAX(gSortedUnits[unitNum]->unit) == gSortedUnits[unitNum]->unit->pow ? 4 : 2,
-                GetUnitPower(gSortedUnits[unitNum]->unit));
+                GetUnitMapPower(gSortedUnits[unitNum]->unit));
             PutNumberOrBlank(
                 tm + y * 0x20 + 12,
                 UNIT_SKL_MAX(gSortedUnits[unitNum]->unit) == gSortedUnits[unitNum]->unit->skl ? 4 : 2,
@@ -2621,7 +2621,7 @@ bool SortUnitList(u8 key, u8 order)
             break;
 
         case UNITLIST_SORTKEY_7:
-            SORT_BY_FUNC(GetUnitPower)
+            SORT_BY_FUNC(GetUnitMapPower)
             break;
 
         case UNITLIST_SORTKEY_8:
