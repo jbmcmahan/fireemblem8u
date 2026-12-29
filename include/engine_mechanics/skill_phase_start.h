@@ -33,7 +33,24 @@ typedef void (*SkillPhaseStartUnitProbe)(u16 depId, struct SkillPhaseStartUnit *
 typedef s8 (*SkillPhaseStartApplyCheck)(u16 depId, s16 delta, void * context);
 typedef void (*SkillPhaseStartCommitHp)(u16 depId, s16 delta, void * context);
 
-enum SkillPhaseStartResult SkillRunPhaseHealing(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount, const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount, u8 activeFaction, SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext, SkillPhaseStartUnitProbe probe, void * probeContext, SkillPhaseStartApplyCheck applyCheck, void * applyContext, SkillPhaseStartCommitHp commitHp, void * commitContext, struct SkillTargetCandidate * roster, s32 rosterCapacity, u16 * owners, s32 ownerCapacity, struct SkillPhaseOffer * scratch, s32 scratchCapacity, struct SkillPhaseChange * changes, s32 changeCapacity, struct SkillPhaseChange * plan, s32 planCapacity);
+enum SkillPhaseStartResult SkillRunPhaseHealing(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    u8 activeFaction,
+    SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext,
+    SkillPhaseStartUnitProbe probe, void * probeContext,
+    SkillPhaseStartApplyCheck applyCheck, void * applyContext,
+    SkillPhaseStartCommitHp commitHp, void * commitContext,
+    struct SkillTargetCandidate * roster, s32 rosterCapacity,
+    u16 * owners, s32 ownerCapacity,
+    struct SkillPhaseOffer * scratch, s32 scratchCapacity,
+    struct SkillPhaseChange * changes, s32 changeCapacity,
+    struct SkillPhaseChange * plan, s32 planCapacity);
 
 s8 SkillPhaseStartHealAllowed(s16 delta, s8 unitValid, u8 faction, s8 excluded, s16 currentHp, s16 effectiveMaxHp, u8 activeFaction);
 

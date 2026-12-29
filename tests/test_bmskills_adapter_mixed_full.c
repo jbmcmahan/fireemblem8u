@@ -5,180 +5,7 @@
 
 #include "../src/bmskills.c"
 
-#define ADAPTER_MAX_ID 256
-#define MAP_W 16
-#define MAP_H 16
-
-static struct Unit sUnits[ADAPTER_MAX_ID];
-static u8 sUnitAllocated[ADAPTER_MAX_ID];
-static struct CharacterData sCharacterData[ADAPTER_MAX_ID];
-static struct ClassData sClassData[ADAPTER_MAX_ID];
-
-static u8 sMapRows[MAP_H][MAP_W];
-static u8 * sMapPtrs[MAP_H];
-static u8 sHiddenRows[MAP_H][MAP_W];
-static u8 * sHiddenPtrs[MAP_H];
-struct Vec2 gBmMapSize;
-u8 ** gBmMapUnit = sMapPtrs;
-u8 ** gBmMapHidden = sHiddenPtrs;
-
-u8 gGenericBuffer[0x2000];
-struct PlaySt gPlaySt;
-struct ProcCmd gProcScr_SkillPhaseHealDisplay[1];
-struct Unit * gActiveUnit;
-u8 gActiveUnitId;
-struct Vec2 gActiveUnitMoveOrigin;
-struct BmSt gBmSt;
-
-static int sProcDummy;
-static s32 sAddHpCalls;
-static u16 sAddHpDepIds[16];
-static s16 sAddHpAmounts[16];
-static s32 sProcStartBlockingCalls;
-static struct SkillPhaseDisplayQueue sCapturedQueue;
-static s32 sDisplayHandoffCount;
-
-struct Unit * GetUnit(int id)
-{
-    if (id < 1 || id >= ADAPTER_MAX_ID)
-        return NULL;
-    if (!sUnitAllocated[id])
-        return NULL;
-    return &sUnits[id];
-}
-
-int GetUnitMaxHp(struct Unit * unit)
-{
-    if (unit == NULL)
-        return 0;
-    return unit->maxHP;
-}
-
-void AddUnitHp(struct Unit * unit, int amount)
-{
-    if (unit == NULL)
-        return;
-    if (sAddHpCalls < 16)
-    {
-        sAddHpDepIds[sAddHpCalls] = (u16)unit->index;
-        sAddHpAmounts[sAddHpCalls] = (s16)amount;
-    }
-    sAddHpCalls++;
-    unit->curHP = (s8)((s32)unit->curHP + (s32)amount);
-}
-
-ProcPtr Proc_StartBlocking(const struct ProcCmd * script, ProcPtr parent)
-{
-    (void)script;
-    (void)parent;
-    sProcStartBlockingCalls++;
-    return (ProcPtr)&sProcDummy;
-}
-
-void SkillPhaseHealDisplay_Fill(ProcPtr proc, const struct SkillPhaseDisplayQueue * queue)
-{
-    (void)proc;
-    sDisplayHandoffCount++;
-    if (queue != NULL)
-        sCapturedQueue = *queue;
-}
-
-int GetItemHpBonus(int item)
-{
-    (void)item;
-    return 0;
-}
-
-u16 GetUnitEquippedWeapon(struct Unit * unit)
-{
-    (void)unit;
-    return 0;
-}
-
-int GetItemIndex(int item)
-{
-    return item & 0xFF;
-}
-
-int GetItemMaxRange(int item)
-{
-    (void)item;
-    return 0;
-}
-
-int GetItemEncodedRange(int item)
-{
-    switch (item & 0xFF)
-    {
-    case ITEM_STAFF_PHYSIC:
-    case ITEM_STAFF_FORTIFY:
-    case ITEM_STAFF_SILENCE:
-    case ITEM_STAFF_RESCUE:
-        return 0x10;
-    case ITEM_STAFF_LATONA:
-        return 0xFF;
-    default:
-        return 0x11;
-    }
-}
-
-int GetUnitMagBy2Range(struct Unit * unit)
-{
-    (void)unit;
-    return 5;
-}
-
-static void ResetWorld(void)
-{
-    s32 i;
-    memset(sUnits, 0, sizeof(sUnits));
-    memset(sUnitAllocated, 0, sizeof(sUnitAllocated));
-    memset(sCharacterData, 0, sizeof(sCharacterData));
-    memset(sClassData, 0, sizeof(sClassData));
-    memset(sMapRows, 0, sizeof(sMapRows));
-    memset(sHiddenRows, 0, sizeof(sHiddenRows));
-    for (i = 0; i < MAP_H; i++)
-    {
-        sMapPtrs[i] = sMapRows[i];
-        sHiddenPtrs[i] = sHiddenRows[i];
-    }
-    gBmMapUnit = sMapPtrs;
-    gBmMapHidden = sHiddenPtrs;
-    gBmMapSize.x = MAP_W;
-    gBmMapSize.y = MAP_H;
-    gPlaySt.faction = FACTION_BLUE;
-    gPlaySt.chapterVisionRange = 0;
-    gActiveUnit = NULL;
-    gActiveUnitId = 0;
-    gActiveUnitMoveOrigin.x = 0;
-    gActiveUnitMoveOrigin.y = 0;
-    gBmSt.gameStateBits = 0;
-    memset(gGenericBuffer, 0, sizeof(gGenericBuffer));
-    sAddHpCalls = 0;
-    memset(sAddHpDepIds, 0, sizeof(sAddHpDepIds));
-    memset(sAddHpAmounts, 0, sizeof(sAddHpAmounts));
-    sProcStartBlockingCalls = 0;
-    memset(&sCapturedQueue, 0, sizeof(sCapturedQueue));
-    sDisplayHandoffCount = 0;
-}
-
-static void SetupUnit(int depId, u8 charId, u8 classId, s8 x, s8 y, s8 curHp, s8 maxHp, u32 state)
-{
-    struct Unit * unit = &sUnits[depId];
-    sCharacterData[depId].number = charId;
-    sClassData[depId].number = classId;
-    unit->pCharacterData = &sCharacterData[depId];
-    unit->pClassData = &sClassData[depId];
-    unit->index = (s8)depId;
-    unit->state = state;
-    unit->xPos = x;
-    unit->yPos = y;
-    unit->curHP = curHp;
-    unit->maxHP = maxHp;
-    sUnitAllocated[depId] = 1;
-    if (x >= 0 && x < MAP_W && y >= 0 && y < MAP_H)
-        sMapRows[y][x] = (u8)depId;
-}
+#include "fixtures/skill_adapter.h"
 
 static short CritDelta(int depId, s8 x, s8 y)
 {
@@ -317,13 +144,14 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacencyAndIsolation(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalog(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
         sMixedFullPhaseEffects, SKILL_MIXED_FULL_PHASE_COUNT,
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
-        sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT));
+        sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
+        sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT));
 }
 
 static void test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup(void)
@@ -439,9 +267,38 @@ static void test_mixed_full_link_arena_keeps_blood_fury_without_adjacency(void)
     TEST_ASSERT_EQUAL_INT(5, CritDelta(2, 4, 5));
 }
 
+static void test_mixed_initiator_penalty_stacks_with_target_isolation(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+    int blocked;
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
+    for (blocked = 0; blocked <= 1; blocked++)
+    {
+        if (blocked)
+            SetupUnit(2, CHARACTER_MOULDER, CLASS_MONK, 4, 4, 20, 20, 0);
+        actor.unit = sUnits[0x82];
+        target.unit = sUnits[1];
+        actor.battleAvoidRate = 22;
+        target.battleHitRate = 70;
+        target.battleAvoidRate = 15;
+        ApplySkillRawCritBonusWithOther(&actor, &target);
+        ApplySkillRawCritBonusWithOther(&target, &actor);
+        ApplySkillInitiatorEffects(&actor, &target);
+        TEST_ASSERT_EQUAL_INT(blocked ? 5 : 0, target.battleAvoidRate);
+        TEST_ASSERT_EQUAL_INT(blocked ? 70 : 90, target.battleHitRate);
+        TEST_ASSERT_EQUAL_INT(22, actor.battleAvoidRate);
+    }
+    TEST_ASSERT_EQUAL_INT(2, SkillStaffEffectiveMaxRange(&sUnits[2], ITEM_STAFF_HEAL));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);
     RUN_TEST(test_mixed_full_catalog_validates_with_all_effect_tables);
     RUN_TEST(test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup);
     RUN_TEST(test_mixed_full_wounded_seth_adjacent_to_eirika_gets_blood_fury_plus_adjacency);

@@ -38,11 +38,12 @@ static void test_big_personality_catalog_validates_without_extra_tables(void)
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT));
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacencyAndIsolation(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalog(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
         sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
-        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT));
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT));
 }
 
 static void test_big_personality_ownership_only_moulder(void)
@@ -110,12 +111,12 @@ static void test_mixed_full_catalog_contains_big_personality(void)
     s8 foundDef = 0;
     s8 foundGrant = 0;
 
-    TEST_ASSERT_EQUAL_INT(5, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(6, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_CRIT_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_PHASE_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_ADJACENCY_COUNT);
     TEST_ASSERT_EQUAL_INT(1, SKILL_MIXED_FULL_ISOLATION_COUNT);
-    TEST_ASSERT_EQUAL_INT(6, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(7, SKILL_MIXED_FULL_GRANTS_COUNT);
 
     for (i = 0; i < SKILL_MIXED_FULL_DEFS_COUNT; i++)
     {
@@ -138,16 +139,15 @@ static void test_mixed_full_catalog_contains_big_personality(void)
     TEST_ASSERT_EQUAL_INT(1, foundDef);
     TEST_ASSERT_EQUAL_INT(1, foundGrant);
 
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalogWithAdjacencyAndIsolation(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalog(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
         sMixedFullPhaseEffects, SKILL_MIXED_FULL_PHASE_COUNT,
         sMixedFullAdjacencyEffects, SKILL_MIXED_FULL_ADJACENCY_COUNT,
-        sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT));
+        sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
+        sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT));
 
-    // All five skills coexist in one lookup: the heal-range probe resolves
-    // Moulder and ignores the other four ids.
     TEST_ASSERT_EQUAL_INT(1, SkillHasHealRangeSkill(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,

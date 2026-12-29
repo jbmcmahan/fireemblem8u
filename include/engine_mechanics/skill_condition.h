@@ -30,6 +30,7 @@ enum
     SKILL_EFFECT_ADJACENCY_CRIT,
     SKILL_EFFECT_ISOLATION,
     SKILL_EFFECT_HEAL_RANGE,
+    SKILL_EFFECT_INITIATOR_AVOID,
 };
 
 struct SkillDef
@@ -61,6 +62,12 @@ struct SkillIsolationEffect
     u16 skillId;
     s8 hitBonus;
     s8 avoidBonus;
+};
+
+struct SkillInitiatorEffect
+{
+    u16 skillId;
+    s8 foeAvoid;
 };
 
 struct SkillCritContext
@@ -120,5 +127,20 @@ enum SkillCatalogError SkillValidateCatalog(const struct SkillGrant * grants, s3
 enum SkillCatalogError SkillValidateCatalogWithPhase(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount);
 enum SkillCatalogError SkillValidateCatalogWithAdjacency(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount);
 enum SkillCatalogError SkillValidateCatalogWithAdjacencyAndIsolation(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillCritEffect * critEffects, s32 critEffectCount, const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount, const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount);
+
+s32 SkillInitiatorTargetAvoid(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillInitiatorEffect * effects, s32 effectCount,
+    u16 charId, u16 classId, s32 avoid);
+
+enum SkillCatalogError SkillValidateFullCatalog(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount);
 
 #endif

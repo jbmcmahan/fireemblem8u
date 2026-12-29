@@ -75,6 +75,8 @@ docker compose run --rm -e SKILL_TEST_HACK=alabaster-duty fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=aspiring-hero fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=big-personality fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=blinding-flash fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -107,6 +109,12 @@ Physic and Fortify reach `GetUnitMagBy2Range(caster) + 1`. The usual
 minimum applies first, so range increases from 5 to 6 at power 8 and
 from 7 to 8 at power 14. The bonus applies once per caster in any
 faction. All other items retain their usual range.
+
+`blinding-flash` grants Blinding Flash (skill ID 6) to Eirika as
+Kagetsu's FE8 playtest stand-in. When the holder initiates map combat,
+the foe loses 10 Avoid for that combat, with a minimum of zero. The
+penalty applies once across all strikes. A defending holder gets no
+benefit when counterattacking.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -336,6 +344,29 @@ cannot isolate Eirika’s opening attack.
    shows 39% Hit. Eirika has 128 raw Hit and 23 Avoid in memory.
 3. Repeat from a fresh start with vision 6. The enemy at (9, 6)
    is visible and the same values apply in both builds.
+
+### Blinding Flash playtest
+
+These checks passed in mGBA 0.10.2 on Difficult in the Prologue with
+the default and `SKILL_TEST_HACK=blinding-flash` builds. Start a fresh
+game for each case. Coordinates are zero-based. In player combat,
+cancel and reopen the forecast, then resolve the attack. The raw Hit,
+raw Avoid and effective Hit values should agree across all three
+calculations. See the Aspiring Hero playtest above for memory offsets.
+
+1. Move Seth to (2, 4) and Wait. Have Eirika attack the enemy at (8, 6)
+   from (8, 5). The foe has 2 Avoid by default and 0 with the skill,
+   even with another enemy at (9, 6). Eirika's Hit stays capped at
+   100% in both forecasts.
+2. End turn with Eirika at (4, 5) and Seth at (4, 4). The enemy
+   initiates with 39% Hit in both builds. Eirika's counterattack
+   leaves the enemy's Avoid at 2.
+3. Move Seth to (2, 4), Wait and end turn. On turn 2,
+   verify the surviving enemy at (5, 5). In temporary emulator RAM,
+   give Eirika a Light Brand in slot two and A swords, and the foe a
+   Hand Axe in slot one and A axes. Attack with the Light Brand from
+   (4, 4). Eirika has 88 raw Hit in both builds. With 6 Avoid by
+   default and 0 with the skill, displayed Hit rises from 82% to 88%.
 
 ## How tool caching works
 

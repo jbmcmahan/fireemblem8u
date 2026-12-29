@@ -182,6 +182,7 @@ static enum SkillPhaseStartResult RunPhaseHealingWith(s32 capacity, s32 changeCa
         effects, effectCount,
         sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
         sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
         activeFaction,
         RosterBuild, NULL,
         ProbeUnit, NULL,

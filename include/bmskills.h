@@ -13,6 +13,7 @@ static inline int SkillDeployIdIsLive(u16 depId)
 
 void ApplySkillRawCritBonus(struct BattleUnit *bu);
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other);
+void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target);
 s8 StartPhaseSkillHealDisplay(void * proc);
 
 enum SkillRosterResult SkillRosterBuildForFaction(int faction, u16 skillId, struct SkillTargetCandidate * outRoster, s32 rosterCapacity, s32 * outRosterCount, u16 * outOwners, s32 ownerCapacity, s32 * outOwnerCount);

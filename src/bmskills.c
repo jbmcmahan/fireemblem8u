@@ -25,13 +25,17 @@
 #define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_FULL_PHASE_COUNT
 #define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_FULL_ADJACENCY_COUNT
 #define SKILL_CATALOG_ISOLATION_COUNT SKILL_MIXED_FULL_ISOLATION_COUNT
+#define SKILL_CATALOG_INITIATOR_COUNT SKILL_MIXED_FULL_INITIATOR_COUNT
 #define SKILL_CATALOG_GRANTS_COUNT SKILL_MIXED_FULL_GRANTS_COUNT
 #define sSkillDefs sMixedFullDefs
 #define sSkillCritEffects sMixedFullCritEffects
 #define sSkillPhaseEffects sMixedFullPhaseEffects
 #define sSkillAdjacencyEffects sMixedFullAdjacencyEffects
 #define sSkillIsolationEffects sMixedFullIsolationEffects
+#define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillGrants sMixedFullGrants
+#elif defined(BLINDING_FLASH_TEST_HACK)
+#include "skill_grants_catalog_blinding_flash.h"
 #elif defined(ASPIRING_HERO_TEST_HACK)
 #include "skill_grants_catalog_aspiring_hero.h"
 #elif defined(BIG_PERSONALITY_TEST_HACK)
@@ -464,6 +468,35 @@ static void SkillApplyIsolationBonus(struct BattleUnit * bu, const struct Battle
     }
 }
 
+static s8 SkillValidBattleUnit(const struct BattleUnit * bu)
+{
+    const struct Unit * unit;
+
+    if (bu == NULL || bu->unit.pCharacterData == NULL || bu->unit.pClassData == NULL
+        || UNIT_CHAR_ID(&bu->unit) == 0 || UNIT_CLASS_ID(&bu->unit) == CLASS_NONE
+        || (u8)bu->unit.index == 0 || (u8)bu->unit.index == 0xFF
+        || (bu->unit.state & (US_UNAVAILABLE | US_RESCUED)))
+        return FALSE;
+
+    unit = GetUnit((u8)bu->unit.index);
+    return UNIT_IS_VALID(unit);
+}
+
+void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (SKILL_CATALOG_INITIATOR_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index)
+        return;
+
+    target->battleAvoidRate = SkillInitiatorTargetAvoid(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), target->battleAvoidRate);
+}
+
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other)
 {
     struct SkillCritContext ctx;
@@ -732,6 +765,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
         sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
         sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,
         SkillPhaseStartProbeLive, NULL,

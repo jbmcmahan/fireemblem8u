@@ -15,11 +15,12 @@
 #define SKILL_CATALOG_PHASE_COUNT       0
 #define SKILL_CATALOG_ADJACENCY_COUNT   0
 #define SKILL_CATALOG_ISOLATION_COUNT   1
+#define SKILL_CATALOG_INITIATOR_COUNT   0
 #define SKILL_CATALOG_GRANTS_COUNT      1
 
 static CONST_DATA struct SkillDef sSkillDefs[] =
 {
-    { SKILL_ASPIRING_HERO, SKILL_EFFECT_ISOLATION },
+    { SKILL_ASPIRING_HERO, SKILL_EFFECT_ISOLATION, 0 },
 };
 
 static CONST_DATA struct SkillCritEffect sSkillCritEffects[] = { {0} };
@@ -32,6 +33,8 @@ static CONST_DATA struct SkillIsolationEffect sSkillIsolationEffects[] =
 {
     { SKILL_ASPIRING_HERO, 20, -10 },
 };
+
+static CONST_DATA struct SkillInitiatorEffect sSkillInitiatorEffects[] = { {0} };
 
 static CONST_DATA struct SkillGrant sSkillGrants[] =
 {

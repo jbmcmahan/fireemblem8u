@@ -198,6 +198,19 @@ static void test_disabled_build_default_catalog_is_empty(void)
     TEST_ASSERT_EQUAL_INT(0, SKILL_CATALOG_GRANTS_COUNT);
 }
 
+static void test_default_catalog_preserves_target_avoid(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    actor.unit = *SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD);
+    target.unit = *SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE);
+    target.unit.xPos++;
+    target.battleAvoidRate = 25;
+    ApplySkillInitiatorEffects(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(25, target.battleAvoidRate);
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -205,6 +218,7 @@ int main(void)
 {
     ResetWorld();
     UNITY_BEGIN();
+    RUN_TEST(test_default_catalog_preserves_target_avoid);
     RUN_TEST(test_disabled_build_grants_nobody);
     RUN_TEST(test_disabled_build_keeps_vanilla_ranges);
     RUN_TEST(test_disabled_build_default_catalog_is_empty);

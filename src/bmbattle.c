@@ -206,6 +206,9 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
         (gActionData.scriptedBattleHits == NULL)) {
         ApplySkillRawCritBonusWithOther(&gBattleActor, &gBattleTarget);
         ApplySkillRawCritBonusWithOther(&gBattleTarget, &gBattleActor);
+
+        if (!(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA)))
+            ApplySkillInitiatorEffects(&gBattleActor, &gBattleTarget);
     }
 
     ComputeBattleUnitEffectiveStats(&gBattleActor, &gBattleTarget);

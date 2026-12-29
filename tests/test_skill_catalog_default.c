@@ -21,9 +21,14 @@ static void test_default_catalog_is_empty(void)
 
 static void test_default_catalog_validates_clean(void)
 {
-    TEST_ASSERT_EQUAL_INT(
-        SKILL_CATALOG_OK,
-        SkillValidateCatalogWithAdjacencyAndIsolation(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT, sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT, sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT, sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalog(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
+        sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
+        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT));
 }
 
 static void test_default_catalog_assigns_nobody(void)
