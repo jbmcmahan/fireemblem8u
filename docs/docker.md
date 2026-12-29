@@ -83,6 +83,8 @@ docker compose run --rm -e SKILL_TEST_HACK=blinding-flash fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=charmer fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=contemplative fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=crimson-cheer fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -143,6 +145,13 @@ using an item or finishing Canto does not activate it. Dance leaves an
 existing bonus in place and a second Wait cannot stack it. The bonus
 applies to physical map combat and the on-map Def display. Magic uses
 Res. Scripted battles, arena, Link Arena and ballista combat skip it.
+
+`crimson-cheer` grants Crimson Cheer (skill ID 10) to Seth as Framme's
+FE8 stand-in, with Eirika standing in for the Divine Dragon. When they
+are on the same side and orthogonally adjacent, each gets +10 Avoid.
+The effect applies once per unit, including when more than one partner
+qualifies. The grant, partner and amount are in
+`include/skill_grants_catalog_crimson_cheer.h`. The default catalog is empty.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -274,6 +283,38 @@ by fog can support its own faction. The effect adds to physical or
 magical battle defense before critical damage is tripled. FE8 attacks
 that override defense still do so. Scripted battles, arena, Link Arena
 and ballista combat skip the effect. No unit or save layout changes.
+
+### Crimson Cheer playtest
+
+Compare default and `SKILL_TEST_HACK=crimson-cheer` builds in the
+Difficult Prologue. Start each case from the original positions with
+the original equipment. Coordinates start at zero in the top left.
+
+1. Check the equipment pages before moving. Seth's Avoid changes from
+   37 to 47 and Eirika's from 23 to 33. Select one unit, then inspect the
+   other. The bonus remains visible. Moving the units apart removes it.
+2. Have Eirika Wait at (7,5). Move Seth to (8,5) and attack the Soldier
+   at (8,6). The Soldier's Hit changes from 25 to 15. Cancel and reopen
+   the forecast, then fight. The same rates apply throughout.
+3. Instead, have Eirika Wait at (6,5) and repeat Seth's attack. At two
+   tiles apart the Soldier has 25 Hit in both builds.
+4. Reverse the roles. Have Seth Wait at (7,5) and Eirika attack from
+   (8,5). The Soldier's Hit changes from 39 to 29. Ending the first
+   turn without moving either ally also gives Eirika the bonus when
+   the Soldier attacks her.
+
+The shared adjacency check uses projected positions in forecasts and
+AI simulations. It includes allies who have acted and verifies the
+identity of fog-hidden allies against their faction's roster. A trap
+marker alone cannot supply a partner. Carried, dead and undeployed units
+cannot give or receive the bonus. Link Arena, arena, scripted battles
+and ballista combat skip it. The game still clamps effective Hit to
+0–100 after applying Avoid. No unit or save layout changes are needed.
+
+`SkillAdjacencyEffect.bonus` replaces `.rawCritBonus` at the same offset.
+The effect kind selects Crit or Avoid. Positional initializers retain
+their layout. Custom catalogs using the old field name should use
+`.bonus` for adjacency effects. `SkillCritEffect.rawCritBonus` is unchanged.
 
 ### Alabaster Duty playtest
 

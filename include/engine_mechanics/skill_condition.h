@@ -35,6 +35,7 @@ enum
     SKILL_EFFECT_FOE_CRIT,
     SKILL_EFFECT_WAIT_DEFENSE,
     SKILL_EFFECT_FEMALE_PAIR_GUARD,
+    SKILL_EFFECT_ADJACENCY_AVOID,
 };
 
 struct SkillDef
@@ -57,9 +58,14 @@ struct SkillCritEffect
 struct SkillAdjacencyEffect
 {
     u16 skillId;
-    s8 rawCritBonus;
+    s8 bonus;
     u16 partnerCharId;
 };
+
+static inline s8 SkillIsAdjacencyEffect(u8 kind)
+{
+    return kind == SKILL_EFFECT_ADJACENCY_CRIT || kind == SKILL_EFFECT_ADJACENCY_AVOID;
+}
 
 struct SkillIsolationEffect
 {

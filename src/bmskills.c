@@ -49,6 +49,8 @@
 #include "skill_grants_catalog_big_personality.h"
 #elif defined(ALABASTER_DUTY_TEST_HACK)
 #include "skill_grants_catalog_alabaster_duty.h"
+#elif defined(CRIMSON_CHEER_TEST_HACK)
+#include "skill_grants_catalog_crimson_cheer.h"
 #elif defined(ADMIRATION_TEST_HACK)
 #include "skill_grants_catalog_admiration.h"
 #elif defined(CURIOUS_DANCE_TEST_HACK)
@@ -132,6 +134,33 @@ s32 SkillStaffEffectiveMaxRange(struct Unit * unit, u16 item)
     return maxRange;
 }
 
+static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount);
+static s8 SkillPositionOnMap(const struct Unit * unit);
+
+static u8 SkillFogAllyAt(int faction, int x, int y)
+{
+    int first;
+    s32 slots;
+    int id;
+
+    if (!gPlaySt.chapterVisionRange || !gBmMapHidden || !gBmMapHidden[y]
+        || !(gBmMapHidden[y][x] & HIDDEN_BIT_UNIT)
+        || !SkillRosterFactionSlots(faction, &first, &slots))
+        return 0;
+
+    for (id = first; id < first + slots; id++)
+    {
+        const struct Unit * ally = GetUnit(id);
+
+        if (UNIT_IS_VALID(ally) && (u8)ally->index == id && ally->xPos == x && ally->yPos == y
+            && (ally->state & US_BIT9) && !(ally->state & (US_HIDDEN | US_UNAVAILABLE | US_RESCUED))
+            && ally->curHP > 0)
+            return id;
+    }
+
+    return 0;
+}
+
 static s8 SkillAdjacencyNeighborAlreadyCollected(const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount, u16 depId)
 {
     s32 i;
@@ -173,15 +202,19 @@ static void SkillAdjacencyCollectNeighbors(const struct BattleUnit * bu, const s
             row = gBmMapUnit[ny];
             if (row == NULL)
                 continue;
+            if (other != NULL && other->unit.xPos == nx && other->unit.yPos == ny)
+                continue;
             depId = row[nx];
-            if (depId == 0 || depId == (u8)bu->unit.index)
+            if (depId == 0)
+                depId = SkillFogAllyAt(UNIT_FACTION(&bu->unit), nx, ny);
+            if (depId == 0 || depId == 0xFF || depId == (u8)bu->unit.index)
                 continue;
             if (other != NULL && other->unit.index != 0 && depId == (u8)other->unit.index)
                 continue;
             if (SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, depId))
                 continue;
             unit = GetUnit((int)depId);
-            if (unit == NULL || !UNIT_IS_VALID(unit))
+            if (!UNIT_IS_VALID(unit) || (u8)unit->index != depId || unit->curHP <= 0)
                 continue;
             if (unit->xPos != (s8)nx || unit->yPos != (s8)ny)
                 continue;
@@ -198,7 +231,10 @@ static void SkillAdjacencyCollectNeighbors(const struct BattleUnit * bu, const s
         }
     }
 
-    if (other != NULL && other != bu && other->unit.pCharacterData != NULL && other->unit.index != 0 && other->unit.index != bu->unit.index && neighborCount < neighborCapacity && !SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, (u8)other->unit.index))
+    if (other != NULL && other != bu && other->unit.pCharacterData != NULL && other->unit.curHP > 0
+        && other->unit.index != 0 && (u8)other->unit.index != 0xFF && other->unit.index != bu->unit.index
+        && SkillPositionOnMap(&other->unit) && neighborCount < neighborCapacity
+        && !SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, (u8)other->unit.index))
     {
         neighbors[neighborCount].depId = (u8)other->unit.index;
         neighbors[neighborCount].charId = UNIT_CHAR_ID(&other->unit);
@@ -212,7 +248,9 @@ static void SkillAdjacencyCollectNeighbors(const struct BattleUnit * bu, const s
     }
 
     if (gActiveUnit != NULL && gActiveUnitId != 0 && (u8)gActiveUnit->index == gActiveUnitId
-        && UNIT_IS_VALID(gActiveUnit)
+        && UNIT_IS_VALID(gActiveUnit) && gActiveUnit->curHP > 0 && gActiveUnitId != 0xFF
+        && (other == NULL || (other->unit.index != gActiveUnit->index
+            && (other->unit.xPos != gActiveUnit->xPos || other->unit.yPos != gActiveUnit->yPos)))
         && gActiveUnit->index != 0 && gActiveUnit->index != bu->unit.index
         && neighborCount < neighborCapacity
         && !SkillAdjacencyNeighborAlreadyCollected(neighbors, neighborCount, (u8)gActiveUnit->index)
@@ -599,6 +637,7 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
 {
     struct SkillCritContext ctx;
     struct SkillAdjacencyContext adjacencyCtx;
+    struct SkillAdjacencyBonuses bonuses;
     struct SkillAdjacencyNeighbor neighbors[6];
     s32 neighborCount;
     s32 delta;
@@ -620,7 +659,8 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
         &ctx, NULL);
 
-    if (SKILL_CATALOG_ADJACENCY_COUNT > 0 && bu->unit.index != 0 && (gBmSt.gameStateBits & BM_FLAG_LINKARENA) == 0)
+    if (SKILL_CATALOG_ADJACENCY_COUNT > 0 && (gBmSt.gameStateBits & BM_FLAG_LINKARENA) == 0
+        && gBmMapUnit && SkillPositionOnMap(&bu->unit) && bu->unit.curHP > 0 && SkillValidBattleUnit(bu))
     {
         adjacencyCtx.depId = (u8)bu->unit.index;
         adjacencyCtx.charId = ctx.charId;
@@ -628,14 +668,17 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
         adjacencyCtx.x = bu->unit.xPos;
         adjacencyCtx.y = bu->unit.yPos;
         adjacencyCtx.faction = (u8)UNIT_FACTION(&bu->unit);
-        adjacencyCtx.isValid = ((bu->unit.state & (US_UNAVAILABLE | US_RESCUED)) == 0);
+        adjacencyCtx.isValid = TRUE;
 
         SkillAdjacencyCollectNeighbors(bu, other, neighbors, 6, &neighborCount);
-        delta += SkillEvalAdjacencyRawCritBonus(
+        SkillEvalAdjacencyBonuses(
             sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
             sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
             sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
-            &adjacencyCtx, neighbors, neighborCount);
+            &adjacencyCtx, neighbors, neighborCount, &bonuses);
+        delta += bonuses.crit;
+        if (bonuses.avoid != 0)
+            bu->battleAvoidRate += bonuses.avoid;
     }
 
     SkillApplyIsolationBonus(bu, other);

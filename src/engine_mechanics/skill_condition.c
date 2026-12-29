@@ -470,7 +470,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
 
         if (defs[i].effectKind != SKILL_EFFECT_RAW_CRIT
             && defs[i].effectKind != SKILL_EFFECT_PHASE_HEAL
-            && defs[i].effectKind != SKILL_EFFECT_ADJACENCY_CRIT
+            && !SkillIsAdjacencyEffect(defs[i].effectKind)
             && defs[i].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
             && defs[i].effectKind != SKILL_EFFECT_ISOLATION
             && defs[i].effectKind != SKILL_EFFECT_HEAL_RANGE
@@ -523,6 +523,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
     for (i = 0; i < defCount; i++)
     {
         if (defs[i].effectKind == SKILL_EFFECT_FEMALE_PAIR_GUARD
+            || defs[i].effectKind == SKILL_EFFECT_ADJACENCY_AVOID
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE)
         {
@@ -583,7 +584,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
             if (j == critEffectCount)
                 return SKILL_CATALOG_BAD_REF;
         }
-        else if (defs[i].effectKind == SKILL_EFFECT_ADJACENCY_CRIT)
+        else if (SkillIsAdjacencyEffect(defs[i].effectKind))
         {
             for (j = 0; j < adjacencyEffectCount; j++)
             {
@@ -626,13 +627,13 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairGuards(
                 if (defs[j].skillId == adjacencyEffects[i].skillId)
                     break;
             }
-            if (j == defCount || defs[j].effectKind != SKILL_EFFECT_ADJACENCY_CRIT)
+            if (j == defCount || !SkillIsAdjacencyEffect(defs[j].effectKind))
                 return SKILL_CATALOG_BAD_REF;
         }
 
         for (i = 0; i < adjacencyEffectCount; i++)
         {
-            if (adjacencyEffects[i].partnerCharId == 0 || adjacencyEffects[i].rawCritBonus <= 0)
+            if (adjacencyEffects[i].partnerCharId == 0 || adjacencyEffects[i].bonus <= 0)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
     }

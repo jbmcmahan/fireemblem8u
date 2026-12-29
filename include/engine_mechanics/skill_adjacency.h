@@ -35,6 +35,20 @@ struct SkillAllyPosition
     s8 y;
 };
 
+struct SkillAdjacencyBonuses
+{
+    s32 crit;
+    s32 avoid;
+};
+
+void SkillEvalAdjacencyBonuses(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillAdjacencyContext * ctx,
+    const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount,
+    struct SkillAdjacencyBonuses * out);
+
 s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count);
 s32 SkillEvalAdjacencyRawCritBonus(const struct SkillGrant * grants, s32 grantCount, const struct SkillDef * defs, s32 defCount, const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount, const struct SkillAdjacencyContext * ctx, const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount);
 

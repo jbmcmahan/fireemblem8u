@@ -75,37 +75,29 @@ static s8 SkillAdjacencyNeighborIsAvailable(const struct SkillAdjacencyContext *
     return 1;
 }
 
-s32 SkillEvalAdjacencyRawCritBonus(
+void SkillEvalAdjacencyBonuses(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
     const struct SkillAdjacencyContext * ctx,
-    const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount)
+    const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount,
+    struct SkillAdjacencyBonuses * out)
 {
-    u16 seen[SKILL_MAX_UNIQUE_IDS];
-    u8 seenCount;
-    s32 delta;
     s32 i;
     s32 j;
     s32 k;
 
-    if (grants == NULL || defs == NULL || adjacencyEffects == NULL || ctx == NULL)
-        return 0;
-    if (!ctx->isValid || ctx->depId == 0 || ctx->charId == 0)
-        return 0;
-    if (grantCount < 0)
-        grantCount = 0;
-    if (defCount < 0)
-        defCount = 0;
-    if (adjacencyEffectCount < 0)
-        adjacencyEffectCount = 0;
-    if (neighborCount < 0)
-        neighborCount = 0;
-    if (neighbors == NULL && neighborCount > 0)
-        return 0;
+    if (out == NULL)
+        return;
+    out->crit = 0;
+    out->avoid = 0;
 
-    delta = 0;
-    seenCount = 0;
+    if (grants == NULL || defs == NULL || adjacencyEffects == NULL || ctx == NULL)
+        return;
+    if (!ctx->isValid || ctx->depId == 0 || ctx->charId == 0)
+        return;
+    if (grantCount <= 0 || defCount <= 0 || neighbors == NULL || neighborCount <= 0)
+        return;
 
     for (i = 0; i < adjacencyEffectCount; i++)
     {
@@ -114,21 +106,16 @@ s32 SkillEvalAdjacencyRawCritBonus(
         s8 beneficiaryOwns;
         s8 qualifies;
 
-        if (effect->skillId == 0 || effect->partnerCharId == 0 || effect->rawCritBonus <= 0)
+        if (effect->skillId == 0 || effect->partnerCharId == 0 || effect->bonus <= 0)
             continue;
 
-        for (j = 0; j < seenCount; j++)
+        for (j = 0; j < i; j++)
         {
-            if (seen[j] == effect->skillId)
+            if (adjacencyEffects[j].skillId == effect->skillId)
                 break;
         }
-        if (j < seenCount)
+        if (j < i)
             continue;
-        if (seenCount < SKILL_MAX_UNIQUE_IDS)
-        {
-            seen[seenCount] = effect->skillId;
-            seenCount++;
-        }
 
         def = NULL;
         for (j = 0; j < defCount; j++)
@@ -139,7 +126,7 @@ s32 SkillEvalAdjacencyRawCritBonus(
                 break;
             }
         }
-        if (def == NULL || def->effectKind != SKILL_EFFECT_ADJACENCY_CRIT)
+        if (def == NULL || !SkillIsAdjacencyEffect(def->effectKind) || def->bonus != 0)
             continue;
 
         beneficiaryOwns = SkillUnitHasSkill(grants, grantCount, ctx->charId, ctx->classId, effect->skillId);
@@ -166,9 +153,25 @@ s32 SkillEvalAdjacencyRawCritBonus(
             }
         }
 
-        if (qualifies)
-            delta += effect->rawCritBonus;
+        if (!qualifies)
+            continue;
+        if (def->effectKind == SKILL_EFFECT_ADJACENCY_AVOID)
+            out->avoid += effect->bonus;
+        else
+            out->crit += effect->bonus;
     }
+}
 
-    return delta;
+s32 SkillEvalAdjacencyRawCritBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillAdjacencyContext * ctx,
+    const struct SkillAdjacencyNeighbor * neighbors, s32 neighborCount)
+{
+    struct SkillAdjacencyBonuses bonuses;
+
+    SkillEvalAdjacencyBonuses(grants, grantCount, defs, defCount,
+        adjacencyEffects, adjacencyEffectCount, ctx, neighbors, neighborCount, &bonuses);
+    return bonuses.crit;
 }

@@ -9,7 +9,7 @@
 
 static short CritDelta(int depId, s8 x, s8 y)
 {
-    struct BattleUnit bu;
+    struct BattleUnit bu = {0};
     bu.unit = sUnits[depId];
     bu.unit.xPos = x;
     bu.unit.yPos = y;
@@ -117,13 +117,13 @@ static void test_mixed_full_blocked_eirika_keeps_raw_stats(void)
     ResetWorld();
     SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
     SetupUnit(0x82, CHARACTER_LYON, CLASS_MAGE, 4, 7, 20, 20, 0);
-    SetupUnit(2, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_FRANZ, CLASS_CAVALIER, 4, 4, 30, 30, 0);
     HitAvoidDeltaWithOther(1, 4, 5, 0x82, 4, 7, &hit, &avoid);
     TEST_ASSERT_EQUAL_INT(70, hit);
     TEST_ASSERT_EQUAL_INT(25, avoid);
 }
 
-static void test_mixed_full_blocked_eirika_keeps_hit_avoid_and_adjacency_crit(void)
+static void test_mixed_full_adjacency_adds_avoid_and_crit_without_isolation(void)
 {
     short hit;
     short avoid;
@@ -134,9 +134,18 @@ static void test_mixed_full_blocked_eirika_keeps_hit_avoid_and_adjacency_crit(vo
     SetupUnit(2, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
     StatsDeltaWithOther(1, 4, 5, 0x82, 4, 7, &hit, &avoid, &crit);
     TEST_ASSERT_EQUAL_INT(70, hit);
-    TEST_ASSERT_EQUAL_INT(25, avoid);
+    TEST_ASSERT_EQUAL_INT(32, avoid);
     TEST_ASSERT_EQUAL_INT(5, crit);
     TEST_ASSERT_EQUAL_INT(5, CritDeltaWithOther(1, 4, 5, 0x82, 4, 7));
+
+    StatsDeltaWithOther(2, 4, 4, 0x82, 4, 7, &hit, &avoid, &crit);
+    TEST_ASSERT_EQUAL_INT(70, hit);
+    TEST_ASSERT_EQUAL_INT(32, avoid);
+    TEST_ASSERT_EQUAL_INT(5, crit);
+    sCharacterData[2].number = CHARACTER_FRANZ;
+    StatsDeltaWithOther(2, 4, 4, 0x82, 4, 7, &hit, &avoid, &crit);
+    TEST_ASSERT_EQUAL_INT(32, avoid);
+    TEST_ASSERT_EQUAL_INT(0, crit);
 }
 
 void setUp(void) {}
@@ -387,6 +396,6 @@ int main(void)
     RUN_TEST(test_mixed_full_link_arena_keeps_blood_fury_without_adjacency);
     RUN_TEST(test_mixed_full_isolated_eirika_gets_hit_and_avoid_modifiers);
     RUN_TEST(test_mixed_full_blocked_eirika_keeps_raw_stats);
-    RUN_TEST(test_mixed_full_blocked_eirika_keeps_hit_avoid_and_adjacency_crit);
+    RUN_TEST(test_mixed_full_adjacency_adds_avoid_and_crit_without_isolation);
     return UNITY_END();
 }

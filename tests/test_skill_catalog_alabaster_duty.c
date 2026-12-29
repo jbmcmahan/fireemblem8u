@@ -82,7 +82,7 @@ static void test_alabaster_catalog_configuration(void)
     TEST_ASSERT_EQUAL_INT(SKILL_ALABASTER_DUTY, sSkillDefs[0].skillId);
     TEST_ASSERT_EQUAL_INT(SKILL_EFFECT_ADJACENCY_CRIT, sSkillDefs[0].effectKind);
     TEST_ASSERT_EQUAL_INT(SKILL_ALABASTER_DUTY, sSkillAdjacencyEffects[0].skillId);
-    TEST_ASSERT_EQUAL_INT(5, sSkillAdjacencyEffects[0].rawCritBonus);
+    TEST_ASSERT_EQUAL_INT(5, sSkillAdjacencyEffects[0].bonus);
     TEST_ASSERT_EQUAL_INT(CHARACTER_EIRIKA, sSkillAdjacencyEffects[0].partnerCharId);
 
     TEST_ASSERT_EQUAL_INT(SKILL_GRANT_CHARACTER, sSkillGrants[0].source);
