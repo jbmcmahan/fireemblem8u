@@ -635,9 +635,33 @@ static void test_energized_mixed_uses_catalog_amount_alongside_contemplative(voi
     TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[2]));
 }
 
+static void test_mixed_growth_multiplier_uses_only_the_matching_class(void)
+{
+    s16 rates[UNIT_GROWTH_COUNT];
+
+    TEST_ASSERT_EQUAL_INT(3, SkillClassGrowthMultiplier(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_PALADIN));
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_EIRIKA_LORD, 4, 4, 13, 30, US_ENERGIZED);
+    sCharacterData[1].growthPow = 35;
+    sClassData[1].growthPow = 45;
+    SkillGetLevelUpGrowths(&sUnits[1], rates);
+    TEST_ASSERT_EQUAL_INT(125, rates[UNIT_GROWTH_POW]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitEnergizedBonus(&sUnits[1]));
+    sClassData[1].number = CLASS_PALADIN;
+    SkillGetLevelUpGrowths(&sUnits[1], rates);
+    TEST_ASSERT_EQUAL_INT(35, rates[UNIT_GROWTH_POW]);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_mixed_growth_multiplier_uses_only_the_matching_class);
     RUN_TEST(test_energized_rejects_invalid_grants_in_either_order);
     RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);
     RUN_TEST(test_energized_mixed_uses_catalog_amount_alongside_contemplative);

@@ -1303,9 +1303,36 @@ s8 CanBattleUnitGainLevels(struct BattleUnit* bu) {
     return TRUE;
 }
 
+static void RollLevelUpGains(const struct Unit * unit, s8 gains[UNIT_GROWTH_COUNT])
+{
+    s16 rates[UNIT_GROWTH_COUNT];
+    int bonus = (unit->state & US_GROWTH_BOOST) ? 5 : 0;
+    int total = 0;
+    int attempt;
+    int stat;
+
+    SkillGetLevelUpGrowths(unit, rates);
+    for (attempt = 0; attempt < 3; attempt++)
+    {
+        for (stat = 0; stat < UNIT_GROWTH_COUNT; stat++)
+        {
+            int gain = GetStatIncrease(rates[stat] + bonus);
+
+            gains[stat] = gain > 127 ? 127 : gain;
+            if (attempt != 0 && gain != 0)
+                return;
+            total += gain;
+        }
+
+        if (total != 0)
+            return;
+        bonus = 0;
+    }
+}
+
 void CheckBattleUnitLevelUp(struct BattleUnit* bu) {
     if (CanBattleUnitGainLevels(bu) && bu->unit.exp >= 100) {
-        int growthBonus, statGainTotal;
+        s8 gains[UNIT_GROWTH_COUNT];
 
         bu->unit.exp -= 100;
         bu->unit.level++;
@@ -1320,68 +1347,14 @@ void CheckBattleUnitLevelUp(struct BattleUnit* bu) {
             bu->unit.exp = UNIT_EXP_DISABLED;
         }
 
-        growthBonus = (bu->unit.state & US_GROWTH_BOOST) ? 5: 0;
-        statGainTotal = 0;
-
-        bu->changeHP  = GetStatIncrease(bu->unit.pCharacterData->growthHP + growthBonus);
-        statGainTotal += bu->changeHP;
-
-        bu->changePow = GetStatIncrease(bu->unit.pCharacterData->growthPow + growthBonus);
-        statGainTotal += bu->changePow;
-
-        bu->changeSkl = GetStatIncrease(bu->unit.pCharacterData->growthSkl + growthBonus);
-        statGainTotal += bu->changeSkl;
-
-        bu->changeSpd = GetStatIncrease(bu->unit.pCharacterData->growthSpd + growthBonus);
-        statGainTotal += bu->changeSpd;
-
-        bu->changeDef = GetStatIncrease(bu->unit.pCharacterData->growthDef + growthBonus);
-        statGainTotal += bu->changeDef;
-
-        bu->changeRes = GetStatIncrease(bu->unit.pCharacterData->growthRes + growthBonus);
-        statGainTotal += bu->changeRes;
-
-        bu->changeLck = GetStatIncrease(bu->unit.pCharacterData->growthLck + growthBonus);
-        statGainTotal += bu->changeLck;
-
-        if (statGainTotal == 0) {
-            for (statGainTotal = 0; statGainTotal < 2; ++statGainTotal) {
-                bu->changeHP = GetStatIncrease(bu->unit.pCharacterData->growthHP);
-
-                if (bu->changeHP)
-                    break;
-
-                bu->changePow = GetStatIncrease(bu->unit.pCharacterData->growthPow);
-
-                if (bu->changePow)
-                    break;
-
-                bu->changeSkl = GetStatIncrease(bu->unit.pCharacterData->growthSkl);
-
-                if (bu->changeSkl)
-                    break;
-
-                bu->changeSpd = GetStatIncrease(bu->unit.pCharacterData->growthSpd);
-
-                if (bu->changeSpd)
-                    break;
-
-                bu->changeDef = GetStatIncrease(bu->unit.pCharacterData->growthDef);
-
-                if (bu->changeDef)
-                    break;
-
-                bu->changeRes = GetStatIncrease(bu->unit.pCharacterData->growthRes);
-
-                if (bu->changeRes)
-                    break;
-
-                bu->changeLck = GetStatIncrease(bu->unit.pCharacterData->growthLck);
-
-                if (bu->changeLck)
-                    break;
-            }
-        }
+        RollLevelUpGains(&bu->unit, gains);
+        bu->changeHP  = gains[UNIT_GROWTH_HP];
+        bu->changePow = gains[UNIT_GROWTH_POW];
+        bu->changeSkl = gains[UNIT_GROWTH_SKL];
+        bu->changeSpd = gains[UNIT_GROWTH_SPD];
+        bu->changeDef = gains[UNIT_GROWTH_DEF];
+        bu->changeRes = gains[UNIT_GROWTH_RES];
+        bu->changeLck = gains[UNIT_GROWTH_LCK];
 
         CheckBattleUnitStatCaps(GetUnit(bu->unit.index), bu);
     }
@@ -2393,11 +2366,16 @@ void BattleUnwindScripted(void) {
     gActionData.scriptedBattleHits = NULL;
 }
 
+static int GetLeveledStat(int base, int gain, int cap)
+{
+    int value = base + gain;
+
+    return value > cap ? cap : value;
+}
+
 void UnitLevelUp(struct Unit* unit) {
     if (unit->level != 20) {
-        int hpGain, powGain, sklGain, spdGain, defGain, resGain, lckGain;
-        int growthBonus;
-        int totalGain;
+        s8 gains[UNIT_GROWTH_COUNT];
 
         unit->exp = 0;
         unit->level++;
@@ -2405,97 +2383,14 @@ void UnitLevelUp(struct Unit* unit) {
         if (unit->level == 20)
             unit->exp = UNIT_EXP_DISABLED;
 
-        growthBonus = (unit->state & US_GROWTH_BOOST) ? 5: 0;
-        totalGain = 0;
-
-        hpGain  = GetStatIncrease(growthBonus + unit->pCharacterData->growthHP);
-        totalGain += hpGain;
-
-        powGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthPow);
-        totalGain += powGain;
-
-        sklGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthSkl);
-        totalGain += sklGain;
-
-        spdGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthSpd);
-        totalGain += spdGain;
-
-        defGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthDef);
-        totalGain += defGain;
-
-        resGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthRes);
-        totalGain += resGain;
-
-        lckGain = GetStatIncrease(growthBonus + unit->pCharacterData->growthLck);
-        totalGain += lckGain;
-
-        if (totalGain == 0) {
-            for (totalGain = 0; totalGain < 2; ++totalGain) {
-                hpGain = GetStatIncrease(unit->pCharacterData->growthHP);
-
-                if (hpGain)
-                    break;
-
-                powGain = GetStatIncrease(unit->pCharacterData->growthPow);
-
-                if (powGain)
-                    break;
-
-                sklGain = GetStatIncrease(unit->pCharacterData->growthSkl);
-
-                if (sklGain)
-                    break;
-
-                spdGain = GetStatIncrease(unit->pCharacterData->growthSpd);
-
-                if (spdGain)
-                    break;
-
-                defGain = GetStatIncrease(unit->pCharacterData->growthDef);
-
-                if (defGain)
-                    break;
-
-                resGain = GetStatIncrease(unit->pCharacterData->growthRes);
-
-                if (resGain)
-                    break;
-
-                lckGain = GetStatIncrease(unit->pCharacterData->growthLck);
-
-                if (lckGain)
-                    break;
-            }
-        }
-
-        if ((unit->maxHP + hpGain) > UNIT_MHP_MAX(unit))
-            hpGain = UNIT_MHP_MAX(unit) - unit->maxHP;
-
-        if ((unit->pow + powGain) > UNIT_POW_MAX(unit))
-            powGain = UNIT_POW_MAX(unit) - unit->pow;
-
-        if ((unit->skl + sklGain) > UNIT_SKL_MAX(unit))
-            sklGain = UNIT_SKL_MAX(unit) - unit->skl;
-
-        if ((unit->spd + spdGain) > UNIT_SPD_MAX(unit))
-            spdGain = UNIT_SPD_MAX(unit) - unit->spd;
-
-        if ((unit->def + defGain) > UNIT_DEF_MAX(unit))
-            defGain = UNIT_DEF_MAX(unit) - unit->def;
-
-        if ((unit->res + resGain) > UNIT_RES_MAX(unit))
-            resGain = UNIT_RES_MAX(unit) - unit->res;
-
-        if ((unit->lck + lckGain) > UNIT_LCK_MAX(unit))
-            lckGain = UNIT_LCK_MAX(unit) - unit->lck;
-
-        unit->maxHP += hpGain;
-        unit->pow += powGain;
-        unit->skl += sklGain;
-        unit->spd += spdGain;
-        unit->def += defGain;
-        unit->res += resGain;
-        unit->lck += lckGain;
+        RollLevelUpGains(unit, gains);
+        unit->maxHP = GetLeveledStat(unit->maxHP, gains[UNIT_GROWTH_HP], UNIT_MHP_MAX(unit));
+        unit->pow = GetLeveledStat(unit->pow, gains[UNIT_GROWTH_POW], UNIT_POW_MAX(unit));
+        unit->skl = GetLeveledStat(unit->skl, gains[UNIT_GROWTH_SKL], UNIT_SKL_MAX(unit));
+        unit->spd = GetLeveledStat(unit->spd, gains[UNIT_GROWTH_SPD], UNIT_SPD_MAX(unit));
+        unit->def = GetLeveledStat(unit->def, gains[UNIT_GROWTH_DEF], UNIT_DEF_MAX(unit));
+        unit->res = GetLeveledStat(unit->res, gains[UNIT_GROWTH_RES], UNIT_RES_MAX(unit));
+        unit->lck = GetLeveledStat(unit->lck, gains[UNIT_GROWTH_LCK], UNIT_LCK_MAX(unit));
     }
 }
 

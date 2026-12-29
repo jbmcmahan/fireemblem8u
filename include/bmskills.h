@@ -6,6 +6,20 @@
 struct BattleUnit;
 struct Unit;
 
+enum UnitGrowthStat
+{
+    UNIT_GROWTH_HP,
+    UNIT_GROWTH_POW,
+    UNIT_GROWTH_SKL,
+    UNIT_GROWTH_SPD,
+    UNIT_GROWTH_DEF,
+    UNIT_GROWTH_RES,
+    UNIT_GROWTH_LCK,
+    UNIT_GROWTH_COUNT
+};
+
+void SkillGetLevelUpGrowths(const struct Unit * unit, s16 rates[UNIT_GROWTH_COUNT]);
+
 static inline int SkillDeployIdIsLive(u16 depId)
 {
     return depId != 0 && depId <= 0xFF;

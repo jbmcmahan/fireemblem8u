@@ -7,12 +7,14 @@ struct CharacterData
 {
     u8 number;
     u32 attributes;
+    u8 growthHP, growthPow, growthSkl, growthSpd, growthDef, growthRes, growthLck;
 };
 
 struct ClassData
 {
     u8 number;
     u32 attributes;
+    s8 growthHP, growthPow, growthSkl, growthSpd, growthDef, growthRes, growthLck;
 };
 
 struct Unit

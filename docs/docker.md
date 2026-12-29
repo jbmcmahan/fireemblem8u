@@ -89,6 +89,7 @@ docker compose run --rm -e SKILL_TEST_HACK=crimson-cheer fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=disarming-sigh fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divinely-inspiring fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=energized fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=expertise fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -183,6 +184,11 @@ effects, and healing other units do not. The bonus applies once to
 physical attacks and counters and is shown in map Str display. Magic,
 base Str, and other stats are unchanged. See the Energized playtest
 below.
+
+`expertise` grants Expertise (skill ID 14) to Eirika by character only.
+The grant and multiplier live in `include/skill_grants_catalog_expertise.h`.
+Her next level-up adds one copy of her current class's growth rates to
+her personal rates. See the Expertise playtest for the FE8 adaptation.
 
 `divinely-inspiring` grants Divinely Inspiring (skill ID 12) to Eirika
 by character only, as the Divine Dragon stand-in. The grant and the
@@ -709,6 +715,50 @@ layout changes. New units, ordinary loads, and chapter restarts begin
 with the bit clear, and suspend copies the state word verbatim.
 Base Str, caps, level-ups, staff amount and range, and status slots
 are unchanged.
+
+### Expertise playtest
+
+[Jean's Expertise](https://fe17.triangleattack.com/characters/jean)
+doubles the class contribution to growths in Engage. Regular FE8 level-ups
+use personal growths alone. This adaptation adds only the extra class
+contribution to a holder's rates. The formula for each stat is
+`max(0, personal + (multiplier - 1) * current class growth)`. With a
+multiplier of 2, Eirika's starting rates are as follows, in roll order.
+
+| Growth (%) | HP | Power | Skill | Speed | Defense | Resistance | Luck |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Personal | 70 | 40 | 60 | 60 | 30 | 30 | 60 |
+| Lord | 90 | 45 | 40 | 45 | 15 | 20 | 40 |
+| With Expertise | 160 | 85 | 100 | 105 | 45 | 50 | 100 |
+
+In Pi, run `make test TEST=test_bmskills_adapter_expertise` and
+`fe8-build --playtest default expertise` separately. The built-in smoke
+checks cover combat and AI. To exercise a level-up, use the two ROMs and
+their matching maps in mGBA. Start a fresh Difficult Prologue with a
+disposable save for each run. Coordinates are zero-based.
+
+1. At the first player phase, set only Eirika's EXP byte to 99 (`0x63`)
+   at `gUnitArrayBlue + 0x48 + 0x09`. Have Seth Wait at (7, 5).
+   Move Eirika to (8, 5) and attack the Soldier at (8, 6) with her
+   Rapier. Cancel and reopen the forecast. Both previews should match
+   and leave EXP, stats, and the random number state unchanged.
+2. Confirm the attack. In the tested opening sequence Eirika gains
+   32 EXP and reaches level 2 with 31 EXP in both builds. With rolls
+   of 26, 34, 3, 59, 21, 88, 87, she ends with 17 HP and 5 Luck by
+   default and 18 HP and 6 Luck with Expertise. Both runs end with
+   5 Power, 9 Skill, 10 Speed, 4 Defense, and 1 Resistance.
+3. For a control, restart and set only Seth's EXP to 99 at
+   `gUnitArrayBlue + 0x09`. Have Eirika Wait at (7, 5) and attack the
+   same Soldier with Seth from (8, 5). His gains should match across
+   builds. Giving another character Eirika's class alone grants no bonus.
+
+Battle and direct level-ups use the same rolls. Growth above 100% can
+give multiple points before stat caps apply. Metis's Tome adds five
+points to the first pass only. A blank level gets the usual two retries,
+each stopping at the first gain. The highest granted multiplier wins.
+Repeated grants do not stack. Link Arena and generic class-based enemy
+autoleveling are unaffected. Existing levels and stats are preserved.
+Unit, BattleUnit, regular save, and suspend layouts are unchanged.
 
 ## How tool caching works
 

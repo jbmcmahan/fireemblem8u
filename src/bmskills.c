@@ -40,6 +40,8 @@
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillAuraEffects sMixedFullAuraEffects
 #define sSkillGrants sMixedFullGrants
+#elif defined(EXPERTISE_TEST_HACK)
+#include "skill_grants_catalog_expertise.h"
 #elif defined(ENERGIZED_TEST_HACK)
 #include "skill_grants_catalog_energized.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
@@ -581,6 +583,54 @@ void SkillExpireWaitDefense(struct Unit * unit)
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit)
 {
     return SkillWaitDefenseForUnit(unit, unit != NULL && (unit->state & US_WAIT_DEFENSE));
+}
+
+void SkillGetLevelUpGrowths(const struct Unit * unit, s16 rates[UNIT_GROWTH_COUNT])
+{
+    const struct CharacterData * character;
+    const struct ClassData * klass;
+    int extra;
+    int i;
+
+    if (!rates)
+        return;
+
+    if (!UNIT_IS_VALID(unit))
+    {
+        for (i = 0; i < UNIT_GROWTH_COUNT; i++)
+            rates[i] = 0;
+        return;
+    }
+
+    character = unit->pCharacterData;
+    rates[UNIT_GROWTH_HP]  = character->growthHP;
+    rates[UNIT_GROWTH_POW] = character->growthPow;
+    rates[UNIT_GROWTH_SKL] = character->growthSkl;
+    rates[UNIT_GROWTH_SPD] = character->growthSpd;
+    rates[UNIT_GROWTH_DEF] = character->growthDef;
+    rates[UNIT_GROWTH_RES] = character->growthRes;
+    rates[UNIT_GROWTH_LCK] = character->growthLck;
+
+    klass = unit->pClassData;
+    if (!klass || SKILL_CATALOG_GRANTS_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
+        return;
+
+    extra = SkillClassGrowthMultiplier(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, character->number, klass->number) - 1;
+    if (!extra)
+        return;
+
+    rates[UNIT_GROWTH_HP]  += extra * klass->growthHP;
+    rates[UNIT_GROWTH_POW] += extra * klass->growthPow;
+    rates[UNIT_GROWTH_SKL] += extra * klass->growthSkl;
+    rates[UNIT_GROWTH_SPD] += extra * klass->growthSpd;
+    rates[UNIT_GROWTH_DEF] += extra * klass->growthDef;
+    rates[UNIT_GROWTH_RES] += extra * klass->growthRes;
+    rates[UNIT_GROWTH_LCK] += extra * klass->growthLck;
+
+    for (i = 0; i < UNIT_GROWTH_COUNT; i++)
+        if (rates[i] < 0)
+            rates[i] = 0;
 }
 
 static s32 SkillSelfHealPower(const struct Unit * unit)

@@ -1024,9 +1024,107 @@ static void test_male_foe_hit_catalog_validation(void)
         NULL, 0, good, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0));
 }
 
+static void test_class_growth_uses_strongest_grant_once(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_CLASS_GROWTH, 2 },
+        { 43, SKILL_EFFECT_CLASS_GROWTH, 3 },
+        { 42, SKILL_EFFECT_CLASS_GROWTH, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 3, defs, 2, CHARACTER_SETH, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(2, SkillClassGrowthMultiplier(grants, 3, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(2, SkillClassGrowthMultiplier(grants, 2, defs, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(3, SkillClassGrowthMultiplier(grants, 3, defs, 2, CHARACTER_SETH, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(3, SkillClassGrowthMultiplier(grants, 3, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(3, SkillClassGrowthMultiplier(grants, 3, defs + 1, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+}
+
+static void test_class_growth_neutral_for_empty_or_invalid_inputs(void)
+{
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    static const struct SkillDef def = { 42, SKILL_EFFECT_CLASS_GROWTH, 2 };
+
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(NULL, 0, NULL, 0, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(NULL, 1, &def, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(&grant, 1, NULL, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(&grant, -1, &def, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(&grant, 1, &def, -1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(&grant, 1, &def, 1, CHARACTER_EIRIKA, CLASS_NONE));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(&grant, 1, &def, 1, CHARACTER_EIRIKA, 0x100));
+}
+
+static void test_class_growth_malformed_grants_disable_all_multipliers(void)
+{
+    static const struct SkillDef def = { 42, SKILL_EFFECT_CLASS_GROWTH, 2 };
+    static const struct SkillGrant invalid[] =
+    {
+        { 255, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CHARACTER, 0, 42 },
+        { SKILL_GRANT_CLASS, 0x100, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 0 },
+    };
+    struct SkillGrant grants[3] =
+    {
+        { 0 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { 0 },
+    };
+    unsigned i;
+
+    for (i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++)
+    {
+        grants[0] = grants[2] = invalid[i];
+        TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 2, &def, 1, NULL, 0));
+        TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 2, &def, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+        TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants + 1, 2, &def, 1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    }
+}
+
+static void test_class_growth_requires_unique_granted_multipliers_above_one(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 43 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_CLASS_GROWTH, 2 },
+        { 43, SKILL_EFFECT_CLASS_GROWTH, 3 },
+    };
+    int bonus;
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    for (bonus = -1; bonus <= 1; bonus++)
+    {
+        defs[1].bonus = bonus;
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+        TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 2, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    }
+
+    defs[1] = defs[0];
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_class_growth_uses_strongest_grant_once);
+    RUN_TEST(test_class_growth_neutral_for_empty_or_invalid_inputs);
+    RUN_TEST(test_class_growth_malformed_grants_disable_all_multipliers);
+    RUN_TEST(test_class_growth_requires_unique_granted_multipliers_above_one);
     RUN_TEST(test_male_foe_hit_uses_holder_grant_and_female_flag);
     RUN_TEST(test_male_foe_hit_class_grant_and_duplicate_grants);
     RUN_TEST(test_male_foe_hit_rejects_nonnegative_and_duplicate_defs);
