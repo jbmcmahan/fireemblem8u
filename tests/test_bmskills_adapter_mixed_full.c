@@ -153,9 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(18, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(19, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(26, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -858,6 +858,123 @@ static void test_mixed_generosity_shares_once_and_preserves_energized(void)
     TEST_ASSERT_EQUAL_INT(4, sAddHpAmounts[0]);
 }
 
+static struct BattleUnit MixedItemUnit(int depId, int hpBefore, u16 item)
+{
+    struct BattleUnit bu = {0};
+
+    sUnits[depId].curHP = (s8)hpBefore;
+    bu.unit = sUnits[depId];
+    bu.hpInitial = (s8)hpBefore;
+    bu.weapon = item;
+    return bu;
+}
+
+static void SetupMixedGentleFlower(int holderChar, int holderClass, int holderX, int holderY, int userHp)
+{
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, userHp, 30, US_HAS_MOVED);
+    SetupUnit(2, holderChar, holderClass, holderX, holderY, 3, 16, US_UNSELECTABLE);
+    gActiveUnit = &sUnits[1];
+    gActiveUnitId = 1;
+    gActiveUnitMoveOrigin.x = 1;
+    gActiveUnitMoveOrigin.y = 1;
+    sUnits[1].pow = 17;
+    sUnits[2].pow = 11;
+}
+
+static void ApplyMixedCappedHeal(struct BattleUnit * bu, int depId, s32 amount)
+{
+    struct Unit * live = GetUnit(depId);
+    s32 missing = GetUnitMaxHp(live) - live->curHP;
+
+    if (amount > missing)
+        amount = missing;
+    live->curHP = (s8)(live->curHP + amount);
+    bu->unit.curHP = live->curHP;
+}
+
+static s32 UseMixedGentleFlower(struct BattleUnit * bu, int userHp, int holderX, int holderY)
+{
+    s32 amount;
+
+    SetupMixedGentleFlower(CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, holderX, holderY, userHp);
+    *bu = MixedItemUnit(1, userHp, ITEM_VULNERARY);
+    amount = SkillBattleUnitItemHealAmount(bu, 10);
+    ApplyMixedCappedHeal(bu, 1, amount);
+    SkillOnBattleUnitSelfHeal(bu);
+    sUnits[1].state = bu->unit.state;
+    return amount;
+}
+
+static void test_mixed_gentle_flower_character_class_and_duplicate_grants(void)
+{
+    struct BattleUnit bu;
+
+    SetupMixedGentleFlower(CHARACTER_EIRIKA, CLASS_CAVALIER, 4, 5, 13);
+    bu = MixedItemUnit(1, 13, ITEM_VULNERARY);
+    TEST_ASSERT_EQUAL_INT(12, SkillBattleUnitItemHealAmount(&bu, 10));
+
+    SetupMixedGentleFlower(CHARACTER_FRANZ, CLASS_EIRIKA_LORD, 4, 5, 13);
+    bu = MixedItemUnit(1, 13, ITEM_VULNERARY);
+    TEST_ASSERT_EQUAL_INT(12, SkillBattleUnitItemHealAmount(&bu, 10));
+
+    SetupMixedGentleFlower(CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 13);
+    bu = MixedItemUnit(1, 13, ITEM_VULNERARY);
+    TEST_ASSERT_EQUAL_INT(12, SkillBattleUnitItemHealAmount(&bu, 10));
+    SetupUnit(3, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 6, 4, 12, 16, 0);
+    bu = MixedItemUnit(1, 13, ITEM_VULNERARY);
+    TEST_ASSERT_EQUAL_INT(12, SkillBattleUnitItemHealAmount(&bu, 10));
+
+    SetupMixedGentleFlower(CHARACTER_FRANZ, CLASS_CAVALIER, 4, 5, 13);
+    bu = MixedItemUnit(1, 13, ITEM_VULNERARY);
+    TEST_ASSERT_EQUAL_INT(10, SkillBattleUnitItemHealAmount(&bu, 10));
+}
+
+static void test_mixed_gentle_flower_preserves_cap_sharing_and_energized(void)
+{
+    struct BattleUnit bu;
+    s32 amount;
+
+    amount = UseMixedGentleFlower(&bu, 13, 4, 5);
+    TEST_ASSERT_EQUAL_INT(12, amount);
+    TEST_ASSERT_EQUAL_INT(25, sUnits[1].curHP);
+    TEST_ASSERT_EQUAL_INT(9, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(1, sAddHpCalls);
+    TEST_ASSERT_EQUAL_INT(6, sAddHpAmounts[0]);
+    TEST_ASSERT_EQUAL_HEX32(US_HAS_MOVED | US_ENERGIZED, bu.unit.state);
+    TEST_ASSERT_EQUAL_HEX32(US_HAS_MOVED | US_ENERGIZED, sUnits[1].state);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitEnergizedBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(17, sUnits[1].pow);
+    TEST_ASSERT_EQUAL_INT(11, sUnits[2].pow);
+    TEST_ASSERT_EQUAL_HEX32(US_UNSELECTABLE, sUnits[2].state);
+    bu.unit = sUnits[1];
+    bu.weapon = ITEM_SWORD_IRON;
+    bu.weaponAttributes = IA_WEAPON;
+    TEST_ASSERT_EQUAL_INT(4, SkillBattleUnitEnergizedBonus(&bu, FALSE));
+
+    amount = UseMixedGentleFlower(&bu, 23, 4, 5);
+    TEST_ASSERT_EQUAL_INT(12, amount);
+    TEST_ASSERT_EQUAL_INT(30, sUnits[1].curHP);
+    TEST_ASSERT_EQUAL_INT(6, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(1, sAddHpCalls);
+    TEST_ASSERT_EQUAL_INT(3, sAddHpAmounts[0]);
+    TEST_ASSERT_EQUAL_HEX32(US_HAS_MOVED | US_ENERGIZED, sUnits[1].state);
+
+    amount = UseMixedGentleFlower(&bu, 29, 4, 5);
+    TEST_ASSERT_EQUAL_INT(12, amount);
+    TEST_ASSERT_EQUAL_INT(30, sUnits[1].curHP);
+    TEST_ASSERT_EQUAL_INT(3, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(0, sAddHpCalls);
+    TEST_ASSERT_EQUAL_HEX32(US_HAS_MOVED | US_ENERGIZED, sUnits[1].state);
+
+    amount = UseMixedGentleFlower(&bu, 13, 4, 6);
+    TEST_ASSERT_EQUAL_INT(12, amount);
+    TEST_ASSERT_EQUAL_INT(25, sUnits[1].curHP);
+    TEST_ASSERT_EQUAL_INT(3, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(0, sAddHpCalls);
+    TEST_ASSERT_EQUAL_HEX32(US_HAS_MOVED | US_ENERGIZED, sUnits[1].state);
+}
+
 static void test_mixed_growth_multiplier_uses_only_the_matching_class(void)
 {
     s16 rates[UNIT_GROWTH_COUNT];
@@ -1087,6 +1204,8 @@ int main(void)
     RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);
     RUN_TEST(test_energized_mixed_uses_catalog_amount_alongside_contemplative);
     RUN_TEST(test_mixed_generosity_shares_once_and_preserves_energized);
+    RUN_TEST(test_mixed_gentle_flower_character_class_and_duplicate_grants);
+    RUN_TEST(test_mixed_gentle_flower_preserves_cap_sharing_and_energized);
     RUN_TEST(test_malformed_aura_grants_disable_all_companion_bonuses);
     RUN_TEST(test_mixed_fell_protection_character_class_and_duplicate_sources);
     RUN_TEST(test_mixed_divinely_inspiring_and_fell_protection_stack_once);

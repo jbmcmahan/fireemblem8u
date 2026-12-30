@@ -1433,9 +1433,257 @@ static void test_shared_item_heal_catalog_validation(void)
         grants, 1, defs, 1, NULL, 0));
 }
 
+static void test_item_heal_aura_uses_strongest_grant_once(void)
+{
+    static const struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 25 },
+        { 43, SKILL_EFFECT_ITEM_HEAL_AURA, 50 },
+        { 44, SKILL_EFFECT_ITEM_HEAL_AURA, 75 },
+    };
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 43 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 44 },
+    };
+    static const struct SkillItemHealAuraCandidate candidates[] =
+    {
+        { CHARACTER_EIRIKA, CLASS_PALADIN },
+        { CHARACTER_FRANZ, CLASS_EIRIKA_LORD },
+    };
+    static const struct SkillItemHealAuraCandidate reversed[] =
+    {
+        { CHARACTER_FRANZ, CLASS_EIRIKA_LORD },
+        { CHARACTER_EIRIKA, CLASS_PALADIN },
+    };
+    static const struct SkillDef duplicateDefs[] =
+    {
+        { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 50 },
+    };
+    static const struct SkillGrant duplicateGrants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 42 },
+    };
+    static const struct SkillItemHealAuraCandidate lord =
+    {
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(15, SkillItemHealAuraAmount(
+        grants, 4, defs, 3, candidates, 2, 9));
+    TEST_ASSERT_EQUAL_INT(15, SkillItemHealAuraAmount(
+        grants, 4, defs, 3, reversed, 2, 9));
+    TEST_ASSERT_EQUAL_INT(15, SkillItemHealAuraAmount(
+        grants, 4, defs, 3, candidates, 1, 10));
+    TEST_ASSERT_EQUAL_INT(15, SkillItemHealAuraAmount(
+        duplicateGrants, 2, duplicateDefs, 1, &lord, 1, 10));
+}
+
+static void test_item_heal_aura_rounding_and_neutral_inputs(void)
+{
+    static const struct SkillDef def = { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 50 };
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    static const struct SkillItemHealAuraCandidate candidate =
+    {
+        CHARACTER_EIRIKA, CLASS_PALADIN
+    };
+    static const struct SkillItemHealAuraCandidate other =
+    {
+        CHARACTER_SETH, CLASS_PALADIN
+    };
+    static const struct SkillItemHealAuraCandidate invalid =
+    {
+        0, CLASS_PALADIN
+    };
+    static const struct SkillItemHealAuraCandidate validThenInvalid[] =
+    {
+        { CHARACTER_EIRIKA, CLASS_PALADIN },
+        { 0, CLASS_PALADIN },
+    };
+
+    TEST_ASSERT_EQUAL_INT(15, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 10));
+    TEST_ASSERT_EQUAL_INT(13, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 9));
+    TEST_ASSERT_EQUAL_INT(1, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 1));
+    TEST_ASSERT_EQUAL_INT(148, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 99));
+    TEST_ASSERT_EQUAL_INT(151, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 101));
+    TEST_ASSERT_EQUAL_INT(0, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 0));
+    TEST_ASSERT_EQUAL_INT(-5, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, -5));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        NULL, 0, NULL, 0, NULL, 0, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        NULL, 1, &def, 1, &candidate, 1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, NULL, 1, &candidate, 1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, NULL, 1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, -1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &other, 1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &invalid, 1, 9));
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, validThenInvalid, 2, 9));
+}
+
+static void test_item_heal_aura_rejects_bad_catalogs_in_either_order(void)
+{
+    struct SkillDef defs[3];
+    struct SkillGrant grants[3];
+    struct SkillItemHealAuraCandidate candidate =
+    {
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD
+    };
+    const struct SkillDef good0 = { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 25 };
+    const struct SkillDef good1 = { 43, SKILL_EFFECT_ITEM_HEAL_AURA, 50 };
+    const struct SkillDef bad = { 44, SKILL_EFFECT_ITEM_HEAL_AURA, 0 };
+
+    defs[0] = good0;
+    defs[1] = good1;
+    defs[2] = bad;
+    grants[0] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    grants[1] = (struct SkillGrant){ SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 };
+    grants[2] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 44 };
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 3, defs, 3, NULL, 0));
+
+    defs[0] = bad;
+    defs[1] = good0;
+    defs[2] = good1;
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 3, defs, 3, NULL, 0));
+
+    defs[0] = good0;
+    defs[1] = good1;
+    defs[2] = (struct SkillDef){ 44, SKILL_EFFECT_ITEM_HEAL_AURA, 75 };
+    grants[0] = (struct SkillGrant){ 254, CHARACTER_EIRIKA, 44 };
+    grants[1] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    grants[2] = (struct SkillGrant){ SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 };
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 3, defs, 3, NULL, 0));
+
+    grants[0] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    grants[1] = (struct SkillGrant){ SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 };
+    grants[2] = (struct SkillGrant){ 254, CHARACTER_EIRIKA, 44 };
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 3, defs, 3, NULL, 0));
+
+    grants[2] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 99 };
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 2, &candidate, 1, 9));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        grants, 3, defs, 2, NULL, 0));
+
+    grants[2] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 44 };
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 2, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 2, defs, 3, NULL, 0));
+
+    defs[0] = good0;
+    defs[1] = good0;
+    defs[2] = good1;
+    grants[0] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    grants[1] = (struct SkillGrant){ SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, 43 };
+    grants[2] = grants[0];
+    TEST_ASSERT_EQUAL_INT(9, SkillItemHealAuraAmount(
+        grants, 3, defs, 3, &candidate, 1, 9));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(
+        grants, 3, defs, 3, NULL, 0));
+}
+
+static void test_item_heal_aura_includes_percent_limits_and_saturates(void)
+{
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    static const struct SkillItemHealAuraCandidate candidate = { CHARACTER_EIRIKA, CLASS_EIRIKA_LORD };
+    struct SkillDef def = { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 1 };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(99, SkillItemHealAuraAmount(&grant, 1, &def, 1, &candidate, 1, 99));
+    TEST_ASSERT_EQUAL_INT(101, SkillItemHealAuraAmount(&grant, 1, &def, 1, &candidate, 1, 100));
+
+    def.bonus = 100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(20, SkillItemHealAuraAmount(&grant, 1, &def, 1, &candidate, 1, 10));
+    TEST_ASSERT_EQUAL_INT(0x7FFFFFFF, SkillItemHealAuraAmount(
+        &grant, 1, &def, 1, &candidate, 1, 0x7FFFFFFF));
+}
+
+static void test_item_heal_aura_catalog_validation(void)
+{
+    static const struct SkillDef good[] = { { 42, SKILL_EFFECT_ITEM_HEAL_AURA, 50 } };
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    struct SkillDef defs[2];
+    struct SkillGrant grants[1];
+    int bonus;
+
+    defs[0] = good[0];
+    grants[0] = grant;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    for (bonus = -1; bonus <= 101; bonus++)
+    {
+        if (bonus > 0 && bonus <= 100)
+            continue;
+        defs[0].bonus = (s8)bonus;
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(
+            grants, 1, defs, 1, NULL, 0));
+    }
+    defs[0] = good[0];
+    defs[1] = good[0];
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(
+        grants, 1, defs, 2, NULL, 0));
+    defs[0].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    defs[0] = good[0];
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        NULL, 0, defs, 1, NULL, 0));
+    grants[0].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0] = grant;
+    grants[0].source = 254;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0] = grant;
+    grants[0].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0] = grant;
+    grants[0].ownerId = 0x100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_item_heal_aura_uses_strongest_grant_once);
+    RUN_TEST(test_item_heal_aura_rounding_and_neutral_inputs);
+    RUN_TEST(test_item_heal_aura_rejects_bad_catalogs_in_either_order);
+    RUN_TEST(test_item_heal_aura_includes_percent_limits_and_saturates);
+    RUN_TEST(test_item_heal_aura_catalog_validation);
     RUN_TEST(test_shared_item_heal_uses_highest_matching_percentage_once);
     RUN_TEST(test_shared_item_heal_boundaries_and_invalid_neutral_inputs);
     RUN_TEST(test_shared_item_heal_rejects_bad_catalogs_in_either_order);

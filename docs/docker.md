@@ -97,6 +97,8 @@ docker compose run --rm -e SKILL_TEST_HACK=fairy-tale-folk fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=fell-protection fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=generosity fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=gentle-flower fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -253,6 +255,20 @@ a matching live unit and a fog unit marker. A trap marker alone does
 not qualify. Ally healing happens silently during the user's item
 action. HP and charges persist normally. Unit, BattleUnit, regular save
 and suspend layouts are unchanged.
+
+`gentle-flower` grants Gentle Flower (skill ID 19) to Eirika by character
+only, as Céline's FE8 stand-in. The grant and the +50% amount are in
+`include/skill_grants_catalog_gentle_flower.h`. When a unit uses either
+Vulnerary variant, another living same-faction holder within Manhattan
+distance 1 or 2 of the final item-use tile increases the base recovery by
+`floor(base * strongest percentage / 100)`, before the normal HP cap. At
++50%, 10 becomes 15 and 9 becomes 13. The strongest eligible percentage is
+applied once; duplicate holders and character/class grants do not stack.
+A holder does not benefit from their own skill, so a lone holder gains no
+self-bonus. Elixirs, staves, phase healing, terrain and status items are
+unchanged. The range includes diagonals and uses the tile after movement;
+cancelled or unperformed item actions do nothing. Unit, BattleUnit, regular
+save and suspend layouts are unchanged.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -1000,6 +1016,53 @@ The mixed host fixture grants 50% through both Seth and the Paladin
 class. A gain of 9 heals each eligible ally for 4 once. A gain of 1
 heals for 0. Seth keeps Energized's +4 Attack. Other Paladins share
 healing without gaining Energized.
+
+### Gentle Flower playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_gentle_flower
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default gentle-flower
+```
+
+Use the printed directory for `DIR` to repeat the standard smoke checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/gentle-flower.gba
+```
+
+Start a fresh Difficult Prologue in each build for every route below.
+Coordinates are zero-based. Have Eirika Wait on her tile, then move Seth
+to the indicated tile, choose Item, use his Vulnerary and Wait after
+Canto. Seth starts at 13/30 HP. These routes use only controller inputs.
+
+| Distance | Eirika | Seth | Default HP | Gentle Flower HP |
+| --- | --- | --- | --- | --- |
+| 1 | (6, 5) | (7, 5) | 23 | 28 |
+| 2 straight | (5, 5) | (7, 5) | 23 | 28 |
+| 2 diagonal | (4, 5) | (3, 4) | 23 | 28 |
+| 3 | (4, 5) | (7, 5) | 23 | 23 |
+
+Both builds spend one charge, leaving two. Waiting without using the
+item or cancelling before use leaves Seth at 13 HP with three charges.
+
+For controlled checks, use temporary RAM changes on the adjacent route.
+With Seth at 18/30 HP, the default reaches 28 and Gentle Flower reaches
+30. At 29/30 both reach 30. The alternate Vulnerary or a second nearby
+holder gives the same 23/28 result as the first route. Using the last
+charge removes the item. An Elixir restores 30 HP in both builds. With
+no holder or only Seth holding the skill, a Vulnerary heals him to 23.
+
+For the enemy phase, give enemy slot 130 at (8, 6) a Vulnerary and
+4/20 HP. Give enemy slot 131 Eirika's character identity to grant the
+skill and update the unit map when repositioning it. With the holder
+at (9, 6), the item user stays in place. With the holder at (9, 8),
+allow the item user to move to (9, 7) before healing. Both cases end
+at 14 HP by default and 19 with Gentle Flower. Keep the user at (8, 6)
+and the holder at (7, 8) for a distance-three control. Both end at 14.
 
 ## How tool caching works
 

@@ -39,6 +39,7 @@ void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit);
 void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu);
+s32 SkillBattleUnitItemHealAmount(const struct BattleUnit * bu, s32 baseAmount);
 void SkillExpireEnergized(struct Unit * unit);
 s32 SkillUnitEnergizedBonus(const struct Unit * unit);
 s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats);

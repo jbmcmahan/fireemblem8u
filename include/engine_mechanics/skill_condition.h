@@ -43,6 +43,7 @@ enum
     SKILL_EFFECT_INITIATOR_COUNTER_HIT,
     SKILL_EFFECT_MIXED_PAIR_ATTACK,
     SKILL_EFFECT_SHARED_ITEM_HEAL,
+    SKILL_EFFECT_ITEM_HEAL_AURA,
 };
 
 struct SkillDef
@@ -56,6 +57,14 @@ struct SkillDef
 #define SKILL_HEAL_RANGE_MAX_BONUS 8
 #define SKILL_SHARED_ITEM_HEAL_MIN_BONUS 1
 #define SKILL_SHARED_ITEM_HEAL_MAX_BONUS 100
+#define SKILL_ITEM_HEAL_AURA_MIN_BONUS 1
+#define SKILL_ITEM_HEAL_AURA_MAX_BONUS 100
+
+struct SkillItemHealAuraCandidate
+{
+    u16 charId;
+    u16 classId;
+};
 
 struct SkillCritEffect
 {
@@ -182,6 +191,12 @@ s32 SkillSharedItemHealAmount(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 hpGain);
+
+s32 SkillItemHealAuraAmount(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillItemHealAuraCandidate * candidates, s32 candidateCount,
+    s32 baseAmount);
 
 s32 SkillWaitDefenseBonus(
     const struct SkillGrant * grants, s32 grantCount,

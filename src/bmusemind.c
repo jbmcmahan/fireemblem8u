@@ -501,6 +501,7 @@ void ExecVulneraryItem(ProcPtr proc, int amount) {
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex),
         gActionData.itemSlotIndex);
 
+    amount = SkillBattleUnitItemHealAmount(&gBattleActor, amount);
     AddUnitHp(GetUnit(gActionData.subjectIndex), amount);
 
     gBattleHitIterator->hpChange = gBattleActor.unit.curHP - GetUnitCurrentHp(GetUnit(gActionData.subjectIndex));

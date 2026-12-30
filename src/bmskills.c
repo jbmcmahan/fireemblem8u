@@ -48,6 +48,8 @@
 #include "skill_grants_catalog_energized.h"
 #elif defined(GENEROSITY_TEST_HACK)
 #include "skill_grants_catalog_generosity.h"
+#elif defined(GENTLE_FLOWER_TEST_HACK)
+#include "skill_grants_catalog_gentle_flower.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -734,6 +736,93 @@ void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
         bu->unit.state |= US_ENERGIZED;
 
     SkillShareItemHeal(bu, live, (int)bu->unit.curHP - bu->hpInitial);
+}
+
+static const struct Unit * SkillItemHealAuraAllyAt(int faction, int x, int y)
+{
+    const struct Unit * ally;
+    u8 id;
+
+    if (!gBmMapUnit || !gBmMapUnit[y])
+        return NULL;
+    id = gBmMapUnit[y][x];
+    if (id == 0)
+        id = SkillFogAllyAt(faction, x, y);
+    if (id == 0 || id == 0xFF)
+        return NULL;
+
+    ally = GetUnit(id);
+    if (!SkillAllyOnMap(ally, id) || UNIT_FACTION(ally) != faction
+        || ally->xPos != x || ally->yPos != y)
+        return NULL;
+    return ally;
+}
+
+s32 SkillBattleUnitItemHealAmount(const struct BattleUnit * bu, s32 baseAmount)
+{
+    struct SkillItemHealAuraCandidate candidates[12];
+    struct Unit * live;
+    s32 candidateCount = 0;
+    s32 dx;
+    s32 dy;
+    s32 i;
+    s32 item;
+
+    if (bu == NULL || baseAmount <= 0 || bu->hpInitial <= 0 || bu->unit.curHP <= 0
+        || bu->hpInitial != bu->unit.curHP || !SkillValidBattleUnit(bu)
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return baseAmount;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_ITEM_HEAL_AURA)
+            break;
+    if (i == SKILL_CATALOG_DEFS_COUNT || SKILL_CATALOG_GRANTS_COUNT <= 0)
+        return baseAmount;
+
+    live = GetUnit((u8)bu->unit.index);
+    if (!UNIT_IS_VALID(live) || live->pClassData == NULL
+        || live->index != bu->unit.index
+        || live->pCharacterData != bu->unit.pCharacterData
+        || live->pClassData != bu->unit.pClassData
+        || (live->state & (US_UNAVAILABLE | US_RESCUED)) || !SkillPositionOnMap(live)
+        || live->xPos != bu->unit.xPos || live->yPos != bu->unit.yPos
+        || live->curHP != bu->unit.curHP || live->curHP > GetUnitMaxHp(live))
+        return baseAmount;
+    if ((gActiveUnit != NULL && gActiveUnit != live)
+        || (gActiveUnitId != 0 && (u8)live->index != gActiveUnitId))
+        return baseAmount;
+
+    item = GetItemIndex(bu->weapon);
+    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2)
+        return baseAmount;
+
+    for (dy = -2; dy <= 2; dy++)
+    {
+        for (dx = -2; dx <= 2; dx++)
+        {
+            const struct Unit * ally;
+            s32 distance;
+            s32 x;
+            s32 y;
+
+            distance = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+            if (distance == 0 || distance > 2)
+                continue;
+            x = live->xPos + dx;
+            y = live->yPos + dy;
+            if (x < 0 || x >= gBmMapSize.x || y < 0 || y >= gBmMapSize.y)
+                continue;
+            ally = SkillItemHealAuraAllyAt(UNIT_FACTION(live), x, y);
+            if (ally == NULL || (u8)ally->index == (u8)live->index)
+                continue;
+            candidates[candidateCount].charId = UNIT_CHAR_ID(ally);
+            candidates[candidateCount].classId = UNIT_CLASS_ID(ally);
+            candidateCount++;
+        }
+    }
+
+    return SkillItemHealAuraAmount(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, candidates, candidateCount, baseAmount);
 }
 
 void SkillExpireEnergized(struct Unit * unit)
