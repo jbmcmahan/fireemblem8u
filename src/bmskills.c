@@ -46,6 +46,8 @@
 #include "skill_grants_catalog_expertise.h"
 #elif defined(ENERGIZED_TEST_HACK)
 #include "skill_grants_catalog_energized.h"
+#elif defined(GENEROSITY_TEST_HACK)
+#include "skill_grants_catalog_generosity.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -652,6 +654,59 @@ static s32 SkillSelfHealPower(const struct Unit * unit)
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), TRUE);
 }
 
+static void SkillShareItemHeal(struct BattleUnit * bu, struct Unit * live, s32 hpGain)
+{
+    struct SkillAdjacencyNeighbor neighbors[6];
+    s32 share;
+    s32 neighborCount;
+    s32 i;
+
+    if (hpGain <= 0)
+        return;
+    share = SkillSharedItemHealAmount(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(live), UNIT_CLASS_ID(live), hpGain);
+    if (share <= 0)
+        return;
+    if (live->xPos != bu->unit.xPos || live->yPos != bu->unit.yPos)
+        return;
+
+    SkillAdjacencyCollectNeighbors(bu, NULL, neighbors, 6, &neighborCount);
+    for (i = 0; i < neighborCount; i++)
+    {
+        struct Unit * ally;
+        int depId = (int)neighbors[i].depId;
+        s32 dx;
+        s32 dy;
+        s32 missing;
+        s32 amount;
+
+        if (depId == 0 || depId == 0xFF || depId == (int)(u8)live->index)
+            continue;
+        ally = GetUnit(depId);
+        if (!SkillAllyOnMap(ally, depId))
+            continue;
+        if ((u8)ally->index == (u8)live->index
+            || UNIT_FACTION(ally) != UNIT_FACTION(live)
+            || ally->xPos != neighbors[i].x || ally->yPos != neighbors[i].y)
+            continue;
+
+        dx = (s32)ally->xPos - (s32)live->xPos;
+        dy = (s32)ally->yPos - (s32)live->yPos;
+        if (!((dx == 0 && (dy == 1 || dy == -1))
+            || (dy == 0 && (dx == 1 || dx == -1))))
+            continue;
+
+        missing = GetUnitMaxHp(ally) - ally->curHP;
+        if (missing <= 0)
+            continue;
+        amount = share < missing ? share : missing;
+        if (amount > 0)
+            AddUnitHp(ally, (int)amount);
+    }
+}
+
 void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
 {
     struct Unit * live;
@@ -677,6 +732,8 @@ void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
 
     if (SkillSelfHealPower(&bu->unit) > 0)
         bu->unit.state |= US_ENERGIZED;
+
+    SkillShareItemHeal(bu, live, (int)bu->unit.curHP - bu->hpInitial);
 }
 
 void SkillExpireEnergized(struct Unit * unit)

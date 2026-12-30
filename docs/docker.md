@@ -95,6 +95,8 @@ docker compose run --rm -e SKILL_TEST_HACK=fair-fight fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=fairy-tale-folk fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=fell-protection fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=generosity fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -233,6 +235,24 @@ layouts are unchanged.
 character only, as a Prologue stand-in. Its adjacent aura gives each
 eligible ally +1 Attack and +3 Defense. The owner and both amounts are in
 `include/skill_grants_catalog_fell_protection.h`.
+
+`generosity` grants Generosity (skill ID 18) to Seth by character only.
+Like Citrinne in Engage, he shares healing items with adjacent allies.
+The FE8 version uses the HP he actually regains from either Vulnerary
+or an Elixir. Each eligible ally gains
+`floor(actual HP recovered * highest matching percentage / 100)`,
+capped at that ally's maximum HP. Seth shares 100%. The amount is
+independent for each recipient. Duplicate grants apply once. Recipients
+cannot trigger another share.
+
+Check the four tiles around the item-use position after movement.
+Living, deployed allies of the same faction qualify even after acting.
+Exclude the user, hidden or rescued units, unavailable units and stale
+map entries. In fog, an ally absent from the visible unit map needs both
+a matching live unit and a fog unit marker. A trap marker alone does
+not qualify. Ally healing happens silently during the user's item
+action. HP and charges persist normally. Unit, BattleUnit, regular save
+and suspend layouts are unchanged.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -935,6 +955,51 @@ HP-halving weapons retain their special damage rules. The aura leaves
 map stats, staves, scripted battles, Link Arena, ballista, arena and
 obstacle combat alone. It uses temporary battle data. Unit, BattleUnit,
 regular save and suspend layouts are unchanged.
+
+### Generosity playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_generosity
+make test TEST=test_bmskills_adapter_energized
+make test TEST=test_bmskills_adapter_mixed_full
+make test TEST=test_skill_phase_start
+fe8-build --playtest default generosity
+```
+
+Use the printed directory for `DIR` to repeat the combat smoke checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/generosity.gba
+```
+
+To check item sharing, start a fresh Difficult Prologue in each build.
+Coordinates are zero-based. These steps use normal play.
+
+1. Have Eirika Wait at (4, 5). Move Seth to (2, 4) and Wait. In the
+   tested sequence one enemy attack hits and one misses. Eirika starts
+   turn 2 at 7/16 HP. Seth is at 13/30 HP.
+2. Move Seth to (4, 4), choose Item, use his Vulnerary and Wait in place
+   after Canto. Check Eirika's HP by moving the cursor over her. She
+   stays at 7/16 by default and reaches 16/16 with Generosity. Seth
+   reaches 23/30 and the Vulnerary drops from 3 uses to 2 in both builds.
+3. Repeat from a fresh start, using the item at (3, 4) on turn 2.
+   Eirika is diagonal and stays at 7/16 in both builds. Cancelling
+   before use or choosing Wait instead leaves HP and charges unchanged.
+
+For a controlled turn 1 check, move Eirika to (6, 5) and Wait. Set
+her current HP to 3 in emulator RAM. Move Seth from (4, 4) to (7, 5)
+and use his Vulnerary. Eirika stays at 3 by default and reaches 13
+with Generosity. Repeat with Seth starting at 29/30. His gain of 1
+raises Eirika to 4 with Generosity. Without the HP edit Eirika starts
+at 16/16 and cannot recover any HP.
+
+The mixed host fixture grants 50% through both Seth and the Paladin
+class. A gain of 9 heals each eligible ally for 4 once. A gain of 1
+heals for 0. Seth keeps Energized's +4 Attack. Other Paladins share
+healing without gaining Energized.
 
 ## How tool caching works
 

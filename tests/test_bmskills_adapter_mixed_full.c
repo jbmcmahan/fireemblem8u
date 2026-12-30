@@ -153,9 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(17, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(18, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(22, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -801,6 +801,63 @@ static void test_energized_mixed_uses_catalog_amount_alongside_contemplative(voi
     TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[2]));
 }
 
+static void test_mixed_generosity_shares_once_and_preserves_energized(void)
+{
+    struct BattleUnit bu = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 14, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 3, 16, 0);
+    sUnits[1].curHP = 23;
+    bu.unit = sUnits[1];
+    bu.hpInitial = 14;
+    bu.weapon = ITEM_VULNERARY;
+    SkillOnBattleUnitSelfHeal(&bu);
+    TEST_ASSERT_EQUAL_INT(7, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(1, sAddHpCalls);
+    TEST_ASSERT_EQUAL_INT(4, sAddHpAmounts[0]);
+    TEST_ASSERT_EQUAL_HEX32(US_ENERGIZED, bu.unit.state);
+    sUnits[1].state = bu.unit.state;
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitEnergizedBonus(&sUnits[1]));
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 29, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 3, 16, 0);
+    sUnits[1].curHP = 30;
+    bu.unit = sUnits[1];
+    bu.hpInitial = 29;
+    bu.weapon = ITEM_VULNERARY;
+    SkillOnBattleUnitSelfHeal(&bu);
+    TEST_ASSERT_EQUAL_INT(3, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(0, sAddHpCalls);
+    TEST_ASSERT_EQUAL_HEX32(US_ENERGIZED, bu.unit.state);
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_FRANZ, CLASS_PALADIN, 4, 4, 14, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 3, 16, 0);
+    sUnits[1].curHP = 23;
+    bu.unit = sUnits[1];
+    bu.hpInitial = 14;
+    bu.weapon = ITEM_VULNERARY;
+    SkillOnBattleUnitSelfHeal(&bu);
+    TEST_ASSERT_EQUAL_INT(7, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(1, sAddHpCalls);
+    TEST_ASSERT_EQUAL_INT(4, sAddHpAmounts[0]);
+    TEST_ASSERT_EQUAL_UINT32(0, bu.unit.state);
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_CAVALIER, 4, 4, 14, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 3, 16, 0);
+    sUnits[1].curHP = 23;
+    bu.unit = sUnits[1];
+    bu.hpInitial = 14;
+    bu.weapon = ITEM_VULNERARY;
+    SkillOnBattleUnitSelfHeal(&bu);
+    TEST_ASSERT_EQUAL_INT(7, sUnits[2].curHP);
+    TEST_ASSERT_EQUAL_INT(1, sAddHpCalls);
+    TEST_ASSERT_EQUAL_INT(4, sAddHpAmounts[0]);
+}
+
 static void test_mixed_growth_multiplier_uses_only_the_matching_class(void)
 {
     s16 rates[UNIT_GROWTH_COUNT];
@@ -1029,6 +1086,7 @@ int main(void)
     RUN_TEST(test_energized_rejects_invalid_grants_in_either_order);
     RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);
     RUN_TEST(test_energized_mixed_uses_catalog_amount_alongside_contemplative);
+    RUN_TEST(test_mixed_generosity_shares_once_and_preserves_energized);
     RUN_TEST(test_malformed_aura_grants_disable_all_companion_bonuses);
     RUN_TEST(test_mixed_fell_protection_character_class_and_duplicate_sources);
     RUN_TEST(test_mixed_divinely_inspiring_and_fell_protection_stack_once);

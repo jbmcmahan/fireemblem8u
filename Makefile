@@ -86,12 +86,14 @@ else ifeq ($(SKILL_TEST_HACK),fairy-tale-folk)
 CPPFLAGS += -DFAIRY_TALE_FOLK_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),fell-protection)
 CPPFLAGS += -DFELL_PROTECTION_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),generosity)
+CPPFLAGS += -DGENEROSITY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),disarming-sigh)
 CPPFLAGS += -DDISARMING_SIGH_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, or fell-protection)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, or generosity)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -435,6 +437,9 @@ $(TEST_BUILD)/test_bmskills_adapter_charmer: $(TEST_DIR)/test_bmskills_adapter_c
 
 $(TEST_BUILD)/test_bmskills_adapter_energized: $(TEST_DIR)/test_bmskills_adapter_energized.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DENERGIZED_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_generosity: $(TEST_DIR)/test_bmskills_adapter_generosity.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DGENEROSITY_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_expertise: $(TEST_DIR)/test_bmskills_adapter_expertise.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DEXPERTISE_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

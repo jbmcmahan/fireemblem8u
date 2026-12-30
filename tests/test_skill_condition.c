@@ -1241,9 +1241,205 @@ static void test_class_growth_requires_unique_granted_multipliers_above_one(void
     TEST_ASSERT_EQUAL_INT(1, SkillClassGrowthMultiplier(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
 }
 
+static void test_shared_item_heal_uses_highest_matching_percentage_once(void)
+{
+    static const struct SkillDef defs[] =
+    {
+        { 43, SKILL_EFFECT_SHARED_ITEM_HEAL, 50 },
+        { 44, SKILL_EFFECT_SHARED_ITEM_HEAL, 75 },
+        { 42, SKILL_EFFECT_SHARED_ITEM_HEAL, 25 },
+    };
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 43 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 43 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 44 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 5, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillSharedItemHealAmount(
+        grants, 5, defs, 3, CHARACTER_SETH, CLASS_PALADIN, 9));
+    TEST_ASSERT_EQUAL_INT(6, SkillSharedItemHealAmount(
+        grants, 5, defs, 3, CHARACTER_EIRIKA, CLASS_PALADIN, 9));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 5, defs, 3, CHARACTER_FRANZ, CLASS_CAVALIER, 9));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 5, defs, 3, CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(6, SkillSharedItemHealAmount(
+        grants, 5, defs, 3, CHARACTER_SETH, CLASS_PALADIN, 13));
+}
+
+static void test_shared_item_heal_boundaries_and_invalid_neutral_inputs(void)
+{
+    static const struct SkillDef def = { 42, SKILL_EFFECT_SHARED_ITEM_HEAL, 100 };
+    static const struct SkillDef onePercentDef = { 45, SKILL_EFFECT_SHARED_ITEM_HEAL, 1 };
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 };
+    static const struct SkillGrant onePercentGrant = { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 45 };
+    static const struct SkillGrant other = { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 };
+    struct SkillDef invalidDef;
+
+    TEST_ASSERT_EQUAL_INT(29, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, CHARACTER_SETH, CLASS_PALADIN, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, CHARACTER_SETH, CLASS_PALADIN, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, 0, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, 0x100, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, CHARACTER_SETH, 0, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, 1, CHARACTER_SETH, 0x100, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &other, 1, &def, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        NULL, 0, &def, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, -1, &def, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, NULL, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &def, -1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    TEST_ASSERT_EQUAL_INT(1, SkillSharedItemHealAmount(
+        &onePercentGrant, 1, &onePercentDef, 1, CHARACTER_SETH, CLASS_PALADIN, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &onePercentGrant, 1, &onePercentDef, 1, CHARACTER_SETH, CLASS_PALADIN, 99));
+    TEST_ASSERT_EQUAL_INT(1, SkillSharedItemHealAmount(
+        &onePercentGrant, 1, &onePercentDef, 1, CHARACTER_SETH, CLASS_PALADIN, 101));
+    invalidDef = def;
+    invalidDef.bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &invalidDef, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    invalidDef.bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &invalidDef, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+    invalidDef.bonus = 101;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        &grant, 1, &invalidDef, 1, CHARACTER_SETH, CLASS_PALADIN, 29));
+}
+
+static void test_shared_item_heal_rejects_bad_catalogs_in_either_order(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 42, SKILL_EFFECT_SHARED_ITEM_HEAL, 50 },
+        { 43, SKILL_EFFECT_SHARED_ITEM_HEAL, 75 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 43 },
+    };
+    struct SkillGrant invalid[] =
+    {
+        { 254, CHARACTER_SETH, 42 },
+        { SKILL_GRANT_CHARACTER, 0, 42 },
+        { SKILL_GRANT_CLASS, 0x100, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 99 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 0 },
+    };
+    unsigned i;
+    unsigned slot;
+
+    TEST_ASSERT_EQUAL_INT(6, SkillSharedItemHealAmount(
+        grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    for (i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++)
+    {
+        for (slot = 0; slot < 2; slot++)
+        {
+            struct SkillGrant combined[3];
+
+            combined[slot] = grants[0];
+            combined[slot + 1] = grants[1];
+            combined[slot ? 0 : 2] = invalid[i];
+            TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, SkillValidateCatalog(
+                combined, 3, defs, 2, NULL, 0));
+            TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+                combined, 3, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+        }
+    }
+
+    defs[0].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    defs[0].bonus = 50;
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    defs[1].bonus = 101;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 2, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    defs[1].bonus = 75;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 1, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    defs[1] = defs[0];
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 1, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+    defs[1].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillSharedItemHealAmount(
+        grants, 1, defs, 2, CHARACTER_SETH, CLASS_PALADIN, 9));
+}
+
+static void test_shared_item_heal_catalog_validation(void)
+{
+    static const struct SkillDef good[] = { { 42, SKILL_EFFECT_SHARED_ITEM_HEAL, 100 } };
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 42 };
+    struct SkillDef defs[2];
+    struct SkillGrant grants[1];
+    int bonus;
+
+    defs[0] = good[0];
+    grants[0] = grant;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    for (bonus = -1; bonus <= 101; bonus++)
+    {
+        if (bonus > 0 && bonus < 100)
+            continue;
+        defs[0].bonus = (s8)bonus;
+        if (bonus == 100)
+            continue;
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(
+            grants, 1, defs, 1, NULL, 0));
+    }
+    defs[0] = good[0];
+    defs[1] = good[0];
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(
+        grants, 1, defs, 2, NULL, 0));
+    defs[0].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    defs[0] = good[0];
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        NULL, 0, defs, 1, NULL, 0));
+    grants[0].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0] = grant;
+    grants[0].source = 254;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0] = grant;
+    grants[0].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+    grants[0].ownerId = 0x100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(
+        grants, 1, defs, 1, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_shared_item_heal_uses_highest_matching_percentage_once);
+    RUN_TEST(test_shared_item_heal_boundaries_and_invalid_neutral_inputs);
+    RUN_TEST(test_shared_item_heal_rejects_bad_catalogs_in_either_order);
+    RUN_TEST(test_shared_item_heal_catalog_validation);
     RUN_TEST(test_class_growth_uses_strongest_grant_once);
     RUN_TEST(test_class_growth_neutral_for_empty_or_invalid_inputs);
     RUN_TEST(test_class_growth_malformed_grants_disable_all_multipliers);

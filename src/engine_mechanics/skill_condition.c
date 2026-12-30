@@ -235,6 +235,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             return SKILL_CATALOG_BAD_REF;
         if (defs[j].effectKind != SKILL_EFFECT_ADJACENT_AURA
             && defs[j].effectKind != SKILL_EFFECT_SELF_HEAL_POWER
+            && defs[j].effectKind != SKILL_EFFECT_SHARED_ITEM_HEAL
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -266,7 +267,9 @@ static s8 SkillGrantedBonusesValid(
     {
         if (defs[i].effectKind != kind)
             continue;
-        if (defs[i].skillId == 0 || defs[i].bonus < minimum)
+        if (defs[i].skillId == 0 || defs[i].bonus < minimum
+            || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
+                && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS))
             return 0;
         for (j = 0; j < defCount; j++)
         {
@@ -328,6 +331,38 @@ s32 SkillEnergizedBonus(
     }
 
     return bonus;
+}
+
+s32 SkillSharedItemHealAmount(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 hpGain)
+{
+    s32 percent = 0;
+    s32 i;
+    s32 j;
+
+    if (hpGain <= 0 || charId == 0 || charId > 0xFF || classId == 0 || classId > 0xFF)
+        return 0;
+    if (!SkillGrantedBonusesValid(grants, grantCount, defs, defCount,
+        SKILL_EFFECT_SHARED_ITEM_HEAL, SKILL_SHARED_ITEM_HEAL_MIN_BONUS))
+        return 0;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].skillId == 0)
+            return 0;
+        for (j = i + 1; j < defCount; j++)
+        {
+            if (defs[i].skillId == defs[j].skillId)
+                return 0;
+        }
+        if (defs[i].effectKind == SKILL_EFFECT_SHARED_ITEM_HEAL && defs[i].bonus > percent
+            && SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
+            percent = defs[i].bonus;
+    }
+
+    return (hpGain / 100) * percent + ((hpGain % 100) * percent) / 100;
 }
 
 static s8 SkillOpponentCritEffectValid(const struct SkillCritEffect * effect)
@@ -804,6 +839,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_ADJACENT_AURA
             && defs[i].effectKind != SKILL_EFFECT_WAIT_DEFENSE
             && defs[i].effectKind != SKILL_EFFECT_SELF_HEAL_POWER
+            && defs[i].effectKind != SKILL_EFFECT_SHARED_ITEM_HEAL
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -813,6 +849,12 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         {
             if (defs[i].bonus < SKILL_HEAL_RANGE_MIN_BONUS
                 || defs[i].bonus > SKILL_HEAL_RANGE_MAX_BONUS)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_SHARED_ITEM_HEAL)
+        {
+            if (defs[i].bonus < SKILL_SHARED_ITEM_HEAL_MIN_BONUS
+                || defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
@@ -859,6 +901,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
+            || defs[i].effectKind == SKILL_EFFECT_SHARED_ITEM_HEAL
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)
