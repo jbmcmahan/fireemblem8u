@@ -60,6 +60,8 @@
 #include "skill_grants_catalog_alabaster_duty.h"
 #elif defined(DIVINELY_INSPIRING_TEST_HACK)
 #include "skill_grants_catalog_divinely_inspiring.h"
+#elif defined(FELL_PROTECTION_TEST_HACK)
+#include "skill_grants_catalog_fell_protection.h"
 #elif defined(FAIR_FIGHT_TEST_HACK)
 #include "skill_grants_catalog_fair_fight.h"
 #elif defined(DISARMING_SIGH_TEST_HACK)

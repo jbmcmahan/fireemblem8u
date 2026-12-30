@@ -153,6 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
+    TEST_ASSERT_EQUAL_INT(17, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
+    TEST_ASSERT_EQUAL_INT(22, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -485,6 +488,168 @@ static void test_malformed_aura_grants_disable_all_companion_bonuses(void)
     SkillEvalAuraDelta(grants, 2, defs, 2, effects, 2, &ctx, &ally, 1, 0, &delta);
     TEST_ASSERT_EQUAL_INT(0, delta.attack);
     TEST_ASSERT_EQUAL_INT(0, delta.defense);
+}
+
+static void EvalMixedAuraDelta(struct SkillAuraDelta * delta)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+    struct SkillAdjacencyContext ctx;
+    struct SkillAdjacencyNeighbor neighbors[6];
+    s32 neighborCount;
+
+    actor.unit = sUnits[1];
+    target.unit = sUnits[0x81];
+    ctx.depId = (u16)(u8)actor.unit.index;
+    ctx.charId = UNIT_CHAR_ID(&actor.unit);
+    ctx.classId = UNIT_CLASS_ID(&actor.unit);
+    ctx.x = actor.unit.xPos;
+    ctx.y = actor.unit.yPos;
+    ctx.faction = (u8)UNIT_FACTION(&actor.unit);
+    ctx.isValid = TRUE;
+    SkillAdjacencyCollectNeighbors(&actor, &target, neighbors, 6, &neighborCount);
+    SkillEvalAuraDelta(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT,
+        &ctx, neighbors, neighborCount, (u8)target.unit.index, delta);
+}
+
+static void CheckMixedAuraDelta(short attack, short defense)
+{
+    struct SkillAuraDelta delta;
+
+    EvalMixedAuraDelta(&delta);
+    TEST_ASSERT_EQUAL_INT(attack, delta.attack);
+    TEST_ASSERT_EQUAL_INT(defense, delta.defense);
+}
+
+static void GetMixedAuraBattle(short * attack, short * defense)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    actor.unit = sUnits[1];
+    actor.battleAttack = 20;
+    actor.battleDefense = 10;
+    actor.hpInitial = actor.unit.curHP;
+    actor.weapon = 1;
+    actor.canCounter = 1;
+    target.unit = sUnits[0x81];
+    target.battleAttack = 12;
+    target.battleDefense = 5;
+    target.hpInitial = target.unit.curHP;
+    ApplySkillDivinelyInspiring(&actor, &target);
+    *attack = actor.battleAttack;
+    *defense = actor.battleDefense;
+}
+
+static void CheckMixedAuraBattle(short attack, short defense)
+{
+    short actualAttack;
+    short actualDefense;
+
+    GetMixedAuraBattle(&actualAttack, &actualDefense);
+    TEST_ASSERT_EQUAL_INT(attack, actualAttack);
+    TEST_ASSERT_EQUAL_INT(defense, actualDefense);
+}
+
+static void test_mixed_fell_protection_character_class_and_duplicate_sources(void)
+{
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 5, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_KNOLL, CLASS_SHAMAN, 3, 4, 16, 16, 0);
+    CheckMixedAuraDelta(2, 4);
+    CheckMixedAuraBattle(22, 14);
+
+    sCharacterData[2].number = CHARACTER_FRANZ;
+    CheckMixedAuraDelta(2, 4);
+    CheckMixedAuraBattle(22, 14);
+    sClassData[2].number = CLASS_CAVALIER;
+    CheckMixedAuraDelta(0, 0);
+    CheckMixedAuraBattle(20, 10);
+    sCharacterData[2].number = CHARACTER_KNOLL;
+    CheckMixedAuraDelta(2, 4);
+    CheckMixedAuraBattle(22, 14);
+
+    SetupUnit(3, CHARACTER_FRANZ, CLASS_SHAMAN, 4, 3, 16, 16, 0);
+    CheckMixedAuraDelta(2, 4);
+    CheckMixedAuraBattle(22, 14);
+}
+
+static void test_mixed_divinely_inspiring_and_fell_protection_stack_once(void)
+{
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 5, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    CheckMixedAuraDelta(5, 2);
+    CheckMixedAuraBattle(25, 12);
+
+    SetupUnit(3, CHARACTER_KNOLL, CLASS_SHAMAN, 3, 4, 16, 16, 0);
+    CheckMixedAuraDelta(7, 6);
+    CheckMixedAuraBattle(27, 16);
+    SetupUnit(4, CHARACTER_FRANZ, CLASS_SHAMAN, 4, 3, 16, 16, 0);
+    CheckMixedAuraDelta(7, 6);
+    CheckMixedAuraBattle(27, 16);
+}
+
+static void test_mixed_aura_malformed_companion_grants_are_atomic_in_both_orders(void)
+{
+    struct SkillGrant saved[ARRAY_COUNT(sMixedFullGrants)];
+    struct SkillAuraDelta delta;
+    enum SkillCatalogError error;
+    unsigned i;
+    unsigned end;
+    unsigned kind;
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 5, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_KNOLL, CLASS_SHAMAN, 3, 4, 16, 16, 0);
+    SetupUnit(4, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    memcpy(saved, sMixedFullGrants, sizeof(saved));
+    CheckMixedAuraDelta(7, 6);
+
+    for (i = 0; i < ARRAY_COUNT(saved); i++)
+    {
+        if (saved[i].skillId != SKILL_MIXED_FULL_DIVINELY_INSPIRING
+            && saved[i].skillId != SKILL_MIXED_FULL_FELL_PROTECTION)
+            continue;
+        for (end = 0; end < 2; end++)
+        {
+            unsigned pos = end ? ARRAY_COUNT(saved) - 1 : 0;
+
+            for (kind = 0; kind < 3; kind++)
+            {
+                struct SkillGrant invalid = saved[i];
+                short attack;
+                short defense;
+
+                if (kind == 0)
+                    invalid.source = 254;
+                else
+                    invalid.ownerId = kind == 1 ? 0 : 256;
+                sMixedFullGrants[i] = saved[pos];
+                sMixedFullGrants[pos] = invalid;
+                EvalMixedAuraDelta(&delta);
+                GetMixedAuraBattle(&attack, &defense);
+                error = SkillValidateAuraEffects(
+                    sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+                    sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+                    sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT);
+                memcpy(sMixedFullGrants, saved, sizeof(saved));
+                TEST_ASSERT_NOT_EQUAL(SKILL_CATALOG_OK, error);
+                TEST_ASSERT_EQUAL_INT(0, delta.attack);
+                TEST_ASSERT_EQUAL_INT(0, delta.defense);
+                TEST_ASSERT_EQUAL_INT(20, attack);
+                TEST_ASSERT_EQUAL_INT(10, defense);
+            }
+        }
+    }
+    CheckMixedAuraDelta(7, 6);
+    CheckMixedAuraBattle(27, 16);
 }
 
 static void test_divinely_inspiring_mixed_uses_catalog_amounts_with_other_skills(void)
@@ -865,6 +1030,9 @@ int main(void)
     RUN_TEST(test_energized_requires_valid_companion_definitions_and_grants);
     RUN_TEST(test_energized_mixed_uses_catalog_amount_alongside_contemplative);
     RUN_TEST(test_malformed_aura_grants_disable_all_companion_bonuses);
+    RUN_TEST(test_mixed_fell_protection_character_class_and_duplicate_sources);
+    RUN_TEST(test_mixed_divinely_inspiring_and_fell_protection_stack_once);
+    RUN_TEST(test_mixed_aura_malformed_companion_grants_are_atomic_in_both_orders);
     RUN_TEST(test_divinely_inspiring_mixed_uses_catalog_amounts_with_other_skills);
     RUN_TEST(test_disarming_sigh_mixed_with_isolation_modifier);
     RUN_TEST(test_disarming_sigh_mixed_with_charmer_first_and_repeat);

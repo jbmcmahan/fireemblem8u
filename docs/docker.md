@@ -93,6 +93,8 @@ docker compose run --rm -e SKILL_TEST_HACK=expertise fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=fair-fight fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=fairy-tale-folk fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=fell-protection fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -226,6 +228,11 @@ combatant, does not stack from duplicate grants or multiple holders,
 and does not apply in UI-only stats, scripted battles, ballista,
 arena, or Link Arena. Unit, BattleUnit, regular save, and suspend
 layouts are unchanged.
+
+`fell-protection` grants Fell Protection (skill ID 17) to Eirika by
+character only, as a Prologue stand-in. Its adjacent aura gives each
+eligible ally +1 Attack and +3 Defense. The owner and both amounts are in
+`include/skill_grants_catalog_fell_protection.h`.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -860,6 +867,74 @@ Use temporary RAM fixtures in a fresh Prologue for the following checks.
 
 The bonus uses temporary battle data. Unit, save and suspend layouts
 are unchanged.
+
+### Fell Protection playtest
+
+`fell-protection` grants skill 17 to Eirika by character. An ally on
+the same faction one orthogonal tile away gains +1 Attack and +3
+Defense in ordinary map combat. Use the combatants' projected positions.
+The holder cannot benefit from her own aura or supply it to her opponent.
+Multiple grants or holders of one aura give one bonus. Distinct aura IDs
+add once each.
+
+Already-acted sources count. Dead, rescued, undeployed, unavailable and
+stale map entries do not. In fog a hidden source needs both a unit marker
+and a live ally at the same coordinates. A trap marker alone fails.
+
+Run these commands separately from `/work` in Pi.
+
+```bash
+make test TEST=test_bmskills_adapter_fell_protection
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default fell-protection
+```
+
+To replay a build, use the printed ROM directory for `DIR` and keep
+each ROM with its matching map.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/fell-protection.gba
+```
+
+The smoke check prints Soldier Hit values. For this skill, compare
+`attack` and `defense` in the first entry of `1/seth.json` and
+`2/seth.json` in the printed screenshot directory. Check the same
+fields in `1/eirika.json` and `2/eirika.json` for the self control.
+
+Start a fresh Difficult Prologue for each case. Coordinates are zero-based.
+
+1. Have Eirika wait at (7, 5). Use Seth's Steel Sword from (8, 5)
+   against the Soldier at (8, 6). Seth's Attack / Defense should change
+   from 23 / 11 to 24 / 14. The Soldier stays at 12 / 5. Normal damage
+   per hit changes from 18 to 19 outgoing and from 1 to 0 incoming.
+   Cancel, reopen and resolve. In the stock replay the Soldier missed
+   and lost all 22 HP in both builds.
+2. Have Eirika wait at (6, 5) instead. At distance two, Seth stays at
+   23 / 11 in both builds. A diagonal source should also give no bonus.
+3. Have Seth wait at (7, 5) and Eirika attack from (8, 5). Eirika
+   stays at 12 / 3 because she cannot grant herself the aura.
+4. For a controlled damage check, use temporary RAM changes. Place Seth
+   at (4, 4) with an Iron Sword, the Soldier at (5, 4) with an Iron Axe
+   and Eirika at (3, 4). Remove the enemy at (9, 6) from play. Update
+   the unit map for all four changes. Give both combatants
+   60 HP, 6 Str, 30 Skl, 1 Spd, 4 Def, 3 Res and 16 Lck. Set Seth's
+   sword rank to A. Check for one hit per side at 100 Hit and 0 Crit.
+   In the default build Seth has 12 / 4 and the Soldier has 13 / 6.
+   Seth should lose 9 HP and the Soldier 6. With Fell Protection Seth
+   loses 6 and the Soldier 7. For enemy phase, set the Soldier's movement
+   bonus to −5 so he stays in place. End the turn and compare the AI
+   simulation with the real attack. Moving Eirika to (2, 4) should
+   restore the original damage in either phase.
+
+The mixed host fixture uses test amounts. From a base of 20 / 10, Seth
+gets 22 / 14 with Knoll or a Shaman, 25 / 12 with Eirika and 27 / 16
+with both auras. A second Shaman adds nothing.
+
+A defender unable to counter keeps the Defense bonus. Stone, Luna and
+HP-halving weapons retain their special damage rules. The aura leaves
+map stats, staves, scripted battles, Link Arena, ballista, arena and
+obstacle combat alone. It uses temporary battle data. Unit, BattleUnit,
+regular save and suspend layouts are unchanged.
 
 ## How tool caching works
 
