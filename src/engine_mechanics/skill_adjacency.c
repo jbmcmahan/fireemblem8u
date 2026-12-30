@@ -30,7 +30,14 @@ static s8 SkillAllyInRange(u8 ownerId, s16 x, s16 y, u8 range, const struct Skil
     return distance > 0 && distance <= range;
 }
 
-s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count)
+enum SkillPairRequirement
+{
+    SKILL_PAIR_ANY,
+    SKILL_PAIR_BOTH_FEMALE,
+    SKILL_PAIR_MIXED,
+};
+
+static s8 SkillHasAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count, enum SkillPairRequirement requirement)
 {
     s32 i;
     s32 j;
@@ -49,12 +56,33 @@ s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct Ski
                 continue;
             if (SkillAdjacencyDistance(allies[i].x, allies[i].y, allies[j].x, allies[j].y) != 1)
                 continue;
-            if (SkillAllyInRange(ownerId, x, y, range, &allies[j]))
+            if (!SkillAllyInRange(ownerId, x, y, range, &allies[j]))
+                continue;
+            if (requirement == SKILL_PAIR_ANY)
+                return 1;
+            if (requirement == SKILL_PAIR_BOTH_FEMALE && allies[i].isFemale && allies[j].isFemale)
+                return 1;
+            if (requirement == SKILL_PAIR_MIXED && (!!allies[i].isFemale != !!allies[j].isFemale))
                 return 1;
         }
     }
 
     return 0;
+}
+
+s8 SkillHasAdjacentAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count)
+{
+    return SkillHasAllyPair(ownerId, x, y, range, allies, count, SKILL_PAIR_ANY);
+}
+
+s8 SkillHasFemaleAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count)
+{
+    return SkillHasAllyPair(ownerId, x, y, range, allies, count, SKILL_PAIR_BOTH_FEMALE);
+}
+
+s8 SkillHasMixedAllyPair(u8 ownerId, s16 x, s16 y, u8 range, const struct SkillAllyPosition * allies, s32 count)
+{
+    return SkillHasAllyPair(ownerId, x, y, range, allies, count, SKILL_PAIR_MIXED);
 }
 
 static s8 SkillAdjacencyNeighborIsAvailable(const struct SkillAdjacencyContext * ctx, const struct SkillAdjacencyNeighbor * neighbor)

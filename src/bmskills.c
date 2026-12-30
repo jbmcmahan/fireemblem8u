@@ -27,6 +27,7 @@
 #define SKILL_CATALOG_PHASE_COUNT SKILL_MIXED_FULL_PHASE_COUNT
 #define SKILL_CATALOG_ADJACENCY_COUNT SKILL_MIXED_FULL_ADJACENCY_COUNT
 #define SKILL_CATALOG_PAIR_GUARD_COUNT SKILL_MIXED_FULL_PAIR_GUARD_COUNT
+#define SKILL_CATALOG_PAIR_ATTACK_COUNT SKILL_MIXED_FULL_PAIR_ATTACK_COUNT
 #define SKILL_CATALOG_ISOLATION_COUNT SKILL_MIXED_FULL_ISOLATION_COUNT
 #define SKILL_CATALOG_INITIATOR_COUNT SKILL_MIXED_FULL_INITIATOR_COUNT
 #define SKILL_CATALOG_AURA_COUNT SKILL_MIXED_FULL_AURA_COUNT
@@ -36,6 +37,7 @@
 #define sSkillPhaseEffects sMixedFullPhaseEffects
 #define sSkillAdjacencyEffects sMixedFullAdjacencyEffects
 #define sSkillPairGuardEffects sMixedFullPairGuardEffects
+#define sSkillPairAttackEffects sMixedFullPairAttackEffects
 #define sSkillIsolationEffects sMixedFullIsolationEffects
 #define sSkillInitiatorEffects sMixedFullInitiatorEffects
 #define sSkillAuraEffects sMixedFullAuraEffects
@@ -64,6 +66,8 @@
 #include "skill_grants_catalog_disarming_sigh.h"
 #elif defined(CRIMSON_CHEER_TEST_HACK)
 #include "skill_grants_catalog_crimson_cheer.h"
+#elif defined(FAIRY_TALE_FOLK_TEST_HACK)
+#include "skill_grants_catalog_fairy_tale_folk.h"
 #elif defined(ADMIRATION_TEST_HACK)
 #include "skill_grants_catalog_admiration.h"
 #elif defined(CURIOUS_DANCE_TEST_HACK)
@@ -77,6 +81,11 @@
 #ifndef SKILL_CATALOG_PAIR_GUARD_COUNT
 #define SKILL_CATALOG_PAIR_GUARD_COUNT 0
 #define sSkillPairGuardEffects ((const struct SkillPairGuardEffect *)NULL)
+#endif
+
+#ifndef SKILL_CATALOG_PAIR_ATTACK_COUNT
+#define SKILL_CATALOG_PAIR_ATTACK_COUNT 0
+#define sSkillPairAttackEffects ((const struct SkillPairAttackEffect *)NULL)
 #endif
 
 #ifndef SKILL_CATALOG_AURA_COUNT
@@ -972,7 +981,7 @@ static s8 SkillAllyOnMap(const struct Unit * ally, int id)
 
     x = ally->xPos;
     y = ally->yPos;
-    if (!gBmMapUnit[y])
+    if (!gBmMapUnit || !gBmMapUnit[y])
         return FALSE;
     if (gBmMapUnit[y][x])
         return gBmMapUnit[y][x] == id;
@@ -982,7 +991,7 @@ static s8 SkillAllyOnMap(const struct Unit * ally, int id)
         && gBmMapHidden && gBmMapHidden[y] && (gBmMapHidden[y][x] & HIDDEN_BIT_UNIT);
 }
 
-static s32 SkillCollectGuardAllies(const struct Unit * owner, const struct Unit * foe,
+static s32 SkillCollectPairAllies(const struct Unit * owner, const struct Unit * foe,
     struct SkillAllyPosition * allies)
 {
     int first;
@@ -990,6 +999,8 @@ static s32 SkillCollectGuardAllies(const struct Unit * owner, const struct Unit 
     s32 count = 0;
     int id;
 
+    if (owner == NULL || foe == NULL || allies == NULL)
+        return 0;
     if (!SkillRosterFactionSlots(UNIT_FACTION(owner), &first, &slots))
         return 0;
 
@@ -998,26 +1009,74 @@ static s32 SkillCollectGuardAllies(const struct Unit * owner, const struct Unit 
         const struct Unit * ally = GetUnit(id);
 
         if (id == (u8)owner->index || id == (u8)foe->index || !SkillAllyOnMap(ally, id)
-            || !(UNIT_CATTRIBUTES(ally) & CA_FEMALE))
+            || UNIT_FACTION(ally) != UNIT_FACTION(owner))
             continue;
         // The attacker can occupy a different tile in a forecast or AI simulation.
         if (ally->xPos == foe->xPos && ally->yPos == foe->yPos)
             continue;
 
+        if (count >= SKILL_ROSTER_MAX_SLOTS)
+            break;
         allies[count].depId = id;
         allies[count].x = ally->xPos;
         allies[count].y = ally->yPos;
+        allies[count].isFemale = (UNIT_CATTRIBUTES(ally) & CA_FEMALE) != 0;
         count++;
     }
 
     return count;
 }
 
-static s32 SkillPairGuardReduction(const struct Unit * owner, const struct Unit * foe)
+static s8 SkillPairCombatantsValid(const struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    if (gBmSt.gameStateBits & BM_FLAG_LINKARENA)
+        return FALSE;
+    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || !gBmMapUnit
+        || actor->unit.curHP <= 0 || target->unit.curHP <= 0
+        || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit))
+        return FALSE;
+    return TRUE;
+}
+
+static s8 SkillPairCatalogValid(void)
+{
+    return SkillValidateFullCatalogWithPairEffectsAndAura(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
+        sSkillPhaseEffects, SKILL_CATALOG_PHASE_COUNT,
+        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+        sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
+        sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
+        sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT,
+        sSkillPairAttackEffects, SKILL_CATALOG_PAIR_ATTACK_COUNT,
+        sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT) == SKILL_CATALOG_OK;
+}
+
+static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
+{
+    int item;
+
+    if (!bu->canCounter || bu->weapon == 0 || bu->battleAttack == 0xFF
+        || !(bu->weaponAttributes & IA_WEAPON) || (bu->weaponAttributes & IA_STAFF))
+        return FALSE;
+
+    item = bu->weapon;
+    if (GetItemIndex(item) == ITEM_MONSTER_STONE
+        || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
+        return FALSE;
+    return TRUE;
+}
+
+static void SkillApplyPairEffects(struct BattleUnit * bu, const struct Unit * foe,
+    s8 includeAttacks)
 {
     struct SkillAllyPosition allies[SKILL_ROSTER_MAX_SLOTS];
+    const struct Unit * owner = &bu->unit;
     s32 count = -1;
-    s32 best = 0;
+    s32 bestDefense = 0;
+    s32 bestAttack = 0;
     s32 i;
 
     for (i = 0; i < SKILL_CATALOG_PAIR_GUARD_COUNT; i++)
@@ -1027,32 +1086,52 @@ static s32 SkillPairGuardReduction(const struct Unit * owner, const struct Unit 
         if (!SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
             UNIT_CHAR_ID(owner), UNIT_CLASS_ID(owner), guard->skillId))
             continue;
-
         if (count < 0)
-            count = SkillCollectGuardAllies(owner, foe, allies);
-        if (guard->reduction > best && SkillHasAdjacentAllyPair(
+            count = SkillCollectPairAllies(owner, foe, allies);
+        if (guard->reduction > bestDefense && SkillHasFemaleAllyPair(
             (u8)owner->index, owner->xPos, owner->yPos, guard->range, allies, count))
-            best = guard->reduction;
+            bestDefense = guard->reduction;
     }
 
-    return best;
+    if (includeAttacks && SKILL_CATALOG_PAIR_ATTACK_COUNT > 0 && SkillPairAttackWeaponEligible(bu))
+    {
+        for (i = 0; i < SKILL_CATALOG_PAIR_ATTACK_COUNT; i++)
+        {
+            const struct SkillPairAttackEffect * attack = &sSkillPairAttackEffects[i];
+
+            if (!SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                UNIT_CHAR_ID(owner), UNIT_CLASS_ID(owner), attack->skillId))
+                continue;
+            if (count < 0)
+                count = SkillCollectPairAllies(owner, foe, allies);
+            if (attack->attackBonus > bestAttack && SkillHasMixedAllyPair(
+                (u8)owner->index, owner->xPos, owner->yPos, attack->range, allies, count))
+                bestAttack = attack->attackBonus;
+        }
+    }
+
+    bu->battleDefense += (short)bestDefense;
+    bu->battleAttack += (short)bestAttack;
+}
+
+void ApplySkillPairCombatEffects(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if ((SKILL_CATALOG_PAIR_GUARD_COUNT == 0 && SKILL_CATALOG_PAIR_ATTACK_COUNT == 0)
+        || !SkillPairCombatantsValid(actor, target) || !SkillPairCatalogValid())
+        return;
+
+    SkillApplyPairEffects(actor, &target->unit, TRUE);
+    SkillApplyPairEffects(target, &actor->unit, TRUE);
 }
 
 void ApplySkillPairGuards(struct BattleUnit * actor, struct BattleUnit * target)
 {
-    if (SKILL_CATALOG_PAIR_GUARD_COUNT == 0 || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
-        return;
-    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
-        || actor->unit.index == target->unit.index || !gBmMapUnit
-        || actor->unit.curHP <= 0 || target->unit.curHP <= 0
-        || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit))
-        return;
-    if (SkillValidatePairGuards(sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
-        sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT) != SKILL_CATALOG_OK)
+    if (SKILL_CATALOG_PAIR_GUARD_COUNT == 0
+        || !SkillPairCombatantsValid(actor, target) || !SkillPairCatalogValid())
         return;
 
-    actor->battleDefense += SkillPairGuardReduction(&actor->unit, &target->unit);
-    target->battleDefense += SkillPairGuardReduction(&target->unit, &actor->unit);
+    SkillApplyPairEffects(actor, &target->unit, FALSE);
+    SkillApplyPairEffects(target, &actor->unit, FALSE);
 }
 
 struct SkillRosterFillContext
@@ -1234,7 +1313,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
 
     commitContext.queue = &displayQueue;
 
-    result = SkillRunPhaseHealing(
+    result = SkillRunPhaseHealingWithPairAttacks(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         sSkillCritEffects, SKILL_CATALOG_CRIT_COUNT,
@@ -1243,6 +1322,7 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
         sSkillIsolationEffects, SKILL_CATALOG_ISOLATION_COUNT,
         sSkillInitiatorEffects, SKILL_CATALOG_INITIATOR_COUNT,
         sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT,
+        sSkillPairAttackEffects, SKILL_CATALOG_PAIR_ATTACK_COUNT,
         sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT,
         activeFaction,
         SkillPhaseStartRosterBuildLive, NULL,

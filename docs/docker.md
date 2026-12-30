@@ -91,6 +91,8 @@ docker compose run --rm -e SKILL_TEST_HACK=divinely-inspiring fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=energized fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=expertise fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=fair-fight fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=fairy-tale-folk fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -819,6 +821,45 @@ In each of `gBattleActor` and `gBattleTarget`, read `weapon` at `0x48`
 as an unsigned halfword and `canCounter` at `0x52` as one byte. The
 next byte holds the weapon triangle Hit modifier. Raw Hit, Avoid and
 effective Hit are signed halfwords at `0x60`, `0x62` and `0x64`.
+
+### Fairy-Tale Folk playtest
+
+`fairy-tale-folk` grants skill 16 to Seth by character. The two-tile range
+and +2 Attack are in `include/skill_grants_catalog_fairy_tale_folk.h`.
+Two distinct living, deployed allies of Seth's faction must each be one
+or two tiles from his combat position by Manhattan distance. They must
+share an edge with each other. Exactly one needs `CA_FEMALE` on the
+character or class. An unflagged ally counts as male. The holder's own
+gender is irrelevant. Already-acted allies count. Rescued allies do not.
+
+In Pi, run `fe8-build --playtest default fairy-tale-folk`. The stock
+Difficult Prologue has only two blue units, so the builds should agree.
+Use temporary RAM fixtures in a fresh Prologue for the following checks.
+
+1. Have Eirika wait at (7, 5). Give the Soldier at (8, 6) 60 HP and
+   place an already-acted blue Franz at (6, 5) on both the roster and
+   unit map. Attack from (8, 5) with Seth's Steel Sword. Attack should
+   rise from 23 to 25 and first-hit damage from 18 to 20. Seth's
+   Defense stays 11 and the Soldier keeps 12 Attack and 5 Defense.
+   Cancel and reopen the forecast. Check live units and RNG for changes,
+   then confirm actual damage. A second male ally at (7, 4) adds nothing.
+2. With just one extra ally, put Franz at (8, 4) instead for a diagonal
+   pair. Or move Eirika to (6, 5) and Franz to (5, 5) so Franz is out
+   of range. Test two female allies and two male allies separately.
+   Each control should give 23 Attack and 18 damage.
+3. Repeat on enemy phase with Seth able to counter. Confirm the AI
+   forecast and real combat use the same +2. Try moving a holder into
+   and out of range. In fog, a hidden red ally with a live unit marker
+   still counts. A trap marker alone or a stale occupant must fail.
+4. Check physical and magical attacks, an unarmed foe and a follow-up.
+   Each legal strike uses the modified Attack once, including both Brave
+   strikes. Check normal critical multiplication, damage limits and
+   durability. Stone, HP-halving weapons and no-counter sentinels keep
+   their original results. Staff actions, map-only stats, scripted
+   battles, obstacles, ballista, arena and Link Arena are excluded.
+
+The bonus uses temporary battle data. Unit, save and suspend layouts
+are unchanged.
 
 ## How tool caching works
 

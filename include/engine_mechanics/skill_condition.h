@@ -41,6 +41,7 @@ enum
     SKILL_EFFECT_SELF_HEAL_POWER,
     SKILL_EFFECT_CLASS_GROWTH,
     SKILL_EFFECT_INITIATOR_COUNTER_HIT,
+    SKILL_EFFECT_MIXED_PAIR_ATTACK,
 };
 
 struct SkillDef
@@ -90,6 +91,13 @@ struct SkillPairGuardEffect
     u16 skillId;
     u8 range;
     u8 reduction;
+};
+
+struct SkillPairAttackEffect
+{
+    u16 skillId;
+    u8 range;
+    s8 attackBonus;
 };
 
 struct SkillAuraEffect
@@ -202,6 +210,22 @@ enum SkillCatalogError SkillValidateAuraEffects(
 enum SkillCatalogError SkillValidatePairGuards(
     const struct SkillDef * defs, s32 defCount,
     const struct SkillPairGuardEffect * guards, s32 guardCount);
+
+enum SkillCatalogError SkillValidatePairAttacks(
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillPairAttackEffect * attacks, s32 attackCount);
+
+enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount,
+    const struct SkillPairAttackEffect * attacks, s32 attackCount,
+    const struct SkillAuraEffect * auraEffects, s32 auraEffectCount);
 
 enum SkillCatalogError SkillValidateFullCatalogWithPairGuardsAndAura(
     const struct SkillGrant * grants, s32 grantCount,

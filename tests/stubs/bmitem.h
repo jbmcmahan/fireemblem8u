@@ -2,6 +2,7 @@
 #define FE8U_HOST_STUB_BMITEM_H
 
 #include "global.h"
+#include "constants/items.h"
 
 struct Unit;
 
@@ -14,10 +15,19 @@ enum
     IA_MAGICDAMAGE = (1 << 6),
 };
 
+enum
+{
+    WPN_EFFECT_HPHALVE = 3,
+};
+
 int GetItemHpBonus(int item);
 u16 GetUnitEquippedWeapon(struct Unit * unit);
 int GetItemIndex(int item);
 int GetItemMaxRange(int item);
 int GetItemEncodedRange(int item);
+static inline int GetItemWeaponEffect(int item)
+{
+    return (item & 0xFF) == ITEM_DARK_ECLIPSE ? WPN_EFFECT_HPHALVE : 0;
+}
 
 #endif

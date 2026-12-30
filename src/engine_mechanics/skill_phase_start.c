@@ -106,7 +106,7 @@ static enum SkillPhaseStartResult SkillPhaseStartPlanAdd(struct SkillPhaseChange
     return SKILL_PHASE_START_OK;
 }
 
-enum SkillPhaseStartResult SkillRunPhaseHealing(
+enum SkillPhaseStartResult SkillRunPhaseHealingWithPairAttacks(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     const struct SkillCritEffect * critEffects, s32 critEffectCount,
@@ -115,6 +115,7 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
     const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
     const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
     const struct SkillPairGuardEffect * guards, s32 guardCount,
+    const struct SkillPairAttackEffect * attacks, s32 attackCount,
     const struct SkillAuraEffect * auraEffects, s32 auraEffectCount,
     u8 activeFaction,
     SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext,
@@ -140,7 +141,7 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
     if (phaseEffects == NULL)
         return SKILL_PHASE_START_INVALID_CATALOG;
 
-    if (SkillValidateFullCatalogWithPairGuardsAndAura(
+    if (SkillValidateFullCatalogWithPairEffectsAndAura(
             grants, grantCount, defs, defCount,
             critEffects, critEffectCount,
             phaseEffects, phaseEffectCount,
@@ -148,6 +149,7 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
             isolationEffects, isolationEffectCount,
             initiatorEffects, initiatorEffectCount,
             guards, guardCount,
+            attacks, attackCount,
             auraEffects, auraEffectCount) != SKILL_CATALOG_OK)
         return SKILL_PHASE_START_INVALID_CATALOG;
 
@@ -243,4 +245,35 @@ enum SkillPhaseStartResult SkillRunPhaseHealing(
         commitHp(plan[i].depId, plan[i].delta, commitContext);
 
     return SKILL_PHASE_START_OK;
+}
+
+enum SkillPhaseStartResult SkillRunPhaseHealing(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    const struct SkillCritEffect * critEffects, s32 critEffectCount,
+    const struct SkillPhaseEffect * phaseEffects, s32 phaseEffectCount,
+    const struct SkillAdjacencyEffect * adjacencyEffects, s32 adjacencyEffectCount,
+    const struct SkillIsolationEffect * isolationEffects, s32 isolationEffectCount,
+    const struct SkillInitiatorEffect * initiatorEffects, s32 initiatorEffectCount,
+    const struct SkillPairGuardEffect * guards, s32 guardCount,
+    const struct SkillAuraEffect * auraEffects, s32 auraEffectCount,
+    u8 activeFaction,
+    SkillPhaseStartRosterBuild rosterBuild, void * rosterBuildContext,
+    SkillPhaseStartUnitProbe probe, void * probeContext,
+    SkillPhaseStartApplyCheck applyCheck, void * applyContext,
+    SkillPhaseStartCommitHp commitHp, void * commitContext,
+    struct SkillTargetCandidate * roster, s32 rosterCapacity,
+    u16 * owners, s32 ownerCapacity,
+    struct SkillPhaseOffer * scratch, s32 scratchCapacity,
+    struct SkillPhaseChange * changes, s32 changeCapacity,
+    struct SkillPhaseChange * plan, s32 planCapacity)
+{
+    return SkillRunPhaseHealingWithPairAttacks(
+        grants, grantCount, defs, defCount, critEffects, critEffectCount,
+        phaseEffects, phaseEffectCount, adjacencyEffects, adjacencyEffectCount,
+        isolationEffects, isolationEffectCount, initiatorEffects, initiatorEffectCount,
+        guards, guardCount, NULL, 0, auraEffects, auraEffectCount, activeFaction,
+        rosterBuild, rosterBuildContext, probe, probeContext, applyCheck, applyContext,
+        commitHp, commitContext, roster, rosterCapacity, owners, ownerCapacity,
+        scratch, scratchCapacity, changes, changeCapacity, plan, planCapacity);
 }

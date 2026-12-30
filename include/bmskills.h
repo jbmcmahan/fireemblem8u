@@ -27,6 +27,7 @@ static inline int SkillDeployIdIsLive(u16 depId)
 
 void ApplySkillRawCritBonus(struct BattleUnit *bu);
 void ApplySkillPairGuards(struct BattleUnit * actor, struct BattleUnit * target);
+void ApplySkillPairCombatEffects(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleUnit *other);
 void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target);
 s8 SkillUnitUsesOpponentHistory(const struct Unit * unit);

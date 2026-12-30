@@ -153,7 +153,7 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairGuardsAndAura(
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
         sMixedFullCritEffects, SKILL_MIXED_FULL_CRIT_COUNT,
@@ -162,6 +162,7 @@ static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
         sMixedFullIsolationEffects, SKILL_MIXED_FULL_ISOLATION_COUNT,
         sMixedFullInitiatorEffects, SKILL_MIXED_FULL_INITIATOR_COUNT,
         sMixedFullPairGuardEffects, SKILL_MIXED_FULL_PAIR_GUARD_COUNT,
+        sMixedFullPairAttackEffects, SKILL_MIXED_FULL_PAIR_ATTACK_COUNT,
         sMixedFullAuraEffects, SKILL_MIXED_FULL_AURA_COUNT));
 }
 
@@ -750,6 +751,109 @@ static void test_fair_fight_stacks_with_isolation_and_blinding_flash_for_one_ini
     TEST_ASSERT_EQUAL_INT(15, foe.battleAvoidRate);
 }
 
+static void SetupPairFormation(void)
+{
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 30, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 3, 4, 16, 16, 0);
+    SetupUnit(3, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 2, 4, 16, 16, 0);
+    SetupUnit(4, CHARACTER_FRANZ, CLASS_CAVALIER, 2, 3, 16, 16, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 5, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sCharacterData[3].attributes = CA_FEMALE;
+}
+
+static struct BattleUnit ResolvePairFormation(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+
+    actor.unit = sUnits[1];
+    actor.weapon = 1;
+    actor.weaponAttributes = IA_WEAPON | IA_MAGIC;
+    actor.canCounter = 1;
+    actor.battleAttack = 20;
+    actor.battleDefense = 10;
+    target.unit = sUnits[0x81];
+    target.battleAttack = 0xFF;
+    target.battleDefense = 5;
+    ApplySkillPairCombatEffects(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(0xFF, target.battleAttack);
+    TEST_ASSERT_EQUAL_INT(5, target.battleDefense);
+    return actor;
+}
+
+static void test_three_allies_enable_both_pair_effects_once_with_duplicate_grants(void)
+{
+    struct BattleUnit actor;
+    struct BattleUnit target = {0};
+
+    SetupPairFormation();
+    actor = ResolvePairFormation();
+    TEST_ASSERT_EQUAL_INT(25, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(14, actor.battleDefense);
+
+    target.unit = sUnits[0x81];
+    ApplySkillDivinelyInspiring(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(30, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(16, actor.battleDefense);
+
+    sUnits[4].state = US_DEAD;
+    actor = ResolvePairFormation();
+    TEST_ASSERT_EQUAL_INT(20, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(14, actor.battleDefense);
+
+    sUnits[4].state = 0;
+    sUnits[2].state = US_RESCUED;
+    actor = ResolvePairFormation();
+    TEST_ASSERT_EQUAL_INT(25, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(10, actor.battleDefense);
+}
+
+static void test_class_only_pair_attack_uses_configured_range_and_amount(void)
+{
+    struct BattleUnit actor;
+
+    SetupPairFormation();
+    sCharacterData[1].number = CHARACTER_KYLE;
+    actor = ResolvePairFormation();
+    TEST_ASSERT_EQUAL_INT(25, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(10, actor.battleDefense);
+
+    sMapRows[4][4] = 0;
+    sUnits[1].yPos = 5;
+    sMapRows[5][4] = 1;
+    actor = ResolvePairFormation();
+    TEST_ASSERT_EQUAL_INT(20, actor.battleAttack);
+    TEST_ASSERT_EQUAL_INT(10, actor.battleDefense);
+}
+
+static void test_invalid_pair_grant_disables_both_bonuses(void)
+{
+    unsigned i;
+    unsigned checked = 0;
+
+    SetupPairFormation();
+    for (i = 0; i < ARRAY_COUNT(sMixedFullGrants); i++)
+    {
+        struct SkillGrant * grant = &sMixedFullGrants[i];
+        struct SkillGrant saved = *grant;
+        struct BattleUnit actor;
+
+        if (grant->skillId != SKILL_MIXED_FULL_ADMIRATION
+            && grant->skillId != SKILL_MIXED_FULL_FAIRY_TALE_FOLK)
+            continue;
+
+        grant->ownerId = 0;
+        actor = ResolvePairFormation();
+        *grant = saved;
+        TEST_ASSERT_EQUAL_INT(20, actor.battleAttack);
+        TEST_ASSERT_EQUAL_INT(10, actor.battleDefense);
+        checked++;
+    }
+    TEST_ASSERT_EQUAL_INT(3, checked);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -770,6 +874,9 @@ int main(void)
     RUN_TEST(test_mixed_initiator_penalty_stacks_with_target_isolation);
     RUN_TEST(test_mixed_full_catalog_validates_with_all_effect_tables);
     RUN_TEST(test_mixed_pair_guard_uses_catalog_range_and_reduction_alongside_blood_fury);
+    RUN_TEST(test_three_allies_enable_both_pair_effects_once_with_duplicate_grants);
+    RUN_TEST(test_class_only_pair_attack_uses_configured_range_and_amount);
+    RUN_TEST(test_invalid_pair_grant_disables_both_bonuses);
     RUN_TEST(test_mixed_full_phase_heals_wounded_seth_once_in_prologue_setup);
     RUN_TEST(test_mixed_full_wounded_seth_adjacent_to_eirika_gets_blood_fury_plus_adjacency);
     RUN_TEST(test_mixed_full_eirika_adjacent_to_seth_gets_adjacency_only);

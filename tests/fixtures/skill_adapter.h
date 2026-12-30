@@ -96,6 +96,15 @@ int GetItemIndex(int item)
     return item & 0xFF;
 }
 
+#ifndef FE8U_HOST_STUB_BMITEM_H
+int GetItemWeaponEffect(int item)
+{
+    if (GetItemIndex(item) == ITEM_DARK_ECLIPSE)
+        return WPN_EFFECT_HPHALVE;
+    return 0;
+}
+#endif
+
 int GetItemMaxRange(int item)
 {
     (void)item;

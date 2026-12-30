@@ -210,7 +210,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
         if (!(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA)))
         {
             ApplySkillInitiatorEffects(&gBattleActor, &gBattleTarget);
-            ApplySkillPairGuards(&gBattleActor, &gBattleTarget);
+            ApplySkillPairCombatEffects(&gBattleActor, &gBattleTarget);
             ApplySkillOpponentEffects(&gBattleActor, &gBattleTarget,
                 (gBattleStats.config & (BATTLE_CONFIG_REAL | BATTLE_CONFIG_SIMULATE)) == BATTLE_CONFIG_REAL);
             ApplySkillFairFight(&gBattleActor, &gBattleTarget);
