@@ -46,6 +46,8 @@
 #include "skill_grants_catalog_expertise.h"
 #elif defined(ENERGIZED_TEST_HACK)
 #include "skill_grants_catalog_energized.h"
+#elif defined(GET_BEHIND_ME_TEST_HACK)
+#include "skill_grants_catalog_get_behind_me.h"
 #elif defined(GENEROSITY_TEST_HACK)
 #include "skill_grants_catalog_generosity.h"
 #elif defined(GENTLE_FLOWER_TEST_HACK)
@@ -738,12 +740,13 @@ void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
     SkillShareItemHeal(bu, live, (int)bu->unit.curHP - bu->hpInitial);
 }
 
-static const struct Unit * SkillItemHealAuraAllyAt(int faction, int x, int y)
+static struct Unit * SkillAllyAt(int faction, int x, int y)
 {
-    const struct Unit * ally;
+    struct Unit * ally;
     u8 id;
 
-    if (!gBmMapUnit || !gBmMapUnit[y])
+    if (x < 0 || x >= gBmMapSize.x || y < 0 || y >= gBmMapSize.y
+        || !gBmMapUnit || !gBmMapUnit[y])
         return NULL;
     id = gBmMapUnit[y][x];
     if (id == 0)
@@ -810,9 +813,7 @@ s32 SkillBattleUnitItemHealAmount(const struct BattleUnit * bu, s32 baseAmount)
                 continue;
             x = live->xPos + dx;
             y = live->yPos + dy;
-            if (x < 0 || x >= gBmMapSize.x || y < 0 || y >= gBmMapSize.y)
-                continue;
-            ally = SkillItemHealAuraAllyAt(UNIT_FACTION(live), x, y);
+            ally = SkillAllyAt(UNIT_FACTION(live), x, y);
             if (ally == NULL || (u8)ally->index == (u8)live->index)
                 continue;
             candidates[candidateCount].charId = UNIT_CHAR_ID(ally);
@@ -840,21 +841,242 @@ s32 SkillUnitEnergizedBonus(const struct Unit * unit)
     return SkillSelfHealPower(unit);
 }
 
-s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats)
+static s8 SkillBattleUnitPhysicalPowerWeaponEligible(const struct BattleUnit * bu, s8 uiStats)
 {
     if (bu == NULL || bu->weapon == 0 || (bu->unit.state & US_IN_BALLISTA)
         || !(bu->weaponAttributes & IA_WEAPON) || (bu->weaponAttributes & (IA_MAGIC | IA_STAFF)))
-        return 0;
+        return FALSE;
 
     if (bu->weaponAttributes & IA_MAGICDAMAGE)
     {
         int item = GetItemIndex(bu->weapon);
 
         if (!uiStats || (item != ITEM_SWORD_LIGHTBRAND && item != ITEM_SWORD_WINDSWORD))
-            return 0;
+            return FALSE;
     }
 
+    return TRUE;
+}
+
+s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats)
+{
+    if (!SkillBattleUnitPhysicalPowerWeaponEligible(bu, uiStats))
+        return 0;
+
     return SkillUnitEnergizedBonus(&bu->unit);
+}
+
+static s8 SkillGetBehindMeDeploymentValid(u8 id)
+{
+    int first;
+    s32 slots;
+
+    if (id == 0 || (id & 0xC0) == FACTION_PURPLE)
+        return FALSE;
+    if (!SkillRosterFactionSlots((int)(id & 0xC0), &first, &slots) || slots <= 0)
+        return FALSE;
+
+    return (int)id >= first && (int)id < first + slots;
+}
+
+static s8 SkillGetBehindMeHolderValid(const struct Unit * unit)
+{
+    struct Unit * live;
+    u8 id;
+
+    if (!SkillValidMapUnit(unit) || unit->curHP <= 0 || (unit->state & US_IN_BALLISTA))
+        return FALSE;
+
+    id = (u8)unit->index;
+    if (!SkillGetBehindMeDeploymentValid(id))
+        return FALSE;
+
+    live = GetUnit((int)id);
+    if (!UNIT_IS_VALID(live) || live->pClassData == NULL
+        || UNIT_CHAR_ID(live) == 0 || UNIT_CLASS_ID(live) == CLASS_NONE
+        || live->curHP <= 0
+        || (live->state & (US_UNAVAILABLE | US_RESCUED | US_IN_BALLISTA))
+        || live->pCharacterData != unit->pCharacterData
+        || live->pClassData != unit->pClassData || (u8)live->index != id)
+        return FALSE;
+
+    return TRUE;
+}
+
+static s8 SkillGetBehindMeSelectedUnit(const struct Unit * unit, u8 id)
+{
+    if (gActiveUnit != NULL && gActiveUnit != unit)
+        return FALSE;
+    if (gActiveUnitId != 0 && gActiveUnitId != id)
+        return FALSE;
+
+    return gActiveUnit == unit || gActiveUnitId == id;
+}
+
+static s8 SkillGetBehindMeUnitsAllied(int left, int right)
+{
+    // AreUnitsAllied compares deployment ID faction bits; blue and green
+    // therefore count as allied even though their exact factions differ.
+    return (left & FACTION_RED) == (right & FACTION_RED);
+}
+
+static struct Unit * SkillGetBehindMeCombatantValid(const struct BattleUnit * bu, s8 initiator)
+{
+    struct Unit * live;
+    u8 id;
+    u8 mapId;
+
+    if (!SkillValidBattleUnit(bu) || bu->unit.curHP <= 0
+        || !SkillPositionOnMap(&bu->unit) || !SkillGetBehindMeDeploymentValid((u8)bu->unit.index))
+        return NULL;
+
+    id = (u8)bu->unit.index;
+    live = GetUnit((int)id);
+    if (!UNIT_IS_VALID(live) || live->pClassData == NULL
+        || UNIT_CHAR_ID(live) == 0 || UNIT_CLASS_ID(live) == CLASS_NONE
+        || live->pCharacterData != bu->unit.pCharacterData
+        || live->pClassData != bu->unit.pClassData || (u8)live->index != id
+        || live->curHP != bu->unit.curHP || live->xPos != bu->unit.xPos
+        || live->yPos != bu->unit.yPos
+        // Self-heal and this skill use temporary battle/roster state bits.
+        || ((live->state ^ bu->unit.state) & ~(US_ENERGIZED | US_GET_BEHIND_ME)) != 0
+        || (live->state & (US_UNAVAILABLE | US_RESCUED)))
+        return NULL;
+
+    if ((live->state & US_BIT9) && (!gPlaySt.chapterVisionRange || UNIT_FACTION(live) != FACTION_RED))
+        return NULL;
+    if (!initiator)
+        return SkillAllyOnMap(live, id) ? live : NULL;
+
+    // The active red unit can retain its fog flag from the tile it left.
+    if ((live->state & US_IN_BALLISTA) || !gBmMapUnit || !gBmMapUnit[live->yPos])
+        return NULL;
+    mapId = gBmMapUnit[live->yPos][live->xPos];
+    if (mapId == id)
+        return (live->state & US_HIDDEN) ? NULL : live;
+
+    // A selected unit can have a temporary empty map cell while its
+    // destination is being committed. It must still be the active unit.
+    if (mapId != 0 || !(live->state & (US_HIDDEN | US_UNSELECTABLE))
+        || !SkillGetBehindMeSelectedUnit(live, id))
+        return NULL;
+
+    return live;
+}
+
+static s8 SkillGetBehindMeCatalogConfigured(void)
+{
+    s32 i;
+    s32 j;
+
+    if (SKILL_CATALOG_DEFS_COUNT <= 0 || SKILL_CATALOG_GRANTS_COUNT <= 0)
+        return FALSE;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+    {
+        if (sSkillDefs[i].effectKind != SKILL_EFFECT_ALLY_ATTACKED_POWER
+            || sSkillDefs[i].bonus <= 0)
+            continue;
+        for (j = 0; j < SKILL_CATALOG_GRANTS_COUNT; j++)
+            if (sSkillGrants[j].skillId == sSkillDefs[i].skillId)
+                return TRUE;
+    }
+
+    return FALSE;
+}
+
+void SkillExpireGetBehindMe(struct Unit * unit)
+{
+    if (unit != NULL)
+        unit->state &= ~US_GET_BEHIND_ME;
+}
+
+s32 SkillUnitGetBehindMeBonus(const struct Unit * unit)
+{
+    if (unit == NULL || !(unit->state & US_GET_BEHIND_ME)
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillGetBehindMeCatalogConfigured())
+        return 0;
+
+    if (!SkillGetBehindMeHolderValid(unit))
+        return 0;
+
+    return SkillGetBehindMeBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), TRUE);
+}
+
+void SkillOnAllyAttacked(const struct BattleUnit * actor, const struct BattleUnit * target, s8 realCombat)
+{
+    struct Unit * liveActor;
+    struct Unit * liveTarget;
+    struct Unit * holder;
+    u8 actorId;
+    u8 targetId;
+    u8 id;
+    s32 dx;
+    s32 dy;
+    s32 x;
+    s32 y;
+
+    if (!realCombat || !SkillGetBehindMeCatalogConfigured()
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return;
+
+    if (actor == NULL || target == NULL || actor->weapon == 0
+        || !(actor->weaponAttributes & IA_WEAPON) || (actor->weaponAttributes & IA_STAFF))
+        return;
+
+    liveActor = SkillGetBehindMeCombatantValid(actor, TRUE);
+    liveTarget = SkillGetBehindMeCombatantValid(target, FALSE);
+    if (liveActor == NULL || liveTarget == NULL)
+        return;
+
+    actorId = (u8)actor->unit.index;
+    targetId = (u8)target->unit.index;
+    if (actorId == targetId
+        || (actor->unit.xPos == target->unit.xPos && actor->unit.yPos == target->unit.yPos))
+        return;
+
+    // Hostility is checked separately from the exact-faction aura below.
+    if (SkillGetBehindMeUnitsAllied((u8)liveActor->index, (u8)liveTarget->index))
+        return;
+
+    // Inspect only the defender's bounded 2-tile Manhattan neighborhood.
+    // Visible cells use their map ID directly; only fogged empty cells need
+    // the roster scan in SkillFogAllyAt.
+    for (dy = -2; dy <= 2; dy++)
+    {
+        for (dx = -2; dx <= 2; dx++)
+        {
+            if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) > 2
+                || (dx == 0 && dy == 0))
+                continue;
+
+            x = target->unit.xPos + dx;
+            y = target->unit.yPos + dy;
+            holder = SkillAllyAt(UNIT_FACTION(liveTarget), x, y);
+            if (holder == NULL || (holder->state & US_IN_BALLISTA))
+                continue;
+
+            id = (u8)holder->index;
+            if (id == actorId || id == targetId || !SkillGetBehindMeDeploymentValid(id))
+                continue;
+
+            if (SkillGetBehindMeBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+                UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder), TRUE) > 0)
+                holder->state |= US_GET_BEHIND_ME;
+        }
+    }
+}
+
+s32 SkillBattleUnitGetBehindMeBonus(const struct BattleUnit * bu, s8 uiStats)
+{
+    if (!SkillBattleUnitPhysicalPowerWeaponEligible(bu, uiStats)
+        || GetItemIndex(bu->weapon) == ITEM_MONSTER_STONE)
+        return 0;
+
+    return SkillUnitGetBehindMeBonus(&bu->unit);
 }
 
 void ApplySkillInitiatorEffects(const struct BattleUnit * actor, struct BattleUnit * target)

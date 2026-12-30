@@ -255,7 +255,7 @@ enum
     US_BIT27 = (1 << 27),
     US_WAIT_DEFENSE = (1 << 28),
     US_ENERGIZED = (1 << 29),
-    // = (1 << 30),
+    US_GET_BEHIND_ME = (1u << 30),
     // = (1 << 31),
 
     // Helpers

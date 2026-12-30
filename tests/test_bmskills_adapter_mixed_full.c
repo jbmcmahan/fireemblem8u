@@ -153,9 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(19, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(20, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(26, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(28, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1193,6 +1193,69 @@ static void test_invalid_pair_grant_disables_both_bonuses(void)
     TEST_ASSERT_EQUAL_INT(3, checked);
 }
 
+static void test_get_behind_me_mixed_character_class_and_duplicate_sources(void)
+{
+    struct BattleUnit bu = {0};
+
+    TEST_ASSERT_EQUAL_INT(20, SKILL_GET_BEHIND_ME);
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_FRANZ, CLASS_CAVALIER, TRUE));
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 4, 16, 16, US_GET_BEHIND_ME);
+    bu.unit = sUnits[1];
+    bu.weapon = ITEM_SWORD_IRON;
+    bu.weaponAttributes = IA_WEAPON;
+    TEST_ASSERT_EQUAL_INT(5, SkillBattleUnitGetBehindMeBonus(&bu, FALSE));
+    TEST_ASSERT_EQUAL_UINT32(US_GET_BEHIND_ME, bu.unit.state);
+}
+
+static void test_get_behind_me_and_energized_stack_and_expire_independently(void)
+{
+    struct BattleUnit bu = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 13, 30,
+              US_ENERGIZED | US_GET_BEHIND_ME | US_WAIT_DEFENSE);
+    sUnits[1].pow = 10;
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitEnergizedBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(5, SkillUnitGetBehindMeBonus(&sUnits[1]));
+    bu.unit = sUnits[1];
+    bu.weapon = ITEM_SWORD_IRON;
+    bu.weaponAttributes = IA_WEAPON;
+    TEST_ASSERT_EQUAL_INT(4, SkillBattleUnitEnergizedBonus(&bu, FALSE));
+    TEST_ASSERT_EQUAL_INT(5, SkillBattleUnitGetBehindMeBonus(&bu, FALSE));
+    TEST_ASSERT_EQUAL_INT(9, SkillBattleUnitEnergizedBonus(&bu, FALSE)
+                          + SkillBattleUnitGetBehindMeBonus(&bu, FALSE));
+    TEST_ASSERT_EQUAL_INT(10, sUnits[1].pow);
+
+    SkillExpireEnergized(&sUnits[1]);
+    TEST_ASSERT_EQUAL_HEX32(US_GET_BEHIND_ME | US_WAIT_DEFENSE, sUnits[1].state);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitEnergizedBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(5, SkillUnitGetBehindMeBonus(&sUnits[1]));
+    bu.unit = sUnits[1];
+    TEST_ASSERT_EQUAL_INT(0, SkillBattleUnitEnergizedBonus(&bu, FALSE));
+    TEST_ASSERT_EQUAL_INT(5, SkillBattleUnitGetBehindMeBonus(&bu, FALSE));
+
+    SkillExpireGetBehindMe(&sUnits[1]);
+    bu.unit = sUnits[1];
+    TEST_ASSERT_EQUAL_HEX32(US_WAIT_DEFENSE, sUnits[1].state);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitGetBehindMeBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(0, SkillBattleUnitGetBehindMeBonus(&bu, FALSE));
+    SkillExpireWaitDefense(&sUnits[1]);
+    TEST_ASSERT_EQUAL_UINT32(0, sUnits[1].state);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1232,5 +1295,7 @@ int main(void)
     RUN_TEST(test_mixed_full_isolated_eirika_gets_hit_and_avoid_modifiers);
     RUN_TEST(test_mixed_full_blocked_eirika_keeps_raw_stats);
     RUN_TEST(test_mixed_full_adjacency_adds_avoid_and_crit_without_isolation);
+    RUN_TEST(test_get_behind_me_mixed_character_class_and_duplicate_sources);
+    RUN_TEST(test_get_behind_me_and_energized_stack_and_expire_independently);
     return UNITY_END();
 }

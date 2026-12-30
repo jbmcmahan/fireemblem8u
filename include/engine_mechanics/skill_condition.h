@@ -44,6 +44,7 @@ enum
     SKILL_EFFECT_MIXED_PAIR_ATTACK,
     SKILL_EFFECT_SHARED_ITEM_HEAL,
     SKILL_EFFECT_ITEM_HEAL_AURA,
+    SKILL_EFFECT_ALLY_ATTACKED_POWER,
 };
 
 struct SkillDef
@@ -186,6 +187,11 @@ s32 SkillEnergizedBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 energized);
+
+s32 SkillGetBehindMeBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 active);
 
 s32 SkillSharedItemHealAmount(
     const struct SkillGrant * grants, s32 grantCount,

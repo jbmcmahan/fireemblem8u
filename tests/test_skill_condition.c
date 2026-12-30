@@ -11,6 +11,13 @@
 #include "fixtures/skill_grants_catalog_invalid.h"
 #include "fixtures/skill_grants_catalog_mixed.h"
 
+#ifndef TRUE
+#define TRUE 1
+#endif
+#ifndef FALSE
+#define FALSE 0
+#endif
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -1676,6 +1683,170 @@ static void test_item_heal_aura_catalog_validation(void)
         grants, 1, defs, 1, NULL, 0));
 }
 
+static void test_get_behind_me_strongest_grant_once_in_both_orders(void)
+{
+    const struct SkillDef defs[] =
+    {
+        { 20, SKILL_EFFECT_ALLY_ATTACKED_POWER, 3 },
+        { 21, SKILL_EFFECT_ALLY_ATTACKED_POWER, 5 },
+        { 22, SKILL_EFFECT_ALLY_ATTACKED_POWER, 4 },
+    };
+    const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 20 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 21 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 20 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 22 },
+    };
+    struct SkillDef reversedDefs[3];
+    struct SkillGrant reversedGrants[4];
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        reversedDefs[i] = defs[2 - i];
+    for (i = 0; i < 4; i++)
+        reversedGrants[i] = grants[3 - i];
+
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        reversedGrants, 4, reversedDefs, 3, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(3, SkillGetBehindMeBonus(
+        grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillGetBehindMeBonus(
+        grants, 4, defs, 3, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+        grants, 4, defs, 3, CHARACTER_FRANZ, CLASS_CAVALIER, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+        grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_PALADIN, FALSE));
+}
+
+static void test_get_behind_me_neutral_bounds_and_malformed_definitions(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 20, SKILL_EFFECT_ALLY_ATTACKED_POWER, 3 },
+        { 21, SKILL_EFFECT_ALLY_ATTACKED_POWER, 5 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 20 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 21 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(NULL, 0, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 0, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, NULL, 0, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, -1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, -1, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, 0, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, 0x100, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, 0, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, 0x100, TRUE));
+
+    defs[1].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].skillId = 20;
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].skillId = 21;
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+}
+
+static void test_get_behind_me_rejects_bad_grants_atomically_in_both_orders(void)
+{
+    const struct SkillDef defs[] =
+    {
+        { 20, SKILL_EFFECT_ALLY_ATTACKED_POWER, 3 },
+        { 21, SKILL_EFFECT_ALLY_ATTACKED_POWER, 5 },
+    };
+    const struct SkillGrant good[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 20 },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 21 },
+    };
+    struct SkillGrant grants[3];
+    struct SkillDef reversedDefs[2];
+    s32 i;
+    s32 order;
+
+    for (order = 0; order < 2; order++)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            grants[i] = good[order ? 1 - i : i];
+            reversedDefs[i] = defs[order ? 1 - i : i];
+        }
+
+        for (i = 0; i < 2; i++)
+        {
+            struct SkillGrant saved = grants[i];
+
+            grants[i].source = 254;
+            TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+            grants[i] = saved;
+            grants[i].ownerId = 0;
+            TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+            grants[i] = saved;
+            grants[i].ownerId = 0x100;
+            TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+            grants[i] = saved;
+        }
+
+        grants[2] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 99 };
+        if (order)
+        {
+            grants[2] = grants[0];
+            grants[0].skillId = 99;
+        }
+        TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
+            grants, 3, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 3, reversedDefs, 2, NULL, 0));
+    }
+
+    TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(good, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+}
+
+static void test_get_behind_me_catalog_and_full_validation(void)
+{
+    struct SkillDef defs[] = { { 20, SKILL_EFFECT_ALLY_ATTACKED_POWER, 3 } };
+    struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 20 } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
+        grants, 1, defs, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0,
+        NULL, 0, NULL, 0, NULL, 0));
+
+    defs[0].effectKind = 255;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_KIND, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].effectKind = SKILL_EFFECT_ALLY_ATTACKED_POWER;
+    defs[0].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].bonus = 3;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(NULL, 0, defs, 1, NULL, 0));
+    grants[0].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].skillId = 20;
+    grants[0].source = 254;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].source = SKILL_GRANT_CHARACTER;
+    grants[0].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].ownerId = 0x100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1762,5 +1933,9 @@ int main(void)
     RUN_TEST(test_unknown_effect_kind_rejected);
     RUN_TEST(test_known_effect_kinds_still_valid);
     RUN_TEST(test_null_table_with_positive_count_rejected);
+    RUN_TEST(test_get_behind_me_strongest_grant_once_in_both_orders);
+    RUN_TEST(test_get_behind_me_neutral_bounds_and_malformed_definitions);
+    RUN_TEST(test_get_behind_me_rejects_bad_grants_atomically_in_both_orders);
+    RUN_TEST(test_get_behind_me_catalog_and_full_validation);
     return UNITY_END();
 }

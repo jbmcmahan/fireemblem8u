@@ -216,6 +216,8 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillFairFight(&gBattleActor, &gBattleTarget);
             ApplySkillDisarmingSigh(&gBattleActor, &gBattleTarget);
             ApplySkillDivinelyInspiring(&gBattleActor, &gBattleTarget);
+            SkillOnAllyAttacked(&gBattleActor, &gBattleTarget,
+                (gBattleStats.config & (BATTLE_CONFIG_REAL | BATTLE_CONFIG_SIMULATE)) == BATTLE_CONFIG_REAL);
         }
     }
 
@@ -602,8 +604,12 @@ void ComputeBattleUnitAttack(struct BattleUnit* attacker, struct BattleUnit* def
     if ((gBattleStats.config & BATTLE_CONFIG_BIT2)
         || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
             && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))))
+    {
         attacker->battleAttack += SkillBattleUnitEnergizedBonus(attacker,
             (gBattleStats.config & BATTLE_CONFIG_BIT2) != 0);
+        attacker->battleAttack += SkillBattleUnitGetBehindMeBonus(attacker,
+            (gBattleStats.config & BATTLE_CONFIG_BIT2) != 0);
+    }
 
     if (GetItemIndex(attacker->weapon) == ITEM_MONSTER_STONE)
         attacker->battleAttack = 0;

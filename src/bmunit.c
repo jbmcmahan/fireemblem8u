@@ -321,7 +321,12 @@ int GetUnitMapDefense(struct Unit * unit)
 
 int GetUnitMapPower(struct Unit * unit)
 {
-    return GetUnitPower(unit) + (UnitHasMagicRank(unit) ? 0 : SkillUnitEnergizedBonus(unit));
+    int power = GetUnitPower(unit);
+
+    if (UnitHasMagicRank(unit))
+        return power;
+
+    return power + SkillUnitEnergizedBonus(unit) + SkillUnitGetBehindMeBonus(unit);
 }
 
 inline int GetUnitResistance(struct Unit* unit) {
@@ -1154,7 +1159,10 @@ void ClearActiveFactionGrayedStates(void) {
         struct Unit* unit = GetUnit(i);
 
         if (UNIT_IS_VALID(unit))
+        {
             unit->state = unit->state &~ (US_UNSELECTABLE | US_HAS_MOVED | US_HAS_MOVED_AI);
+            SkillExpireGetBehindMe(unit);
+        }
     }
 }
 

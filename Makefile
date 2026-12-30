@@ -78,6 +78,8 @@ else ifeq ($(SKILL_TEST_HACK),divinely-inspiring)
 CPPFLAGS += -DDIVINELY_INSPIRING_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),energized)
 CPPFLAGS += -DENERGIZED_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),get-behind-me)
+CPPFLAGS += -DGET_BEHIND_ME_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),expertise)
 CPPFLAGS += -DEXPERTISE_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),fair-fight)
@@ -95,7 +97,7 @@ CPPFLAGS += -DDISARMING_SIGH_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, or gentle-flower)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, or gentle-flower)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -439,6 +441,9 @@ $(TEST_BUILD)/test_bmskills_adapter_charmer: $(TEST_DIR)/test_bmskills_adapter_c
 
 $(TEST_BUILD)/test_bmskills_adapter_energized: $(TEST_DIR)/test_bmskills_adapter_energized.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DENERGIZED_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_get_behind_me: $(TEST_DIR)/test_bmskills_adapter_get_behind_me.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DGET_BEHIND_ME_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_generosity: $(TEST_DIR)/test_bmskills_adapter_generosity.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DGENEROSITY_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

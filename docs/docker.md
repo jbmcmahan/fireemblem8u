@@ -99,6 +99,8 @@ docker compose run --rm -e SKILL_TEST_HACK=fell-protection fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=generosity fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=gentle-flower fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=get-behind-me fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -269,6 +271,40 @@ self-bonus. Elixirs, staves, phase healing, terrain and status items are
 unchanged. The range includes diagonals and uses the tile after movement;
 cancelled or unperformed item actions do nothing. Unit, BattleUnit, regular
 save and suspend layouts are unchanged.
+
+`get-behind-me` grants Get Behind Me! (skill ID 20) to Eirika by
+character only, as Alcryst's Prologue stand-in. The grant and the +3
+amount are in `include/skill_grants_catalog_get_behind_me.h`; the default
+catalog remains empty. When a foe initiates ordinary real map combat
+against an ally, every other living, deployed holder of the defender's
+exact faction within Manhattan distance 1 or 2 of the defender gains +3
+temporary Strength. Diagonals, acted holders and multiple holders count;
+the attacker and defender do not. A foe attacking a holder can still
+activate other holders. The trigger does not depend on a hit, damage, a
+counter, or survival of the opening strike, and counters, follow-ups and
+Brave hits do not retrigger it.
+
+Only real attacks activate the bonus. Forecasts and AI simulations
+can read an existing bonus. It affects later physical attacks and
+counters in the same phase, survives the holder's next phase start
+and expires when that faction finishes its phase. Movement, Wait,
+Canto, fighting and the victim's death do not consume it. The bonus
+stacks with Energized without changing base Strength or weapon might.
+Map Str uses the existing `UnitHasMagicRank` filter. Battle stats and
+UI forecasts share Energized's physical weapon check. Tomes, staves,
+magical attacks, unarmed attacks and ballistae receive no combat bonus.
+Repeated attacks and duplicate grants do not stack.
+
+A red attacker emerging from fog can still carry the fog flag from its
+previous tile. An unseen defender is valid when the hidden map marks a
+unit on that tile. A trap by itself does not qualify. A normal attack
+on someone riding a ballista can trigger a nearby holder's bonus.
+Ballista attacks are excluded, as are holders currently riding one.
+
+The temporary flag uses bit 30 of the existing unit state word.
+No Unit, BattleUnit or save layout changes are required. The regular
+save whitelist omits this flag. Suspend preserves the full state word.
+Chapter cleanup clears the flag.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -1063,6 +1099,57 @@ at (9, 6), the item user stays in place. With the holder at (9, 8),
 allow the item user to move to (9, 7) before healing. Both cases end
 at 14 HP by default and 19 with Gentle Flower. Keep the user at (8, 6)
 and the holder at (7, 8) for a distance-three control. Both end at 14.
+
+### Get Behind Me! playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_get_behind_me
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default get-behind-me
+```
+
+Substitute the printed directory for `DIR` to repeat the combat checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/get-behind-me.gba
+```
+
+Start a fresh Difficult Prologue in each build for every route. Use
+zero-based coordinates. Have Seth Wait at (7,5), then have Eirika Wait
+on the indicated tile. Two enemies attack Seth. Check Eirika's Atk on
+the Items page of the status screen on turn 2.
+
+| Eirika | Distance | Default | Get Behind Me! |
+| --- | ---: | ---: | ---: |
+| (6,5) | 1 | 11 | 14 |
+| (5,5) | 2 | 11 | 14 |
+| (4,5) | 3 | 11 | 11 |
+
+Eirika's base Strength remains 4. Ending the phase without another
+attack leaves turn-3 Atk at 11 in both builds. To test a direct attack
+on the holder, swap the first route's positions. With Seth at (6,5)
+and Eirika at (7,5), the enemies attack Eirika. Her Atk stays at 11.
+
+On the adjacent route, reset at the start of blue turn 2 and choose
+Resume Chapter. The enabled build should still show 14 Atk. End the
+phase and verify normal expiry. Restart Chapter should return to turn 1
+with the flag clear. Use a disposable save for this check.
+
+For controlled RAM checks, repeat the adjacent route from a fresh start.
+
+- Set `gPlaySt.chapterVisionRange` to 1 before either unit moves.
+  The enemies move out of fog to attack Seth. Expect the same turn-2
+  result as in clear weather. For a same-phase counter, also move
+  enemy 131 from (9,6) to (5,6) before acting. Update the old and new
+  unit-map cells when moving any unit. Enemy 130 attacks Seth first.
+  Eirika counters enemy 131 with 12 Atk by default and 15 with the skill.
+- In clear weather, move the boss from (10,8) to (6,6) on turn 2. Attack
+  from (6,5). Eirika has 12 Atk by default and 15 with the skill before
+  the boss's 4 Def. Cancel and reopen. Check that the forecast and RNG
+  remain stable and that real combat agrees.
 
 ## How tool caching works
 
