@@ -32,6 +32,10 @@ struct BattleHit
 
 enum
 {
+    BATTLE_HIT_MAX = 7,
+    BATTLE_MAX_DAMAGE = 127,
+    BATTLE_HIT_ATTR_SILENCER = (1 << 11),
+    BATTLE_HIT_ATTR_GREATSHLD = (1 << 15),
     BATTLE_HIT_ATTR_CRIT = (1 << 0),
     BATTLE_HIT_ATTR_MISS = (1 << 1),
     BATTLE_HIT_ATTR_FOLLOWUP = (1 << 2),

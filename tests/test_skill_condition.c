@@ -3290,11 +3290,55 @@ static void test_allied_defense_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
 }
 
+static void test_back_at_you_percentage_and_rounding(void)
+{
+    struct SkillDef defs[] = {
+        { 39, SKILL_EFFECT_COUNTER_DAMAGE_PERCENT, 50 },
+        { 61, SKILL_EFFECT_COUNTER_DAMAGE_PERCENT, 60 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, 7, 39 },
+        { SKILL_GRANT_CLASS, 2, 39 },
+        { SKILL_GRANT_CLASS, 2, 61 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 1, 9));
+    TEST_ASSERT_EQUAL_INT(5, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 2, 9));
+    TEST_ASSERT_EQUAL_INT(6, SkillBackAtYouBonus(grants, 3, defs, 2, 9, 2, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillBackAtYouBonus(grants, 3, defs, 2, 9, 1, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 2, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 2, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 2, 128));
+    defs[0].bonus = 100;
+    TEST_ASSERT_EQUAL_INT(127, SkillBackAtYouBonus(grants, 3, defs, 2, 7, 2, 127));
+}
+
+static void test_back_at_you_rejects_invalid_catalogs(void)
+{
+    struct SkillDef def = { 39, SKILL_EFFECT_COUNTER_DAMAGE_PERCENT, 101 };
+    struct SkillGrant grant = { SKILL_GRANT_CLASS, 2, 39 };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillBackAtYouBonus(&grant, 1, &def, 1, 1, 2, 10));
+    def.bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    def.bonus = 50;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(NULL, 0, &def, 1, NULL, 0));
+    grant.ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    grant.ownerId = 2;
+    grant.source = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_air_raid_uses_strongest_passability_bonus);
     RUN_TEST(test_air_raid_rejects_invalid_catalogs);
+    RUN_TEST(test_back_at_you_percentage_and_rounding);
+    RUN_TEST(test_back_at_you_rejects_invalid_catalogs);
     RUN_TEST(test_verdant_faith_adjacency);
     RUN_TEST(test_verdant_faith_catalog);
     RUN_TEST(test_item_heal_aura_uses_strongest_grant_once);

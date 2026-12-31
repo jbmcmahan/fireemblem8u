@@ -27,6 +27,7 @@ struct Unit
     s8 yPos;
     s8 maxHP;
     s8 curHP;
+    s8 skl;
     s8 lck;
     u16 items[5];
 };

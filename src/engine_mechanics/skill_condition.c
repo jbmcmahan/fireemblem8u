@@ -485,6 +485,22 @@ s32 SkillAlliedDefenseBonus(
         charId, classId, SKILL_EFFECT_ALLIED_LINE_DEFENSE);
 }
 
+s32 SkillBackAtYouBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 damageTaken)
+{
+    s32 percent;
+
+    // A surviving unit can only have lost a positive, representable amount of HP.
+    if (damageTaken <= 0 || damageTaken > 127)
+        return 0;
+
+    percent = SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_COUNTER_DAMAGE_PERCENT);
+    return damageTaken * percent / 100;
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -526,6 +542,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_LOW_HP_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             && defs[j].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
+            && defs[j].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -558,6 +575,7 @@ static s8 SkillGrantedBonusesValid(
         if (defs[i].effectKind != kind)
             continue;
         if (defs[i].skillId == 0 || defs[i].bonus < minimum
+            || (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
                 && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
             || (kind == SKILL_EFFECT_ITEM_HEAL_AURA
@@ -1339,10 +1357,14 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_LOW_HP_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             && defs[i].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
+            && defs[i].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
             return SKILL_CATALOG_BAD_KIND;
+
+        if (defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
+            return SKILL_CATALOG_BAD_CONFIG;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
         {
@@ -1382,6 +1404,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_LOW_HP_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             || defs[i].effectKind == SKILL_EFFECT_ALLIED_LINE_DEFENSE
+            || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1449,6 +1472,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_LOW_HP_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             || defs[i].effectKind == SKILL_EFFECT_ALLIED_LINE_DEFENSE
+            || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

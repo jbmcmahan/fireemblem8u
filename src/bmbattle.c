@@ -1244,6 +1244,18 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
             if (attacker->unit.curHP < 0)
                 attacker->unit.curHP = 0;
         } else {
+            if (attacker == &gBattleTarget && defender == &gBattleActor
+                && (gBattleStats.config & (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL
+                    | BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))
+                    == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
+                && !gActionData.scriptedBattleHits)
+            {
+                gBattleStats.damage = SkillBackAtYouDamage(defender, attacker, gBattleHitArray,
+                    gBattleHitIterator - gBattleHitArray, gBattleStats.damage, Roll1RN);
+                if (gBattleStats.damage > 0)
+                    attacker->nonZeroDamage = TRUE;
+            }
+
             if (gBattleStats.damage > defender->unit.curHP)
                 gBattleStats.damage = defender->unit.curHP;
 

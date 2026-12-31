@@ -136,6 +136,7 @@ docker compose run --rm -e SKILL_TEST_HACK=weapon-insight fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=will-to-win fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=air-raid fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=allied-defense fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=back-at-you fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -606,6 +607,35 @@ forecast and verify the same reduction. For the inactive case start
 a new game, move Seth to (7,5) and Wait. Attack the soldier at (8,6)
 with Eirika from (8,5). Seth is beside her, so the forecast shows
 9 counter damage in both builds.
+
+#### Back at You
+
+`back-at-you` gives the Eirika Lord class skill 39 as a stand-in for
+Cupido. On each connected counter, including Brave and follow-up
+counters, the defender has a Skill-percent chance to return half of
+the damage taken in this combat, rounded down. Use the battle copy’s
+Skill stat for Engage’s Dexterity. Earlier wounds never count.
+Add the flat bonus after ordinary critical damage. Cap at 127 and at
+the recipient’s remaining HP. Forecasts and AI simulations show base
+damage and consume no extra random numbers.
+
+Count positive HP damage from prior opposing strikes and chain assists.
+Misses, Devil recoil and earlier counters are excluded. Great Shield,
+Silencer, Stone, HP-halving weapons, failed counters and zero bonuses
+do not draw an extra roll. No additional hit slots, persistent state,
+unit layout changes or save fields are required. The default catalog
+is empty. Backup is disabled in this selector.
+
+For a controlled Difficult Prologue RAM test, keep Eirika at (4,5)
+and move soldier 130 to (5,5). Give the soldier Eirika's class only.
+Give both units Iron Swords, 121 sword experience, 60 HP, 10 Strength,
+16 Skill, 20 Speed, 5 Defense and 6 Luck. Attack with Eirika, cancel
+and reopen before confirming. The forecast stays at 10 damage each.
+Set the three RNG halfwords to 48504, 41773 and 48011 before the attack
+menu. The defender’s activation roll of 15 adds 5 damage after taking
+10. Eirika ends at 45 HP instead of 50. Repeat with 11258, 19616 and
+46882 for a roll of 16 and 50 HP in both ROMs. Keeping the soldier's
+original class also disables the effect.
 
 ### Packed Meal and Seconds?
 

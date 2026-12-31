@@ -89,6 +89,8 @@
 #include "skill_grants_catalog_air_raid.h"
 #elif defined(ALLIED_DEFENSE_TEST_HACK)
 #include "skill_grants_catalog_allied_defense.h"
+#elif defined(BACK_AT_YOU_TEST_HACK)
+#include "skill_grants_catalog_back_at_you.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1669,7 +1671,7 @@ void ApplySkillKnightlyEscort(struct BattleUnit * actor, struct BattleUnit * tar
     SkillApplyKnightlyEscort(target, &actor->unit);
 }
 
-static s8 SkillCombatantPresent(const struct Unit * unit, s8 initiator)
+static s8 SkillCombatantPresent(const struct Unit * unit, s8 initiator, int liveHp)
 {
     u8 id = (u8)unit->index;
     const struct Unit * live = GetUnit(id);
@@ -1677,7 +1679,7 @@ static s8 SkillCombatantPresent(const struct Unit * unit, s8 initiator)
 
     if (!UNIT_IS_VALID(live) || live->pCharacterData != unit->pCharacterData
         || live->pClassData != unit->pClassData || (u8)live->index != id
-        || live->curHP != unit->curHP || (live->state & (US_UNAVAILABLE | US_RESCUED))
+        || live->curHP != liveHp || (live->state & (US_UNAVAILABLE | US_RESCUED))
         || ((live->state | unit->state) & US_IN_BALLISTA)
         || !SkillPositionOnMap(live) || !gBmMapUnit[unit->yPos])
         return FALSE;
@@ -1713,8 +1715,57 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         || (actor->unit.xPos == target->unit.xPos && actor->unit.yPos == target->unit.yPos))
         return FALSE;
 
-    return SkillCombatantPresent(&actor->unit, TRUE)
-        && SkillCombatantPresent(&target->unit, FALSE) && SkillPairCatalogValid();
+    // During hit resolution only the battle copies have taken damage.
+    if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT)
+        return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
+            && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
+
+    return SkillCombatantPresent(&actor->unit, TRUE, actor->unit.curHP)
+        && SkillCombatantPresent(&target->unit, FALSE, target->unit.curHP) && SkillPairCatalogValid();
+}
+
+s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUnit * target,
+    const struct BattleHit * hits, s32 current, s32 damage, s8 (*roll)(int))
+{
+    s32 i;
+    s32 taken = 0;
+    s32 bonus;
+    int chance;
+
+    if (!roll || !hits || current <= 0 || current >= BATTLE_HIT_MAX - 1
+        || damage < 0 || damage >= BATTLE_MAX_DAMAGE
+        || !(hits[current].info & BATTLE_HIT_INFO_RETALIATION)
+        || (hits[current].info & BATTLE_HIT_INFO_END)
+        || (hits[current].attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_GREATSHLD
+            | BATTLE_HIT_ATTR_SILENCER | BATTLE_HIT_ATTR_CHAIN))
+        || !SkillCombatRateReady(actor, target, SKILL_EFFECT_COUNTER_DAMAGE_PERCENT)
+        || !target->canCounter || !target->weapon || target->unit.skl <= 0
+        || GetItemIndex(target->weapon) == ITEM_MONSTER_STONE
+        || GetItemWeaponEffect(target->weapon) == WPN_EFFECT_HPHALVE)
+        return damage;
+
+    // Count actual incoming hits, including assists and Brave strikes.
+    // Prior counters and self-inflicted damage never contribute.
+    for (i = 0; i < current; i++)
+    {
+        if (hits[i].info & (BATTLE_HIT_INFO_END | BATTLE_HIT_INFO_FINISHES))
+            return damage;
+        if (!(hits[i].info & BATTLE_HIT_INFO_RETALIATION)
+            && !(hits[i].attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_DEVIL))
+            && hits[i].hpChange > 0)
+            taken += hits[i].hpChange;
+    }
+
+    if (taken >= target->hpInitial)
+        return damage;
+    bonus = SkillBackAtYouBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&target->unit), UNIT_CLASS_ID(&target->unit), taken);
+    chance = target->unit.skl;
+    if (bonus > 0 && roll(chance > 100 ? 100 : chance))
+        damage += bonus;
+
+    return damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
 }
 
 void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target)
@@ -2017,7 +2068,7 @@ void ApplySkillRawCritBonus(struct BattleUnit * bu)
         || (gBmSt.gameStateBits & (BM_FLAG_PREPSCREEN | BM_FLAG_LINKARENA))
         || !gBmMapUnit || !SkillMapDeploymentValid((u8)bu->unit.index)
         || !SkillValidBattleUnit(bu) || bu->unit.curHP <= 0 || !SkillPositionOnMap(&bu->unit)
-        || !SkillCombatantPresent(&bu->unit, TRUE) || !SkillPairCatalogValid())
+        || !SkillCombatantPresent(&bu->unit, TRUE, bu->unit.curHP) || !SkillPairCatalogValid())
         return;
 
     SkillApplyTrainedToKill(bu);
