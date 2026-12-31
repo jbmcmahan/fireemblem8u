@@ -74,6 +74,8 @@
 #include "skill_grants_catalog_share_spoils.h"
 #elif defined(SINGLE_MINDED_TEST_HACK)
 #include "skill_grants_catalog_single_minded.h"
+#elif defined(STUNNING_SMILE_TEST_HACK)
+#include "skill_grants_catalog_stunning_smile.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1854,6 +1856,25 @@ void ApplySkillShareSpoils(struct BattleUnit * actor, struct BattleUnit * target
 
     SkillApplyShareSpoils(actor, &target->unit);
     SkillApplyShareSpoils(target, &actor->unit);
+}
+
+static void SkillApplyStunningSmile(const struct Unit * holder, struct BattleUnit * foe)
+{
+    s32 penalty = SkillStunningSmilePenalty(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder),
+        (UNIT_CATTRIBUTES(&foe->unit) & CA_FEMALE) != 0);
+
+    if (penalty > 0)
+        foe->battleAvoidRate = foe->battleAvoidRate > penalty ? foe->battleAvoidRate - penalty : 0;
+}
+
+void ApplySkillStunningSmile(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_MALE_FOE_AVOID))
+        return;
+
+    SkillApplyStunningSmile(&actor->unit, target);
+    SkillApplyStunningSmile(&target->unit, actor);
 }
 
 static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)

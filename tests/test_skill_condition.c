@@ -2806,6 +2806,75 @@ static void test_single_minded_strongest_repeat_and_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 7, TRUE));
 }
 
+static void test_stunning_smile_grants_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_MALE_FOE_AVOID, 3 },
+        { 52, SKILL_EFFECT_MALE_FOE_AVOID, 5 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillStunningSmilePenalty(grants, 4, defs, 3, 8, 1, FALSE));
+    TEST_ASSERT_EQUAL_INT(5, SkillStunningSmilePenalty(grants, 4, defs, 3, 1, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(5, SkillStunningSmilePenalty(grants, 4, defs, 3, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 4, defs, 3, 1, 1, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 4, defs, 3, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 4, defs, 3, 8, 7, -1));
+
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillStunningSmilePenalty(grants, 4, defs, 3, 8, 7, FALSE));
+}
+
+static void test_stunning_smile_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_MALE_FOE_AVOID, 3 },
+        { 52, SKILL_EFFECT_MALE_FOE_AVOID, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(NULL, 2, defs, 2, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, NULL, 2, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, -1, defs, 2, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 0, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 0, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 256, FALSE));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 1, defs, 2, 8, 7, FALSE));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2923,5 +2992,7 @@ int main(void)
     RUN_TEST(test_share_spoils_grants_and_bounds);
     RUN_TEST(test_share_spoils_invalid_inputs);
     RUN_TEST(test_single_minded_strongest_repeat_and_invalid_inputs);
+    RUN_TEST(test_stunning_smile_grants_and_bounds);
+    RUN_TEST(test_stunning_smile_invalid_inputs);
     return UNITY_END();
 }

@@ -127,6 +127,8 @@ docker compose run --rm -e SKILL_TEST_HACK=self-improver fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=share-spoils fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=single-minded fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=stunning-smile fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -450,6 +452,23 @@ Eirika at (8,5). Her raw Hit rises from 128 to 138, Avoid rises from
 100 while the soldier’s displayed Hit drops from 39 to 29. Repeat
 the attack in a fresh game with Seth still at (4,4). Both builds
 should now give the same forecast and combat rates.
+
+#### Stunning Smile
+
+`stunning-smile` grants Eirika skill 32 as Rosado's stand-in. On
+either side of combat she reduces a male foe's raw Avoid by 20,
+floored at zero. A female flag (`CA_FEMALE`) on either the foe's
+character or class prevents the effect. The holder's gender does
+not matter. Only the strongest grant applies, once per combat.
+
+On the Difficult Prologue route above, Eirika's displayed Hit stays
+capped at 100. For a visible change, use an artificial RAM fixture.
+Move the soldier to (5,5) and have Eirika attack from (4,5). Give
+both fighters Iron Swords, 121 sword rank points, 60 HP and 20 Speed.
+Set Eirika's Skill to 11 and Luck to 6, and the soldier's Luck to 1.
+His Avoid should fall from 41 to 21, raising her Hit from 74 to 94.
+Repeat with Vanessa's character data on the soldier while keeping
+the same class and stats. His Avoid should stay 41 in both builds.
 
 ### Packed Meal and Seconds?
 
