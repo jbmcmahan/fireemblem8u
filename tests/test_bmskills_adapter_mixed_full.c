@@ -181,6 +181,29 @@ static void test_mixed_meditation_character_class_and_contemplative_coexist(void
     TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[1]));
 }
 
+static void test_mixed_self_improver_uses_one_wait_for_three_stats(void)
+{
+    TEST_ASSERT_EQUAL_INT(29, SKILL_SELF_IMPROVER);
+    ResetWorld();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitStrengthBonus(&sUnits[2]));
+    SkillOnUnitWait(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitStrengthBonus(&sUnits[2]));
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitResistanceBonus(&sUnits[2]));
+    TEST_ASSERT_EQUAL_INT(2, SkillUnitWaitDefenseBonus(&sUnits[2]));
+    SkillExpireWaitDefense(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitStrengthBonus(&sUnits[2]));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitResistanceBonus(&sUnits[2]));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[2]));
+
+    SetupUnit(1, CHARACTER_SETH, CLASS_EIRIKA_LORD, 4, 4, 20, 20, 0);
+    SkillOnUnitWait(&sUnits[1]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitStrengthBonus(&sUnits[1]));
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_PALADIN, 4, 5, 16, 16, 0);
+    SkillOnUnitWait(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitStrengthBonus(&sUnits[2]));
+}
+
 static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 {
     struct SkillGrant saved;
@@ -196,6 +219,7 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
         sMixedFullGrants[i].source = 254;
         SkillOnUnitWait(&sUnits[2]);
         TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitResistanceBonus(&sUnits[2]));
+        TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitStrengthBonus(&sUnits[2]));
         sMixedFullGrants[i] = saved;
         SkillExpireWaitDefense(&sUnits[2]);
         SkillOnUnitWait(&sUnits[2]);
@@ -205,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(28, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(29, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(44, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1593,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(28, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(44, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(29, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1759,6 +1783,7 @@ int main(void)
     RUN_TEST(test_make_a_killing_rejects_missing_companion_grants);
     RUN_TEST(test_mixed_meditation_character_class_and_contemplative_coexist);
     RUN_TEST(test_mixed_meditation_malformed_companion_disables_resistance);
+    RUN_TEST(test_mixed_self_improver_uses_one_wait_for_three_stats);
     RUN_TEST(test_mixed_moved_to_tears_bonus_and_meditation_coexist);
     RUN_TEST(test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher);
     RUN_TEST(test_mixed_not_quite_takes_strongest_once);

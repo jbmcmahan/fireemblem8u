@@ -652,6 +652,8 @@ void ComputeBattleUnitAttack(struct BattleUnit* attacker, struct BattleUnit* def
         || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
             && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))))
     {
+        attacker->battleAttack += SkillBattleUnitWaitStrengthBonus(attacker,
+            (gBattleStats.config & BATTLE_CONFIG_BIT2) != 0);
         attacker->battleAttack += SkillBattleUnitEnergizedBonus(attacker,
             (gBattleStats.config & BATTLE_CONFIG_BIT2) != 0);
         attacker->battleAttack += SkillBattleUnitGetBehindMeBonus(attacker,

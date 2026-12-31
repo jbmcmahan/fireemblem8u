@@ -2277,6 +2277,108 @@ static void test_wait_resistance_malformed_definitions_and_grants_are_inert(void
     }
 }
 
+static void test_wait_strength_stacks_distinct_ids_once(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CLASS, CLASS_CLERIC, 41 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 41 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 42 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 43 },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, 4 },
+        { 42, SKILL_EFFECT_WAIT_STRENGTH, 1 },
+        { 43, SKILL_EFFECT_WAIT_RESISTANCE, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(grants, 4, defs, 3, CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_CLERIC, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitStrengthBonus(grants, 4, defs, 3, CHARACTER_SETH, CLASS_CLERIC, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillWaitStrengthBonus(grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_CLERIC, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillWaitStrengthBonus(grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(2, SkillWaitResistanceBonus(grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_CLERIC, 1));
+}
+
+static void test_wait_strength_amount_and_id_boundaries(void)
+{
+    static const struct SkillGrant grant = { SKILL_GRANT_CHARACTER, 10, 41 };
+    static const struct SkillDef defs[] =
+    {
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, 1 },
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, 127 },
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, 0 },
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, -1 },
+    };
+    int i;
+
+    for (i = 0; i < 2; i++)
+    {
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(&grant, 1, &defs[i], 1, NULL, 0));
+        TEST_ASSERT_EQUAL_INT(i == 0 ? 1 : 127, SkillWaitStrengthBonus(&grant, 1, &defs[i], 1, 10, 12, 1));
+    }
+    for (i = 2; i < 4; i++)
+    {
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &defs[i], 1, NULL, 0));
+        TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[i], 1, 10, 12, 1));
+    }
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[0], 1, 0, 12, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[0], 1, 10, 0, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[0], 1, 256, 12, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[0], 1, 10, 256, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(NULL, 1, &defs[0], 1, 10, 12, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 0, &defs[0], 1, 10, 12, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, NULL, 1, 10, 12, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(&grant, 1, &defs[0], -1, 10, 12, 1));
+}
+
+static void test_wait_strength_malformed_definitions_and_grants_are_inert(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 41 },
+        { SKILL_GRANT_CLASS, 7, 42 },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { 41, SKILL_EFFECT_WAIT_STRENGTH, 3 },
+        { 42, SKILL_EFFECT_WAIT_STRENGTH, 6 },
+    };
+    struct SkillGrant badGrants[2];
+    struct SkillGrant reversed[2];
+    struct SkillDef badDefs[2];
+    int i;
+
+    TEST_ASSERT_EQUAL_INT(9, SkillWaitStrengthBonus(grants, 2, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(grants, 1, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    for (i = 0; i < 8; i++)
+    {
+        badGrants[0] = grants[0];
+        badGrants[1] = grants[1];
+        badDefs[0] = defs[0];
+        badDefs[1] = defs[1];
+        switch (i)
+        {
+        case 0: badDefs[1].bonus = 0; break;
+        case 1: badDefs[1].bonus = -1; break;
+        case 2: badDefs[1].skillId = badGrants[1].skillId = 41; break;
+        case 3: badGrants[1].ownerId = 0; break;
+        case 4: badGrants[1].ownerId = 256; break;
+        case 5: badGrants[1].source = 77; break;
+        case 6: badGrants[1].skillId = 99; break;
+        case 7: badDefs[1].skillId = badGrants[1].skillId = 0; break;
+        }
+        reversed[0] = badGrants[1];
+        reversed[1] = badGrants[0];
+        TEST_ASSERT_TRUE(SkillValidateCatalog(badGrants, 2, badDefs, 2, NULL, 0) != SKILL_CATALOG_OK);
+        TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(badGrants, 2, badDefs, 2, 8, 7, 1));
+        TEST_ASSERT_EQUAL_INT(0, SkillWaitStrengthBonus(reversed, 2, badDefs, 2, 8, 7, 1));
+    }
+}
+
 static void test_moved_to_tears_strongest_grant_once_and_bounds(void)
 {
     static const struct SkillGrant grants[] =
@@ -2700,6 +2802,9 @@ int main(void)
     RUN_TEST(test_wait_resistance_stacks_distinct_ids_once);
     RUN_TEST(test_wait_resistance_amount_and_id_boundaries);
     RUN_TEST(test_wait_resistance_malformed_definitions_and_grants_are_inert);
+    RUN_TEST(test_wait_strength_stacks_distinct_ids_once);
+    RUN_TEST(test_wait_strength_amount_and_id_boundaries);
+    RUN_TEST(test_wait_strength_malformed_definitions_and_grants_are_inert);
     RUN_TEST(test_moved_to_tears_strongest_grant_once_and_bounds);
     RUN_TEST(test_moved_to_tears_malformed_catalogs_are_atomic);
     RUN_TEST(test_moved_to_tears_catalog_coexists_with_meditation);

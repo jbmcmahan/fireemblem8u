@@ -219,10 +219,10 @@ static s8 SkillGrantedBonusesValid(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount, u8 kind, s32 minimum);
 
-s32 SkillWaitResistanceBonus(
+static s32 SkillWaitStatBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
-    u16 charId, u16 classId, s8 waited)
+    u16 charId, u16 classId, s8 waited, u8 kind)
 {
     s32 bonus = 0;
     s32 i;
@@ -248,18 +248,35 @@ s32 SkillWaitResistanceBonus(
             return 0;
     }
 
-    if (!SkillGrantedBonusesValid(grants, grantCount, defs, defCount,
-            SKILL_EFFECT_WAIT_RESISTANCE, 1))
+    if (!SkillGrantedBonusesValid(grants, grantCount, defs, defCount, kind, 1))
         return 0;
 
     for (i = 0; i < defCount; i++)
     {
-        if (defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
+        if (defs[i].effectKind == kind
             && SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
             bonus += defs[i].bonus;
     }
 
     return bonus;
+}
+
+s32 SkillWaitResistanceBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 waited)
+{
+    return SkillWaitStatBonus(grants, grantCount, defs, defCount,
+        charId, classId, waited, SKILL_EFFECT_WAIT_RESISTANCE);
+}
+
+s32 SkillWaitStrengthBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 waited)
+{
+    return SkillWaitStatBonus(grants, grantCount, defs, defCount,
+        charId, classId, waited, SKILL_EFFECT_WAIT_STRENGTH);
 }
 
 static s32 SkillStrongestGrantedBonus(
@@ -397,6 +414,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[j].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
+            && defs[j].effectKind != SKILL_EFFECT_WAIT_STRENGTH
             && defs[j].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[j].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
@@ -1201,6 +1219,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[i].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
+            && defs[i].effectKind != SKILL_EFFECT_WAIT_STRENGTH
             && defs[i].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[i].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
@@ -1236,6 +1255,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         }
         else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
+            || defs[i].effectKind == SKILL_EFFECT_WAIT_STRENGTH
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
@@ -1292,6 +1312,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_DEFEAT_GOLD
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
+            || defs[i].effectKind == SKILL_EFFECT_WAIT_STRENGTH
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID

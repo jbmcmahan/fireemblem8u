@@ -326,7 +326,8 @@ int GetUnitMapPower(struct Unit * unit)
     if (UnitHasMagicRank(unit))
         return power;
 
-    return power + SkillUnitEnergizedBonus(unit) + SkillUnitGetBehindMeBonus(unit);
+    return power + SkillUnitEnergizedBonus(unit) + SkillUnitGetBehindMeBonus(unit)
+        + SkillUnitWaitStrengthBonus(unit);
 }
 
 inline int GetUnitResistance(struct Unit* unit) {

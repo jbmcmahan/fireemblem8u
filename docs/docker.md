@@ -121,6 +121,8 @@ docker compose run --rm -e SKILL_TEST_HACK=racket-of-solm fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=packed-meal fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=seconds fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=self-improver fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1596,6 +1598,52 @@ in both ROMs. Restart clears the flag.
 
 See `tests/test_bmskills_adapter_meditation.c` for the active/inactive
 adapter cases and whole-state preservation checks.
+
+### Self-Improver playtest
+
+`SKILL_TEST_HACK=self-improver` grants Alfred's Self-Improver (skill ID
+29) to Eirika by character for testing. The default catalog stays empty.
+The +2 Strength amount is in `include/skill_grants_catalog_self_improver.h`.
+
+Self-Improver shares Meditation's Wait trigger, expiration and
+`US_WAIT_DEFENSE` marker. A second Wait cannot stack it. The holder keeps
+the bonus through a refresh, combat and suspend/resume until the start of
+their next faction phase. Contemplative, Meditation and Self-Improver
+read the same bit and supply their own stats independently. A suspended
+unit with an existing Wait marker can qualify when the catalog changes.
+Ordinary loads and chapter restarts start clear. No unit or save layout
+changes are required.
+
+The stat screen and unit list show +2 Str for physical units. Forecasts,
+AI and ordinary map combat add it once to physical Attack after effective
+weapon might, including counters and follow-ups. Light Brand and Wind
+Sword use their melee value in the status screen. Their ranged attacks,
+Runesword, tomes, staff use and healing receive no bonus. Base power,
+growths and equipment are unchanged. Preparations, arena, Link Arena,
+ballista fire and scripted fights are excluded.
+
+Run the following checks separately in the development container.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_self_improver
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default self-improver
+```
+
+Compare fresh Difficult Prologue runs with the two ROMs. Use zero-based
+coordinates. Move Eirika to (4, 5) and choose Wait. Before Seth acts,
+inspect Eirika's Str and physical Attack. Both should be two points
+higher in the test ROM. Move Seth to (2, 4) and Wait. Eirika's physical
+counter should gain two Attack without changing Hit, Avoid or Crit.
+In the stock replay, the first critical counter defeats the soldier
+in one hit instead of two. This changes the subsequent RNG sequence.
+The second soldier hits and defeats Eirika in the enabled build.
+Use a controlled 60 HP fixture to check that the bonus expires on
+player turn 2. Repeat with End Turn instead of Eirika's Wait and
+expect matching stats in that fixture. Using an
+item, attacking, or choosing Wait after a Canto action cannot trigger
+Self-Improver.
 
 ## How tool caching works
 

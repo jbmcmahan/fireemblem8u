@@ -68,6 +68,8 @@
 #include "skill_grants_catalog_racket_of_solm.h"
 #elif defined(SECONDS_TEST_HACK)
 #include "skill_grants_catalog_seconds.h"
+#elif defined(SELF_IMPROVER_TEST_HACK)
+#include "skill_grants_catalog_self_improver.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -604,11 +606,11 @@ static s32 SkillWaitDefenseForUnit(const struct Unit * unit, s8 waited)
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), waited);
 }
 
-static s32 SkillWaitResistanceForUnit(const struct Unit * unit, s8 waited)
+static s32 SkillWaitStatForUnit(const struct Unit * unit, u8 kind)
 {
     const struct Unit * live;
 
-    if (!waited || SKILL_CATALOG_DEFS_COUNT == 0
+    if (SKILL_CATALOG_DEFS_COUNT == 0
         || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
         || !SkillValidMapUnit(unit) || unit->curHP <= 0 || !SkillMapDeploymentValid((u8)unit->index))
         return 0;
@@ -620,8 +622,12 @@ static s32 SkillWaitResistanceForUnit(const struct Unit * unit, s8 waited)
         || (live->state & (US_UNAVAILABLE | US_RESCUED)) || !SkillPairCatalogValid())
         return 0;
 
+    if (kind == SKILL_EFFECT_WAIT_STRENGTH)
+        return SkillWaitStrengthBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+            sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), TRUE);
+
     return SkillWaitResistanceBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
-        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), waited);
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), TRUE);
 }
 
 void SkillOnUnitWait(struct Unit * unit)
@@ -629,7 +635,9 @@ void SkillOnUnitWait(struct Unit * unit)
     if (unit == NULL || (unit->state & US_CANTOING) || GetUnit((u8)unit->index) != unit)
         return;
 
-    if (SkillWaitDefenseForUnit(unit, TRUE) > 0 || SkillWaitResistanceForUnit(unit, TRUE) > 0)
+    if (SkillWaitDefenseForUnit(unit, TRUE) > 0
+        || SkillWaitStatForUnit(unit, SKILL_EFFECT_WAIT_RESISTANCE) > 0
+        || SkillWaitStatForUnit(unit, SKILL_EFFECT_WAIT_STRENGTH) > 0)
         unit->state |= US_WAIT_DEFENSE;
 }
 
@@ -647,7 +655,14 @@ s32 SkillUnitWaitResistanceBonus(const struct Unit * unit)
 {
     if (unit == NULL || !(unit->state & US_WAIT_DEFENSE) || SKILL_CATALOG_DEFS_COUNT == 0)
         return 0;
-    return SkillWaitResistanceForUnit(unit, TRUE);
+    return SkillWaitStatForUnit(unit, SKILL_EFFECT_WAIT_RESISTANCE);
+}
+
+s32 SkillUnitWaitStrengthBonus(const struct Unit * unit)
+{
+    if (unit == NULL || !(unit->state & US_WAIT_DEFENSE) || SKILL_CATALOG_DEFS_COUNT == 0)
+        return 0;
+    return SkillWaitStatForUnit(unit, SKILL_EFFECT_WAIT_STRENGTH);
 }
 
 void SkillGetLevelUpGrowths(const struct Unit * unit, s16 rates[UNIT_GROWTH_COUNT])
@@ -937,6 +952,15 @@ static s8 SkillBattleUnitPhysicalPowerWeaponEligible(const struct BattleUnit * b
     }
 
     return TRUE;
+}
+
+s32 SkillBattleUnitWaitStrengthBonus(const struct BattleUnit * bu, s8 uiStats)
+{
+    if (!SkillBattleUnitPhysicalPowerWeaponEligible(bu, uiStats)
+        || GetItemIndex(bu->weapon) == ITEM_MONSTER_STONE)
+        return 0;
+
+    return SkillUnitWaitStrengthBonus(&bu->unit);
 }
 
 s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats)

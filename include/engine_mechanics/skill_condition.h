@@ -53,6 +53,7 @@ enum
     SKILL_EFFECT_NEARBY_HIT_AVOID,
     SKILL_EFFECT_FOE_CRIT_AURA,
     SKILL_EFFECT_MEAL_REPLACEMENT,
+    SKILL_EFFECT_WAIT_STRENGTH,
     SKILL_EFFECT_COUNT,
 };
 
@@ -239,6 +240,11 @@ s32 SkillWaitDefenseBonus(
     u16 charId, u16 classId, s8 waited);
 
 s32 SkillWaitResistanceBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 waited);
+
+s32 SkillWaitStrengthBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 waited);
