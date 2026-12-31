@@ -60,6 +60,8 @@
 #include "skill_grants_catalog_meditation.h"
 #elif defined(MOVED_TO_TEARS_TEST_HACK)
 #include "skill_grants_catalog_moved_to_tears.h"
+#elif defined(NOT_QUITE_TEST_HACK)
+#include "skill_grants_catalog_not_quite.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1557,6 +1559,70 @@ void ApplySkillKnightlyEscort(struct BattleUnit * actor, struct BattleUnit * tar
 
     SkillApplyKnightlyEscort(actor, &target->unit);
     SkillApplyKnightlyEscort(target, &actor->unit);
+}
+
+static s8 SkillCombatantPresent(const struct Unit * unit, s8 initiator)
+{
+    u8 id = (u8)unit->index;
+    const struct Unit * live = GetUnit(id);
+    u8 occupant;
+
+    if (!UNIT_IS_VALID(live) || live->pCharacterData != unit->pCharacterData
+        || live->pClassData != unit->pClassData || (u8)live->index != id
+        || live->curHP != unit->curHP || (live->state & (US_UNAVAILABLE | US_RESCUED))
+        || ((live->state | unit->state) & US_IN_BALLISTA)
+        || !SkillPositionOnMap(live) || !gBmMapUnit[unit->yPos])
+        return FALSE;
+
+    occupant = gBmMapUnit[unit->yPos][unit->xPos];
+    if (!initiator)
+        return occupant == id && live->xPos == unit->xPos && live->yPos == unit->yPos
+            && !((live->state | unit->state) & US_HIDDEN);
+
+    // Movement forecasts and AI can carry a projected tile in the battle copy.
+    if (((live->state | unit->state) & US_HIDDEN) && !SkillGetBehindMeSelectedUnit(live, id))
+        return FALSE;
+    if (occupant == id)
+        return TRUE;
+    return occupant == 0 && (SkillGetBehindMeSelectedUnit(live, id)
+        || live->xPos != unit->xPos || live->yPos != unit->yPos);
+}
+
+static s8 SkillCombatRateReady(const struct BattleUnit * actor,
+    const struct BattleUnit * target, u8 kind)
+{
+    s32 i;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == kind)
+            break;
+    if (i == SKILL_CATALOG_DEFS_COUNT || !actor || !target
+        || (gBmSt.gameStateBits & BM_FLAG_PREPSCREEN)
+        || !SkillMapDeploymentValid((u8)actor->unit.index)
+        || !SkillMapDeploymentValid((u8)target->unit.index)
+        || !SkillPairCombatantsValid(actor, target)
+        || SkillGetBehindMeUnitsAllied((u8)actor->unit.index, (u8)target->unit.index)
+        || (actor->unit.xPos == target->unit.xPos && actor->unit.yPos == target->unit.yPos))
+        return FALSE;
+
+    return SkillCombatantPresent(&actor->unit, TRUE)
+        && SkillCombatantPresent(&target->unit, FALSE) && SkillPairCatalogValid();
+}
+
+void ApplySkillNotQuite(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    s32 penalty;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_INITIATOR_HIT_PENALTY)
+        || !target->canCounter || !target->weapon || !(target->weaponAttributes & IA_WEAPON)
+        || (target->weaponAttributes & IA_STAFF))
+        return;
+
+    penalty = SkillNotQuitePenalty(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), TRUE);
+    if (penalty > 0 && target->battleHitRate > 0)
+        target->battleHitRate = target->battleHitRate > penalty ? target->battleHitRate - penalty : 0;
 }
 
 static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)

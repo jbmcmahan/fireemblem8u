@@ -205,9 +205,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(25, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(36, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(38, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1593,8 +1593,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(36, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(25, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(38, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1630,6 +1630,27 @@ static void test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher(void)
     hit.attributes = 0;
     TEST_ASSERT_EQUAL_INT(700, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
     TEST_ASSERT_EQUAL_INT(1, sMixedKillingRollCalls);
+}
+
+static void test_mixed_not_quite_takes_strongest_once(void)
+{
+    TEST_ASSERT_EQUAL_INT(25, SKILL_NOT_QUITE);
+    TEST_ASSERT_EQUAL_INT(12, SkillNotQuitePenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1));
+    TEST_ASSERT_EQUAL_INT(12, SkillNotQuitePenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, 1));
+    TEST_ASSERT_EQUAL_INT(12, SkillNotQuitePenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN, 1));
 }
 
 int main(void)
@@ -1684,5 +1705,6 @@ int main(void)
     RUN_TEST(test_mixed_meditation_malformed_companion_disables_resistance);
     RUN_TEST(test_mixed_moved_to_tears_bonus_and_meditation_coexist);
     RUN_TEST(test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher);
+    RUN_TEST(test_mixed_not_quite_takes_strongest_once);
     return UNITY_END();
 }

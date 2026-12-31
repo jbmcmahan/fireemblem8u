@@ -1,6 +1,7 @@
 // Host tests for the pure skill-condition engine module and the FE8 catalog
 // headers. Compiles with make test against src/engine_mechanics/skill_condition.c.
 #include "unity.h"
+#include <string.h>
 
 #include "engine_mechanics/skill_condition.h"
 #include "constants/characters.h"
@@ -2386,6 +2387,67 @@ static void test_moved_to_tears_catalog_coexists_with_meditation(void)
         grants, 4, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2));
 }
 
+static void test_not_quite_grants_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_INITIATOR_HIT_PENALTY, 10 },
+        { 52, SKILL_EFFECT_INITIATOR_HIT_PENALTY, 12 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(10, SkillNotQuitePenalty(grants, 4, defs, 3, 8, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(12, SkillNotQuitePenalty(grants, 4, defs, 3, 1, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(12, SkillNotQuitePenalty(grants, 4, defs, 3, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 4, defs, 3, 1, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 4, defs, 3, 8, 7, FALSE));
+
+    defs[0].bonus = 14;
+    TEST_ASSERT_EQUAL_INT(14, SkillNotQuitePenalty(grants, 4, defs, 3, 8, 7, TRUE));
+}
+
+static void test_not_quite_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_INITIATOR_HIT_PENALTY, 10 },
+        { 52, SKILL_EFFECT_INITIATOR_HIT_PENALTY, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(NULL, 2, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, NULL, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, -1, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 0, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 0, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 8, 256, TRUE));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 8, 7, TRUE));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 8, 7, TRUE));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 8, 7, TRUE));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillNotQuitePenalty(grants, 2, defs, 2, 8, 7, TRUE));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2490,5 +2552,7 @@ int main(void)
     RUN_TEST(test_moved_to_tears_strongest_grant_once_and_bounds);
     RUN_TEST(test_moved_to_tears_malformed_catalogs_are_atomic);
     RUN_TEST(test_moved_to_tears_catalog_coexists_with_meditation);
+    RUN_TEST(test_not_quite_grants_and_bounds);
+    RUN_TEST(test_not_quite_invalid_inputs);
     return UNITY_END();
 }

@@ -111,6 +111,8 @@ docker compose run --rm -e SKILL_TEST_HACK=meditation fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=chain-attack fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=moved-to-tears fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=not-quite fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -366,6 +368,29 @@ Luck values.
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
 so no clean build is needed between configurations.
+
+### Combat rate playtests
+
+Each selector below grants Eirika one personal skill by character ID.
+The default catalog stays empty. These selectors leave Backup disabled.
+The skills change raw combat rates before effective rates are computed
+for forecast, AI and resolution. They use no additional random rolls or
+saved fields. Existing regular and suspend save layouts are unchanged.
+
+Start a fresh Difficult Prologue on the default and selected builds.
+Move Seth to (7,5) and Wait. Move Eirika to (8,5), select the Rapier
+against the soldier at (8,6), cancel the forecast, reopen it and attack.
+Coordinates start at zero. For a nonholder comparison, start over and
+use Seth as the attacker while keeping Eirika outside the effect's range.
+Using the same units and positions in both builds should give identical
+rates in that comparison.
+
+#### Not Quite
+
+`not-quite` gives Eirika skill 25. When she initiates, her opponent
+loses 10 raw Hit on its prepared counter, with a floor of zero. The
+soldier's raw Hit goes from 62 to 52 and displayed Hit from 39 to 29.
+If the soldier initiates instead, Eirika's grant has no effect.
 
 ### Chain attack and Moved to Tears playtest
 

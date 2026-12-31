@@ -262,17 +262,16 @@ s32 SkillWaitResistanceBonus(
     return bonus;
 }
 
-s32 SkillMovedToTearsBonus(
+static s32 SkillStrongestGrantedBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
-    u16 charId, u16 classId, s32 helperCount)
+    u16 charId, u16 classId, u8 kind)
 {
     s32 bonus = 0;
     s32 i;
     s32 j;
 
-    if (helperCount < 1 || helperCount > 5
-        || charId == 0 || charId > 0xFF || classId == 0 || classId > 0xFF
+    if (charId == 0 || charId > 0xFF || classId == 0 || classId > 0xFF
         || grants == NULL || grantCount <= 0 || defs == NULL || defCount <= 0)
         return 0;
 
@@ -293,18 +292,42 @@ s32 SkillMovedToTearsBonus(
     }
 
     if (!SkillGrantedBonusesValid(grants, grantCount, defs, defCount,
-            SKILL_EFFECT_CHAIN_ATTACK_BONUS, 1))
+            kind, 1))
         return 0;
 
     for (i = 0; i < defCount; i++)
     {
-        if (defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
+        if (defs[i].effectKind == kind
             && defs[i].bonus > bonus
             && SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
             bonus = defs[i].bonus;
     }
 
     return bonus;
+}
+
+s32 SkillMovedToTearsBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 helperCount)
+{
+    if (helperCount < 1 || helperCount > 5)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_CHAIN_ATTACK_BONUS);
+}
+
+s32 SkillNotQuitePenalty(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 initiates)
+{
+    if (!initiates)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_INITIATOR_HIT_PENALTY);
 }
 
 static enum SkillCatalogError SkillValidateGrantReferences(
@@ -334,6 +357,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[j].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
             && defs[j].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
+            && defs[j].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1134,6 +1158,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[i].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
             && defs[i].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
+            && defs[i].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1160,6 +1185,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
+            || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1213,6 +1239,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_DEFEAT_GOLD
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
+            || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)
