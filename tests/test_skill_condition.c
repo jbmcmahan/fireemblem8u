@@ -2276,6 +2276,116 @@ static void test_wait_resistance_malformed_definitions_and_grants_are_inert(void
     }
 }
 
+static void test_moved_to_tears_strongest_grant_once_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_CHAIN_ATTACK_BONUS, 3 },
+        { 52, SKILL_EFFECT_CHAIN_ATTACK_BONUS, 6 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 5 },
+    };
+    struct SkillGrant reversed[4];
+    int i;
+
+    for (i = 0; i < 4; i++)
+        reversed[i] = grants[3 - i];
+    for (i = 0; i <= 6; i++)
+    {
+        TEST_ASSERT_EQUAL_INT(i >= 1 && i <= 5 ? 6 : 0,
+            SkillMovedToTearsBonus(grants, 4, defs, 3, 8, 7, i));
+        TEST_ASSERT_EQUAL_INT(i >= 1 && i <= 5 ? 6 : 0,
+            SkillMovedToTearsBonus(reversed, 4, defs, 3, 8, 7, i));
+    }
+    TEST_ASSERT_EQUAL_INT(3, SkillMovedToTearsBonus(grants, 4, defs, 3, 8, 1, 1));
+    TEST_ASSERT_EQUAL_INT(6, SkillMovedToTearsBonus(grants, 4, defs, 3, 1, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(grants, 4, defs, 3, 1, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(NULL, 4, defs, 3, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(grants, 4, NULL, 3, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(grants, -1, defs, 3, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(grants, 4, defs, -1, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(grants, 4, defs, 3, 8, 256, 1));
+    for (i = 1; i <= 127; i++)
+    {
+        struct SkillDef changed[3];
+        memcpy(changed, defs, sizeof(changed));
+        changed[0].bonus = i;
+        TEST_ASSERT_EQUAL_INT(i > 6 ? i : 6,
+            SkillMovedToTearsBonus(grants, 4, changed, 3, 8, 7, 1));
+    }
+}
+
+static void test_moved_to_tears_malformed_catalogs_are_atomic(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_CHAIN_ATTACK_BONUS, 3 },
+        { 52, SKILL_EFFECT_CHAIN_ATTACK_BONUS, 6 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 5 },
+    };
+    int i;
+
+    for (i = 0; i < 9; i++)
+    {
+        struct SkillGrant badGrants[4];
+        struct SkillDef badDefs[3];
+        memcpy(badGrants, grants, sizeof(badGrants));
+        memcpy(badDefs, defs, sizeof(badDefs));
+        switch (i)
+        {
+        case 0: badDefs[1].bonus = 0; break;
+        case 1: badDefs[1].bonus = -1; break;
+        case 2: badDefs[1].skillId = badGrants[2].skillId = 51; break;
+        case 3: badGrants[1].ownerId = 0; break;
+        case 4: badGrants[1].ownerId = 256; break;
+        case 5: badGrants[1].source = 77; break;
+        case 6: badGrants[1].skillId = 99; break;
+        case 7: badDefs[1].skillId = badGrants[2].skillId = 0; break;
+        case 8: badDefs[2].effectKind = SKILL_EFFECT_COUNT; break;
+        }
+        TEST_ASSERT_TRUE(SkillValidateCatalog(badGrants, 4, badDefs, 3, NULL, 0) != SKILL_CATALOG_OK);
+        TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(
+            badGrants, 4, badDefs, 3, 8, 7, 1));
+    }
+}
+
+static void test_moved_to_tears_catalog_coexists_with_meditation(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MEDITATION },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, SKILL_MEDITATION },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MOVED_TO_TEARS },
+        { SKILL_GRANT_CLASS, CLASS_EIRIKA_LORD, SKILL_MOVED_TO_TEARS },
+    };
+    static const struct SkillDef defs[] =
+    {
+        { SKILL_MEDITATION, SKILL_EFFECT_WAIT_RESISTANCE, 4 },
+        { SKILL_MOVED_TO_TEARS, SKILL_EFFECT_CHAIN_ATTACK_BONUS, 4 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK,
+        SkillValidateFullCatalog(grants, 4, defs, 2, NULL, 0, NULL, 0,
+            NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitResistanceBonus(
+        grants, 4, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, TRUE));
+    TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
+        grants, 4, defs, 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2377,5 +2487,8 @@ int main(void)
     RUN_TEST(test_wait_resistance_stacks_distinct_ids_once);
     RUN_TEST(test_wait_resistance_amount_and_id_boundaries);
     RUN_TEST(test_wait_resistance_malformed_definitions_and_grants_are_inert);
+    RUN_TEST(test_moved_to_tears_strongest_grant_once_and_bounds);
+    RUN_TEST(test_moved_to_tears_malformed_catalogs_are_atomic);
+    RUN_TEST(test_moved_to_tears_catalog_coexists_with_meditation);
     return UNITY_END();
 }

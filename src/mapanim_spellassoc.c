@@ -550,6 +550,44 @@ void sub_8081E60(ProcPtr proc)
     EndAllMus();
 }
 
+void MapAnim_BeginChainRoundSpecificAnims(ProcPtr proc)
+{
+    int target = gManimSt.targetActorId;
+
+    (void)proc;
+    gManimSt.hp_changing = 1;
+
+    if (gManimSt.hitAttributes & BATTLE_HIT_ATTR_MISS)
+    {
+        PlaySeSpacial(SONG_C8,
+            gManimSt.actor[target].unit->xPos * 0x10 - gBmSt.camera.x);
+        MapAnim_BeginMISSAnim(gManimSt.actor[target].unit);
+        return;
+    }
+
+    if (gManimSt.hitDamage <= 0)
+    {
+        MapAnim_BeginNODAMAGEAnim(gManimSt.actor[target].unit);
+        return;
+    }
+
+    PlaySeSpacial((gManimSt.hitInfo & BATTLE_HIT_INFO_FINISHES) ? SONG_D5 : SONG_D2,
+        gManimSt.actor[target].unit->xPos * 0x10 - gBmSt.camera.x);
+    RegisterMapHpChangeAnim(target, gManimSt.hitDamage);
+    StartMuHitFlash(gManimSt.actor[target].mu,
+        GetSpellAssocFlashColor(gManimSt.actor[gManimSt.subjectActorId].bu->weaponBefore));
+}
+
+CONST_DATA struct ProcCmd ProcScr_MapAnimChainAttack[] = {
+    PROC_CALL(MapAnim_MoveCameraOnTarget),
+    PROC_SLEEP(0x2),
+    PROC_CALL(MapAnim_BeginChainRoundSpecificAnims),
+    PROC_SLEEP(0x8),
+    PROC_REPEAT(MapAnim_WaitForHPToEndChangingMaybe),
+    PROC_SLEEP(0x14),
+    PROC_END
+};
+
 CONST_DATA struct ProcCmd ProcScr_MapAnimDefaultItemEffect[] = {
     PROC_CALL(MapAnim_BeginSubjectFastAnim),
     PROC_CALL(MapAnim_MoveSubjectsTowardsTarget),

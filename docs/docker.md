@@ -107,6 +107,10 @@ docker compose run --rm -e SKILL_TEST_HACK=knightly-escort fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=make-a-killing fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=meditation fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=chain-attack fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=moved-to-tears fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -362,6 +366,149 @@ Luck values.
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
 so no clean build is needed between configurations.
+
+### Chain attack and Moved to Tears playtest
+
+`chain-attack` enables the reusable chain-attack engine with an empty skill
+catalog. Its test-only Backup class table contains only `CLASS_PALADIN`;
+Seth is therefore the helper in the Prologue, and any other qualifying
+Paladin can assist. `moved-to-tears` uses the same Backup table and adds
+skill 24, a single +2 `CHARACTER_EIRIKA` grant as Boucheron's stand-in.
+The mixed test fixture separately stores skill 24 with bonus 4 and grants
+to Eirika and the Eirika Lord class. These are test content assignments,
+not permanent character or class edits.
+
+For the native Pi workflow, the three fresh ROMs can be built together:
+
+```bash
+fe8-build default chain-attack moved-to-tears
+fe8-playtest DIR/default.gba --compare DIR/chain-attack.gba
+fe8-playtest DIR/chain-attack.gba --compare DIR/moved-to-tears.gba
+```
+
+`DIR` is the directory printed by `fe8-build`; keep each ROM beside its
+matching map. The Docker equivalents are the two `SKILL_TEST_HACK` commands
+above, with an unset selector for the default build.
+
+#### Activation, timing, and limits
+
+A chain is planned only for ordinary, unscripted map combat with exactly
+the real or simulate map-combat configuration. UI, generic simulation,
+items, staves, obstacles, arena, Link Arena, preparations, ballista, and
+event battles are excluded. An adjacent initiator with a triangle-attack
+attribute keeps the vanilla triangle resolution. A nearby ally,
+triangle partner, ordinary counter, or follow-up alone does not create a
+chain.
+
+Eligible helpers are distinct living allied Backup units in ascending
+unsigned deployment-slot order. They must be present on their own map
+tile, away from both combatants, visible and available, not asleep,
+berserk, petrified, rescued, unavailable, or mounted in a ballista. Their
+current usable equipped weapon must cover the foe from that tile by
+Manhattan distance, including item rank, silence/seal, and range rules.
+The planner does not move a helper or search the inventory for a better
+weapon. Already-acted helpers are allowed. The initiator and target are
+validated against live roster identity and deployment data; a selected or
+projected actor tile is supported for forecast and AI use.
+
+Each admitted helper gets one separate `BattleHit` with an 80% hit check
+in real combat and no critical hit. Damage is `max(1, floor(target maxHP /
+10))`, capped to the target's remaining HP. A miss still counts as
+participation. Simulation assumes hits and consumes no rolls. Helpers
+spend no action, item use, EXP, or weapon charge and produce no on-hit
+procs. Chain records come before ordinary strikes; a lethal helper ends
+the remaining attacks. The map animation uses a dedicated assist cue and
+HP-change or MISS presentation before the ordinary swings.
+
+`BATTLE_HIT_MAX` remains 7 including END. Planning reserves ordinary
+attacks, armed counters, Brave strikes, and possible follow-ups before
+admitting at most five helpers; it never enlarges the hit buffer or
+truncates vanilla rounds. If there is no space, there is no assist and no
+Moved to Tears bonus. Forecasts and AI simulations use the same
+deterministic plan, while real combat resolves the helper rolls in order.
+The forecast separately shows the assist count, per-hit damage, and 80%
+hit without changing ordinary damage or multiplier badges.
+
+Moved to Tears adds its strongest valid catalog bonus once to the
+initiating holder's prepared attack for the whole battle, not once per
+helper or strike. It remains active when helpers miss. It does not alter
+base stats, the stat screen, helper damage, defense, critical rules, or
+weapon EXP. Chain finishers are excluded from Make a Killing rewards;
+ordinary finishers remain eligible.
+
+There are no new unit flags, stored chain state, unit/save structure layout,
+padding, or save-format changes. The two forecast text workspaces are
+UI-only IWRAM BSS; the existing fixed EWRAM overlay offsets are unchanged.
+Meditation's Wait bit and the skill/Engage bytes are untouched. New games,
+existing ordinary saves, and suspend saves are compatible by layout and
+state inspection; no save/load replay was run for this feature, so that
+compatibility is not claimed as an emulator-tested load.
+
+#### Reproducible Difficult Prologue scenarios
+
+Start a fresh Difficult Prologue for each case. Except for `stock`, the
+following are **artificial emulator RAM fixtures**, not normal chapter
+content and not injected skill flags or battle results. Coordinates are
+zero-based. When relocating a unit, also clear the old occupancy tile
+and set the new tile in `gBmMapUnit` to its deployment ID.
+
+For `hit`, keep Eirika (blue slot 2) at (4,5). Set her HP to 60/60,
+Pow 9, Skl 24, Spd 6, Def 6, Luck 21 and sword rank 121. Give her
+only an Iron Sword with 25 uses. Move soldier 130 to (5,5) with HP
+59/59, Pow 6, Skl 34, Spd 4, Def 5, Luck 20, axe rank 181 and an
+Iron Axe with 25 uses. Move Seth (slot 1) to (6,5) with his original
+Steel Sword equipped. Before selecting Eirika, set the three 16-bit
+RN seeds at 0x03000000 to 1, 0 and 26000 for roll 79. For `miss`,
+change the third seed to 26300 for roll 80. Attack from Eirika's
+current tile. Cancel and reopen the forecast to check that previewing
+does not change the roster or RNG, then confirm the attack.
+
+To test switching targets, start a separate artificial fixture. Place
+Eirika at (8,5) with an Iron Sword and rank 121, soldiers 130 and 131 at
+(9,5) and (7,5), and Seth at (6,5). Start with the right-hand soldier
+selected and switch left. The panel stays on the left. Assist text must
+appear to its right without covering the panel, then clear when switching
+back. Repeat with Seth at (10,5) to reverse which soldier gets an assist.
+Try both standard and extended forecasts. Neither target gets an assist
+in the default build.
+
+| case | default HP loss | chain-attack HP loss | moved-to-tears HP loss |
+| --- | ---: | ---: | ---: |
+| hit | 10 | 15 | 17 |
+| miss | 10 | 10 | 12 |
+| two | 10 | 20 | 22 |
+| followup | 20 | 25 | 29 |
+| brave | 28 | 33 | 37 |
+| full | 40 | 40 | 40 |
+| lethal | 3 | 3 | 3 |
+| ranged, acted, moving | 10 | 15 | 17 |
+| nonholder, counterholder | 10 | 15 | 15 |
+| wrong-range, wrong-class, unarmed, asleep | 10 | 10 | 10 |
+| stock | 22 | 22 | 22 |
+| ai | 14 | 20 | 22 |
+
+For the active `hit` case, the soldier has 59 maximum HP and the main
+attack is 15/15/17 against 5 Def; each successful helper deals 5. The
+`two` case adds a second qualifying helper and still applies only one
+skill bonus. `miss` uses the 80% boundary and still projects a hit in the
+forecast. `wrong-range` leaves Seth at (4,4) with a Steel Sword equipped
+and a Javelin behind it, so neither enabled build assists. `full` reserves
+all six ordinary slots. `lethal` verifies that only helper strikes occur,
+with 32 kill EXP, zero weapon EXP, and no weapon use.
+
+For `stock`, move Seth to (7,5), Wait, then move Eirika to (8,5) and attack
+the soldier at (8,6) with a Rapier. This unmodified Prologue route
+includes the vanilla critical.
+
+For `ai`, start a fresh artificial fixture. Move Seth to (1,4) and
+swap only the character pointers of blue 2 and red 130. Give blue 2
+60/60 HP, Spd 2 and Luck 16. Give red 130 at (8,6) 60/60 HP, Pow 10,
+Skl 30, Spd 4, Def 11, Anima rank 181 and Fire with 30 uses. Move red
+131 to (4,6) and set its class to Paladin, its AI bytes to 6,0,3,0,
+its lance rank to 181 and its first item to an Iron Lance with 30 uses.
+End the turn. Red 130 should simulate moving to (6,5) and attack from
+there. The Fire attack leaves blue 2 at 46/40/38 HP respectively. Check
+the projected HP and adjusted attack against actual combat for this seed.
 
 ### Curious Dance playtest
 

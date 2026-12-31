@@ -100,10 +100,14 @@ else ifeq ($(SKILL_TEST_HACK),make-a-killing)
 CPPFLAGS += -DMAKE_A_KILLING_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),meditation)
 CPPFLAGS += -DMEDITATION_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),chain-attack)
+CPPFLAGS += -DCHAIN_ATTACK_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),moved-to-tears)
+CPPFLAGS += -DMOVED_TO_TEARS_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, or meditation)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, or moved-to-tears)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -316,7 +320,7 @@ $(DEPS_DIR)/skill_hack.flags: SKILL_FORCE
 	@cmp -s $@.new $@ || mv $@.new $@
 	@$(RM) -f $@.new
 
-src/bmskills.o: $(DEPS_DIR)/skill_hack.flags
+src/bmskills.o src/bmchain.o: $(DEPS_DIR)/skill_hack.flags
 
 $(C_OBJECTS): %.o: %.c $(DEPS_DIR)/%.d
 	@$(MAKEDEP)
@@ -409,6 +413,9 @@ FORCE_HOST_TEST:
 $(TEST_BUILD)/%: $(TEST_DIR)/%.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
+$(TEST_BUILD)/test_bmchain: $(TEST_DIR)/test_bmchain.c src/bmchain.c $(UNITY_SRC) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DCHAIN_ATTACK_TEST_HACK $(TEST_INCLUDES) $< src/bmchain.c $(UNITY_SRC) -o $@
+
 $(TEST_BUILD)/test_bmskills_adapter: $(TEST_DIR)/test_bmskills_adapter.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DCURIOUS_DANCE_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
@@ -456,6 +463,9 @@ $(TEST_BUILD)/test_bmskills_adapter_knightly_escort: $(TEST_DIR)/test_bmskills_a
 
 $(TEST_BUILD)/test_bmskills_adapter_make_a_killing: $(TEST_DIR)/test_bmskills_adapter_make_a_killing.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DMAKE_A_KILLING_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_moved_to_tears: $(TEST_DIR)/test_bmskills_adapter_moved_to_tears.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DMOVED_TO_TEARS_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_meditation: $(TEST_DIR)/test_bmskills_adapter_meditation.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DMEDITATION_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

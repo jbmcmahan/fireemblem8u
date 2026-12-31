@@ -364,6 +364,7 @@ extern struct ProcCmd gUnknown_089A46DC[];
 extern struct ProcCmd ProcScr_GlowingCross[];
 extern struct ProcCmd ProcScr_GlowCrossExit[];
 extern CONST_DATA struct ProcCmd ProcScr_MapAnimDefaultItemEffect[];
+extern CONST_DATA struct ProcCmd ProcScr_MapAnimChainAttack[];
 extern CONST_DATA struct ProcCmd ProcScr_SpellAssocNightMare[];
 extern CONST_DATA struct ProcCmd ProcScr_SpellAssocLatona[];
 extern CONST_DATA struct ProcCmd ProcScr_SpellAssocAntitoxin[];

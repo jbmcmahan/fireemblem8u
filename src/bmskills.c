@@ -58,6 +58,8 @@
 #include "skill_grants_catalog_gentle_flower.h"
 #elif defined(MEDITATION_TEST_HACK)
 #include "skill_grants_catalog_meditation.h"
+#elif defined(MOVED_TO_TEARS_TEST_HACK)
+#include "skill_grants_catalog_moved_to_tears.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1602,7 +1604,7 @@ s32 SkillMakeAKillingReward(const struct BattleUnit * actor, const struct Battle
         return 0;
     if (!(hit->info & BATTLE_HIT_INFO_FINISHES) || (hit->info & BATTLE_HIT_INFO_END)
         || hit->hpChange <= 0
-        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_DEVIL | BATTLE_HIT_ATTR_PETRIFY))
+        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_DEVIL | BATTLE_HIT_ATTR_PETRIFY | BATTLE_HIT_ATTR_CHAIN))
         || actor->hpInitial <= 0 || target->hpInitial <= 0)
         return 0;
 
@@ -1664,6 +1666,38 @@ static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
         || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
         return FALSE;
     return TRUE;
+}
+
+void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount)
+{
+    const struct Unit * live;
+    u8 id;
+    s32 bonus;
+
+    if (actor == NULL || helperCount < 1 || helperCount > 5
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillPairCatalogValid() || !SkillValidMapUnit(&actor->unit)
+        || actor->unit.curHP <= 0 || (actor->unit.state & US_IN_BALLISTA)
+        || !SkillPositionOnMap(&actor->unit) || gBmMapUnit == NULL
+        || gBmMapUnit[actor->unit.yPos] == NULL
+        || !SkillMapDeploymentValid((u8)actor->unit.index)
+        || !SkillPairAttackWeaponEligible(actor))
+        return;
+
+    id = (u8)actor->unit.index;
+    live = GetUnit((int)id);
+    if (!SkillValidMapUnit(live) || live->index != actor->unit.index
+        || live->pCharacterData != actor->unit.pCharacterData
+        || live->pClassData != actor->unit.pClassData
+        || live->curHP != actor->unit.curHP
+        || (live->state & US_IN_BALLISTA))
+        return;
+
+    bonus = SkillMovedToTearsBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), helperCount);
+    if (bonus > 0)
+        actor->battleAttack += (short)bonus;
 }
 
 static void SkillApplyPairEffects(struct BattleUnit * bu, const struct Unit * foe,

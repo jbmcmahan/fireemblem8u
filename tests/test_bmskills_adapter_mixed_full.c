@@ -205,9 +205,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(23, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(34, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(36, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1590,6 +1590,48 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
     TEST_ASSERT_EQUAL_INT(0, sMixedKillingRollCalls);
 }
 
+static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
+{
+    TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
+    TEST_ASSERT_EQUAL_INT(24, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(36, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2));
+    TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, 1));
+    TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillMovedToTearsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, TRUE));
+}
+
+static void test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher(void)
+{
+    struct BattleUnit actor;
+    struct BattleUnit target;
+    struct BattleHit hit;
+
+    PrepareMixedKilling(&actor, &target, &hit);
+    hit.attributes = BATTLE_HIT_ATTR_CHAIN;
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
+    TEST_ASSERT_EQUAL_INT(0, sMixedKillingRollCalls);
+    hit.attributes = 0;
+    TEST_ASSERT_EQUAL_INT(700, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
+    TEST_ASSERT_EQUAL_INT(1, sMixedKillingRollCalls);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1640,5 +1682,7 @@ int main(void)
     RUN_TEST(test_make_a_killing_rejects_missing_companion_grants);
     RUN_TEST(test_mixed_meditation_character_class_and_contemplative_coexist);
     RUN_TEST(test_mixed_meditation_malformed_companion_disables_resistance);
+    RUN_TEST(test_mixed_moved_to_tears_bonus_and_meditation_coexist);
+    RUN_TEST(test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher);
     return UNITY_END();
 }

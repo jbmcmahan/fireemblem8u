@@ -129,6 +129,7 @@ enum {
     BATTLE_HIT_ATTR_GREATSHLD = (1 << 15),
     BATTLE_HIT_ATTR_PIERCE    = (1 << 16),
     BATTLE_HIT_ATTR_17        = (1 << 17), // unused?
+    BATTLE_HIT_ATTR_CHAIN     = BATTLE_HIT_ATTR_17,
     BATTLE_HIT_ATTR_18        = (1 << 18), // unused?
 };
 

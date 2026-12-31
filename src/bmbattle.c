@@ -19,6 +19,8 @@
 #include "ekrbattle.h"
 #include "bmbattle.h"
 #include "bmskills.h"
+#include "bmchain.h"
+#include "event.h"
 #include "mapanim.h"
 #include "worldmap.h"
 
@@ -77,6 +79,8 @@ static EWRAM_DATA struct {
     u8 unk01;
     u8 unk02;
 } sUnknown_0203A60C = {};
+
+static void BattleUnwindWithPlan(const struct ChainAttackPlan * plan);
 
 void BattleGenerateSimulationInternal(struct Unit* actor, struct Unit* target, int x, int y, int actorWpnSlot) {
     InitBattleUnit(&gBattleActor, actor);
@@ -222,6 +226,8 @@ void BattleGenerateBallistaReal(struct Unit* actor, struct Unit* target) {
 }
 
 void BattleGenerate(struct Unit* actor, struct Unit* target) {
+    struct ChainAttackPlan chainPlan;
+
     ComputeBattleUnitStats(&gBattleActor, &gBattleTarget);
     ComputeBattleUnitStats(&gBattleTarget, &gBattleActor);
 
@@ -245,6 +251,15 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
         }
     }
 
+    chainPlan.count = 0;
+    if (actor && target && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT)
+        && (!gBattleTarget.weapon || gBattleTarget.canCounter))
+    {
+        BuildChainAttackPlan(&chainPlan, &gBattleActor, &gBattleTarget,
+            gBattleStats.config, gActionData.scriptedBattleHits != NULL || EventEngineExists());
+        ApplySkillMovedToTears(&gBattleActor, chainPlan.count);
+    }
+
     ComputeBattleUnitEffectiveStats(&gBattleActor, &gBattleTarget);
     ComputeBattleUnitEffectiveStats(&gBattleTarget, &gBattleActor);
 
@@ -254,7 +269,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
     if ((gBattleStats.config & BATTLE_CONFIG_REAL) && (gActionData.scriptedBattleHits))
         BattleUnwindScripted();
     else
-        BattleUnwind();
+        BattleUnwindWithPlan(&chainPlan);
 }
 
 void BattleGenerateUiStats(struct Unit* unit, s8 itemSlot) {
@@ -810,8 +825,24 @@ void ClearBattleHits(void) {
     gBattleHitIterator = gBattleHitArray;
 }
 
-void BattleUnwind(void) {
+static void BattleUnwindWithPlan(const struct ChainAttackPlan * plan) {
+    s32 chainCount = 0;
+    s8 simulate = (gBattleStats.config & BATTLE_CONFIG_SIMULATE) != 0;
+
     ClearBattleHits();
+
+    if (plan != NULL && plan->count > 0) {
+        // The plan reserved these slots before skill and special weapon adjustments.
+        chainCount = ResolveChainAttacks(plan, &gBattleActor, &gBattleTarget,
+            gBattleHitArray, plan->count, simulate, simulate ? NULL : Roll1RN);
+        gBattleHitIterator += chainCount;
+
+        if (chainCount > 0
+            && (chainCount != plan->count || gBattleTarget.unit.curHP <= 0)) {
+            gBattleHitIterator->info |= BATTLE_HIT_INFO_END;
+            return;
+        }
+    }
 
     // this do { ... } while (0); is required for match
     // which is kind of neat because it implies scrapped plans for supporting some accost kind of thing
@@ -822,7 +853,8 @@ void BattleUnwind(void) {
 
         BattleGetBattleUnitOrder(&attacker, &defender);
 
-        gBattleHitIterator->info |= BATTLE_HIT_INFO_BEGIN;
+        if (gBattleHitIterator == gBattleHitArray)
+            gBattleHitIterator->info |= BATTLE_HIT_INFO_BEGIN;
 
         if (!BattleGenerateRoundHits(attacker, defender)) {
             gBattleHitIterator->attributes |= BATTLE_HIT_ATTR_RETALIATE;
@@ -836,6 +868,10 @@ void BattleUnwind(void) {
     } while (FALSE);
 
     gBattleHitIterator->info |= BATTLE_HIT_INFO_END;
+}
+
+void BattleUnwind(void) {
+    BattleUnwindWithPlan(NULL);
 }
 
 void BattleGetBattleUnitOrder(struct BattleUnit** outAttacker, struct BattleUnit** outDefender) {
@@ -2079,6 +2115,23 @@ void UpdateObstacleFromBattle(struct BattleUnit* bu) {
     }
 }
 
+static s8 BattleHasChainAttackHits(void) {
+    int i;
+
+    if (!(gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT)
+        || (gActionData.scriptedBattleHits != NULL)
+        || EventEngineExists())
+        return FALSE;
+
+    for (i = 0; i < BATTLE_HIT_MAX; i++) {
+        if (gBattleHitArray[i].info & BATTLE_HIT_INFO_END)
+            break;
+        if (gBattleHitArray[i].attributes & BATTLE_HIT_ATTR_CHAIN)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 void BeginBattleAnimations(void) {
     BG_Fill(gBG2TilemapBuffer, 0);
     BG_EnableSyncByMask(1 << 2);
@@ -2088,7 +2141,7 @@ void BeginBattleAnimations(void) {
 
     RenderBmMap();
 
-    if (sub_8055BC4()) {
+    if (sub_8055BC4() && !BattleHasChainAttackHits()) {
         SetBanimLinkArenaFlag(0);
         BeginAnimsOnBattleAnimations();
     } else {

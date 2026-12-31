@@ -22,6 +22,10 @@
 EWRAM_OVERLAY(0) struct Text gaBattleForecastTextStructs[6] = {};
 EWRAM_OVERLAY(0) u16 gBkselPals[8][16] = {};
 
+static struct Text sBattleForecastChainTextA;
+static struct Text sBattleForecastChainTextB;
+static u8 sBattleForecastChainAssistVisible;
+
 int GetBattleForecastPanelSide(void)
 {
     int x;
@@ -190,6 +194,79 @@ void InitBattleForecastBattleStats(struct BattleForecastProc * proc)
             proc->isEffectiveB = 1;
         }
     }
+}
+
+static void DrawChainForecastNumber(struct Text * text, s32 value)
+{
+    char digits[12];
+    s32 length = 0;
+    s32 i;
+
+    if (value == 0)
+        digits[length++] = '0';
+    while (value > 0 && length < (s32)sizeof(digits) - 1)
+    {
+        digits[length++] = '0' + value % 10;
+        value /= 10;
+    }
+    for (i = 0; i < length / 2; i++)
+    {
+        char temporary = digits[i];
+        digits[i] = digits[length - i - 1];
+        digits[length - i - 1] = temporary;
+    }
+    digits[length] = '\0';
+    Text_DrawStringASCII(text, digits);
+}
+
+static void DrawBattleForecastChainAssist(const struct BattleForecastProc * proc)
+{
+    struct BattleHit * hit;
+    s32 count = 0;
+    s32 damage = 0;
+    // At screen center the panel stays on its previous side.
+    s32 x = proc->side < 0 ? 10 : 0;
+    u16 * dest = gBG1TilemapBuffer + x;
+
+    // The forecast panel occupies ten columns on one side. Use the blank
+    // twenty-column area opposite it for two full, readable text lines.
+    for (hit = gBattleHitArray; hit < gBattleHitArray + BATTLE_HIT_MAX; hit++)
+    {
+        if (hit->info & BATTLE_HIT_INFO_END)
+            break;
+        if (!(hit->attributes & BATTLE_HIT_ATTR_CHAIN))
+            continue;
+        count++;
+        if (damage == 0 && hit->hpChange > 0)
+            damage = hit->hpChange;
+    }
+
+    if (count == 0)
+    {
+        if (sBattleForecastChainAssistVisible)
+        {
+            // TmFillRect takes inclusive offsets, not dimensions.
+            TileMap_FillRect(dest, 19, 3, 0);
+            sBattleForecastChainAssistVisible = FALSE;
+        }
+        return;
+    }
+
+    ClearText(&sBattleForecastChainTextA);
+    Text_SetCursor(&sBattleForecastChainTextA, 0);
+    Text_SetColor(&sBattleForecastChainTextA, TEXT_COLOR_SYSTEM_GOLD);
+    Text_DrawStringASCII(&sBattleForecastChainTextA, "Assist ");
+    DrawChainForecastNumber(&sBattleForecastChainTextA, count);
+    Text_DrawStringASCII(&sBattleForecastChainTextA, "x");
+    PutText(&sBattleForecastChainTextA, dest);
+
+    ClearText(&sBattleForecastChainTextB);
+    Text_SetCursor(&sBattleForecastChainTextB, 0);
+    Text_SetColor(&sBattleForecastChainTextB, TEXT_COLOR_SYSTEM_GOLD);
+    DrawChainForecastNumber(&sBattleForecastChainTextB, damage);
+    Text_DrawStringASCII(&sBattleForecastChainTextB, " damage 80% hit");
+    PutText(&sBattleForecastChainTextB, dest + 0x40);
+    sBattleForecastChainAssistVisible = TRUE;
 }
 
 void DrawBattleForecastContentsStandard(struct BattleForecastProc * proc)
@@ -391,6 +468,10 @@ void BattleForecast_Init(struct BattleForecastProc * proc)
     InitTextDb(&proc->unitNameTextB, 6);
     InitTextDb(&proc->itemNameText, 7);
 
+    InitText(&sBattleForecastChainTextA, 20);
+    InitText(&sBattleForecastChainTextB, 20);
+    sBattleForecastChainAssistVisible = FALSE;
+
     BG_SetPosition(1, 0, -1);
 
     proc->ready = 1;
@@ -398,6 +479,7 @@ void BattleForecast_Init(struct BattleForecastProc * proc)
 
 void BattleForecast_OnEnd(void)
 {
+    sBattleForecastChainAssistVisible = FALSE;
     UnpackUiFrameBuffered(-1);
 }
 
@@ -508,6 +590,7 @@ void BattleForecast_LoopDisplay(struct BattleForecastProc * proc)
 
         DrawBattleForecastContents(proc);
         PutBattleForecastTilemaps(proc);
+        DrawBattleForecastChainAssist(proc);
         InitBattleForecastFramePalettes();
     }
 
@@ -520,6 +603,7 @@ void BattleForecast_LoopDisplay(struct BattleForecastProc * proc)
 
 void BattleForecast_OnNewBattle(struct BattleForecastProc * proc)
 {
+    sBattleForecastChainAssistVisible = FALSE;
     DrawBattleForecastContents(proc);
 
     proc->side = GetBattleForecastPanelSide();
@@ -558,6 +642,7 @@ void BattleForecast_LoopSlideIn(struct BattleForecastProc * proc)
         TileMap_CopyRect(gUiTmScratchB, gBG1TilemapBuffer + (30 - offset), offset, height);
     }
 
+    DrawBattleForecastChainAssist(proc);
     proc->slide_offset++;
 
     if ((u8)proc->slide_offset == 4) {

@@ -239,6 +239,8 @@ SECTIONS
     {
         INCLUDE "sym_iwram.txt"
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.bss);
+        /* UI-only forecast text; do not shift the fixed EWRAM overlays. */
+        . = ALIGN(4); src/bksel.o(.bss);
     }
 
     ROM __text_start :
@@ -320,6 +322,7 @@ SECTIONS
         src/bmitemuse.o(.text);
         src/bmbattle.o(.text);
         src/bmskills.o(.text);
+        src/bmchain.o(.text);
         src/engine_mechanics/skill_condition.o(.text);
         src/engine_mechanics/skill_history.o(.text);
         src/engine_mechanics/skill_target.o(.text);
@@ -664,6 +667,7 @@ SECTIONS
         . = ALIGN(4); src/bmreliance.o(.rodata);
         . = ALIGN(4); src/bmbattle.o(.rodata);
         . = ALIGN(4); src/bmskills.o(.rodata);
+        . = ALIGN(4); src/bmchain.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.rodata);
@@ -923,6 +927,7 @@ SECTIONS
         . = ALIGN(4); src/bmitemuse.o(.data);
         . = ALIGN(4); src/bmbattle.o(.data);
         . = ALIGN(4); src/bmskills.o(.data);
+        . = ALIGN(4); src/bmchain.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.data);

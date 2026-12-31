@@ -119,6 +119,8 @@ void MapAnim_AdvanceBattleRound(void)
 
 void MapAnim_PrepareNextBattleRound(ProcPtr proc)
 {
+    s8 chain;
+
     if (gManimSt.pCurrentRound->info & BATTLE_HIT_INFO_END)
     {
         Proc_Break(proc);
@@ -126,8 +128,14 @@ void MapAnim_PrepareNextBattleRound(ProcPtr proc)
         return;
     }
 
+    // The state keeps only 16 attribute bits. Inspect the full BattleHit
+    // before advancing so a chain round gets its own non-swing animation.
+    chain = (gManimSt.pCurrentRound->attributes & BATTLE_HIT_ATTR_CHAIN) != 0;
     MapAnim_AdvanceBattleRound();
-    gManimSt.specialProcScr = GetSpellAssocMapAnimProcScript(gManimSt.actor[gManimSt.subjectActorId].bu->weaponBefore);
+    if (chain)
+        gManimSt.specialProcScr = ProcScr_MapAnimChainAttack;
+    else
+        gManimSt.specialProcScr = GetSpellAssocMapAnimProcScript(gManimSt.actor[gManimSt.subjectActorId].bu->weaponBefore);
 
     Proc_Break(proc);
 }

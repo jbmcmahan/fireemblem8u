@@ -36,6 +36,7 @@ enum
     BATTLE_HIT_ATTR_DEVIL = (1 << 7),
     BATTLE_HIT_ATTR_HPSTEAL = (1 << 8),
     BATTLE_HIT_ATTR_PETRIFY = (1 << 13),
+    BATTLE_HIT_ATTR_CHAIN = (1 << 17),
 };
 
 enum
