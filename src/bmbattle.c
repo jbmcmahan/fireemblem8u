@@ -209,6 +209,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
 
         if (!(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA)))
         {
+            ApplySkillKnightlyEscort(&gBattleActor, &gBattleTarget);
             ApplySkillInitiatorEffects(&gBattleActor, &gBattleTarget);
             ApplySkillPairCombatEffects(&gBattleActor, &gBattleTarget);
             ApplySkillOpponentEffects(&gBattleActor, &gBattleTarget,

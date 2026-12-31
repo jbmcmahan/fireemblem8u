@@ -48,6 +48,8 @@
 #include "skill_grants_catalog_energized.h"
 #elif defined(GET_BEHIND_ME_TEST_HACK)
 #include "skill_grants_catalog_get_behind_me.h"
+#elif defined(KNIGHTLY_ESCORT_TEST_HACK)
+#include "skill_grants_catalog_knightly_escort.h"
 #elif defined(GENEROSITY_TEST_HACK)
 #include "skill_grants_catalog_generosity.h"
 #elif defined(GENTLE_FLOWER_TEST_HACK)
@@ -1422,6 +1424,103 @@ static s8 SkillPairCatalogValid(void)
         sSkillPairGuardEffects, SKILL_CATALOG_PAIR_GUARD_COUNT,
         sSkillPairAttackEffects, SKILL_CATALOG_PAIR_ATTACK_COUNT,
         sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT) == SKILL_CATALOG_OK;
+}
+
+static s8 SkillKnightlyEscortConfigured(void)
+{
+    s32 i;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID)
+            return TRUE;
+    return FALSE;
+}
+
+// Manhattan distance one or two, excluding the center.
+static const s8 sKnightlyEscortOffsets[][2] =
+{
+    { 0, -2 }, { -1, -1 }, { 0, -1 }, { 1, -1 },
+    { -2, 0 }, { -1, 0 }, { 1, 0 }, { 2, 0 },
+    { -1, 1 }, { 0, 1 }, { 1, 1 }, { 0, 2 },
+};
+
+static const struct Unit * SkillKnightlyEscortAllyAt(
+    const struct Unit * recipient, const struct Unit * other, int x, int y)
+{
+    const struct Unit * ally;
+    int faction = UNIT_FACTION(recipient);
+
+    // Battle positions override live occupants. Ignore both combatants' old slots.
+    if (x == recipient->xPos && y == recipient->yPos)
+        return recipient;
+    if (x == other->xPos && y == other->yPos)
+        return UNIT_FACTION(other) == faction ? other : NULL;
+
+    ally = SkillAllyAt(faction, x, y);
+    if (!ally || ally->index == recipient->index || ally->index == other->index)
+        return NULL;
+    return ally;
+}
+
+static s32 SkillKnightlyEscortHolderBonus(const struct Unit * holder,
+    const struct Unit * recipient, const struct Unit * other, s32 best)
+{
+    s32 amount;
+    s32 count = 0;
+    int i;
+
+    if (!holder)
+        return best;
+    amount = SkillKnightlyEscortBonusFromValidCatalog(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder));
+    if (amount <= best)
+        return best;
+
+    // Two women on opposite sides can be four tiles apart.
+    for (i = 0; i < (int)ARRAY_COUNT(sKnightlyEscortOffsets); i++)
+    {
+        const struct Unit * ally = SkillKnightlyEscortAllyAt(recipient, other,
+            holder->xPos + sKnightlyEscortOffsets[i][0], holder->yPos + sKnightlyEscortOffsets[i][1]);
+
+        if (ally && (UNIT_CATTRIBUTES(ally) & CA_FEMALE) && ++count == 2)
+            return amount;
+    }
+    return best;
+}
+
+static void SkillApplyKnightlyEscort(struct BattleUnit * bu, const struct Unit * other)
+{
+    const struct Unit * recipient = &bu->unit;
+    s32 best = SkillKnightlyEscortHolderBonus(recipient, recipient, other, 0);
+    int i;
+
+    if (UNIT_CATTRIBUTES(recipient) & CA_FEMALE)
+    {
+        for (i = 0; i < (int)ARRAY_COUNT(sKnightlyEscortOffsets); i++)
+        {
+            const struct Unit * holder = SkillKnightlyEscortAllyAt(recipient, other,
+                recipient->xPos + sKnightlyEscortOffsets[i][0], recipient->yPos + sKnightlyEscortOffsets[i][1]);
+
+            best = SkillKnightlyEscortHolderBonus(holder, recipient, other, best);
+        }
+    }
+
+    bu->battleHitRate += (short)best;
+    bu->battleAvoidRate += (short)best;
+}
+
+void ApplySkillKnightlyEscort(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillKnightlyEscortConfigured() || (gBmSt.gameStateBits & BM_FLAG_PREPSCREEN)
+        || !SkillPairCombatantsValid(actor, target)
+        || !gBmMapUnit[actor->unit.yPos] || !gBmMapUnit[target->unit.yPos]
+        || (actor->unit.xPos == target->unit.xPos && actor->unit.yPos == target->unit.yPos)
+        || !SkillPairCatalogValid())
+        return;
+
+    SkillApplyKnightlyEscort(actor, &target->unit);
+    SkillApplyKnightlyEscort(target, &actor->unit);
 }
 
 static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)

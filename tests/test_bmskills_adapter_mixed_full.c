@@ -153,9 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(20, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(21, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(28, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(30, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1256,6 +1256,145 @@ static void test_get_behind_me_and_energized_stack_and_expire_independently(void
     TEST_ASSERT_EQUAL_UINT32(0, sUnits[1].state);
 }
 
+static void test_knightly_escort_mixed_character_class_and_both_sources(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit foe = {0};
+    struct BattleUnit expectedActor;
+    struct BattleUnit expectedFoe;
+
+    TEST_ASSERT_EQUAL_INT(21, SKILL_KNIGHTLY_ESCORT);
+    TEST_ASSERT_EQUAL_INT(7, SkillKnightlyEscortBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(7, SkillKnightlyEscortBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_CAVALIER));
+    TEST_ASSERT_EQUAL_INT(7, SkillKnightlyEscortBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(0, SkillKnightlyEscortBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_FRANZ, CLASS_CAVALIER));
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(2, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 2, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_TANA, CLASS_DANCER, 6, 5, 16, 16, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 4, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    actor.unit = sUnits[1];
+    foe.unit = sUnits[0x81];
+    actor.hpInitial = actor.unit.curHP;
+    foe.hpInitial = foe.unit.curHP;
+    actor.weapon = 1;
+    foe.weapon = 2;
+    actor.canCounter = 1;
+    foe.canCounter = 1;
+    actor.battleHitRate = 128;
+    actor.battleAvoidRate = 23;
+    foe.battleHitRate = 128;
+    foe.battleAvoidRate = 23;
+    expectedActor = actor;
+    expectedFoe = foe;
+    expectedActor.battleHitRate += 7;
+    expectedActor.battleAvoidRate += 7;
+    ApplySkillKnightlyEscort(&actor, &foe);
+    TEST_ASSERT_TRUE(memcmp(&actor, &expectedActor, sizeof(actor)) == 0);
+    TEST_ASSERT_TRUE(memcmp(&foe, &expectedFoe, sizeof(foe)) == 0);
+}
+
+static void test_knightly_escort_rejects_an_invalid_companion_grant(void)
+{
+    struct BattleUnit holder = {0};
+    struct BattleUnit foe = {0};
+    s32 i;
+    u8 source;
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(2, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 2, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_TANA, CLASS_DANCER, 6, 5, 16, 16, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 4, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    holder.unit = sUnits[1];
+    foe.unit = sUnits[0x81];
+    holder.hpInitial = holder.unit.curHP;
+    foe.hpInitial = foe.unit.curHP;
+
+    for (i = 0; i < SKILL_MIXED_FULL_GRANTS_COUNT; i++)
+        if (sMixedFullGrants[i].skillId == SKILL_MIXED_FULL_GET_BEHIND_ME)
+            break;
+    TEST_ASSERT_TRUE(i < SKILL_MIXED_FULL_GRANTS_COUNT);
+
+    source = sMixedFullGrants[i].source;
+    sMixedFullGrants[i].source = 254;
+    ApplySkillKnightlyEscort(&holder, &foe);
+    sMixedFullGrants[i].source = source;
+
+    TEST_ASSERT_EQUAL_INT(0, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(0, holder.battleAvoidRate);
+    ApplySkillKnightlyEscort(&holder, &foe);
+    TEST_ASSERT_EQUAL_INT(7, holder.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(7, holder.battleAvoidRate);
+}
+
+static void test_knightly_escort_mixed_stacks_with_fair_fight_and_blinding_flash(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit defender = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(2, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 2, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_TANA, CLASS_DANCER, 6, 5, 16, 16, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 4, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    actor.unit = sUnits[1];
+    defender.unit = sUnits[0x81];
+    actor.hpInitial = actor.unit.curHP;
+    defender.hpInitial = defender.unit.curHP;
+    actor.weapon = 1;
+    defender.weapon = 2;
+    actor.canCounter = 1;
+    defender.canCounter = 1;
+    actor.battleHitRate = 128;
+    actor.battleAvoidRate = 23;
+    defender.battleHitRate = 128;
+    defender.battleAvoidRate = 23;
+    ApplySkillKnightlyEscort(&actor, &defender);
+    ApplySkillFairFight(&actor, &defender);
+    TEST_ASSERT_EQUAL_INT(144, actor.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(30, actor.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(137, defender.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(23, defender.battleAvoidRate);
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(2, CHARACTER_VANESSA, CLASS_PEGASUS_KNIGHT, 2, 5, 16, 16, 0);
+    SetupUnit(3, CHARACTER_TANA, CLASS_DANCER, 6, 5, 16, 16, 0);
+    SetupUnit(0x81, CHARACTER_LYON, CLASS_MAGE, 4, 4, 20, 20, 0);
+    sCharacterData[2].attributes = CA_FEMALE;
+    sClassData[3].attributes = CA_FEMALE;
+    actor.unit = sUnits[0x81];
+    defender.unit = sUnits[1];
+    actor.hpInitial = actor.unit.curHP;
+    defender.hpInitial = defender.unit.curHP;
+    actor.battleHitRate = 128;
+    actor.battleAvoidRate = 23;
+    defender.battleHitRate = 128;
+    defender.battleAvoidRate = 3;
+    ApplySkillKnightlyEscort(&actor, &defender);
+    ApplySkillInitiatorEffects(&actor, &defender);
+    TEST_ASSERT_EQUAL_INT(135, defender.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(0, defender.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(128, actor.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(23, actor.battleAvoidRate);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1295,6 +1434,9 @@ int main(void)
     RUN_TEST(test_mixed_full_isolated_eirika_gets_hit_and_avoid_modifiers);
     RUN_TEST(test_mixed_full_blocked_eirika_keeps_raw_stats);
     RUN_TEST(test_mixed_full_adjacency_adds_avoid_and_crit_without_isolation);
+    RUN_TEST(test_knightly_escort_mixed_character_class_and_both_sources);
+    RUN_TEST(test_knightly_escort_rejects_an_invalid_companion_grant);
+    RUN_TEST(test_knightly_escort_mixed_stacks_with_fair_fight_and_blinding_flash);
     RUN_TEST(test_get_behind_me_mixed_character_class_and_duplicate_sources);
     RUN_TEST(test_get_behind_me_and_energized_stack_and_expire_independently);
     return UNITY_END();

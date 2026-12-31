@@ -45,6 +45,7 @@ enum
     SKILL_EFFECT_SHARED_ITEM_HEAL,
     SKILL_EFFECT_ITEM_HEAL_AURA,
     SKILL_EFFECT_ALLY_ATTACKED_POWER,
+    SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID,
 };
 
 struct SkillDef
@@ -192,6 +193,17 @@ s32 SkillGetBehindMeBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 active);
+
+s32 SkillKnightlyEscortBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId);
+
+// For repeated lookups after full catalog validation and unit identity checks.
+s32 SkillKnightlyEscortBonusFromValidCatalog(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId);
 
 s32 SkillSharedItemHealAmount(
     const struct SkillGrant * grants, s32 grantCount,

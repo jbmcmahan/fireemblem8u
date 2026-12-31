@@ -101,6 +101,8 @@ docker compose run --rm -e SKILL_TEST_HACK=generosity fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=gentle-flower fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=get-behind-me fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=knightly-escort fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -305,6 +307,24 @@ The temporary flag uses bit 30 of the existing unit state word.
 No Unit, BattleUnit or save layout changes are required. The regular
 save whitelist omits this flag. Suspend preserves the full state word.
 Chapter cleanup clears the flag.
+
+`knightly-escort` grants Knightly Escort (skill ID 21) to Eirika by
+character only. The grant and the +5 amount are in
+`include/skill_grants_catalog_knightly_escort.h`; the default catalog
+remains empty. A holder needs at least two other living, deployed
+female allies of the same faction at Manhattan distance 1 or 2
+(diagonals included). The holder and all qualifying women gain +5
+raw Hit and +5 raw Avoid. The holder can be of either sex and never
+counts toward the two. The women can be four tiles apart. The
+female test uses `CA_FEMALE` on the character or the class. Acted
+allies count, each army is resolved independently, and a unit that
+qualifies under several holders gains only the strongest valid amount
+once. No counter is required, and the bonus is recomputed for every
+combatant from the projected battle positions in forecasts, player and
+enemy attacks, counters, and AI simulations, without changing RNG,
+permanent stats, or save data. The raw bonus is not capped at 100;
+only the displayed Hit is capped. Link Arena, preparations, ballista
+attacks, scripted combat, and noncombat views are unchanged.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -1099,6 +1119,49 @@ at (9, 6), the item user stays in place. With the holder at (9, 8),
 allow the item user to move to (9, 7) before healing. Both cases end
 at 14 HP by default and 19 with Gentle Flower. Keep the user at (8, 6)
 and the holder at (7, 8) for a distance-three control. Both end at 14.
+
+### Knightly Escort playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_knightly_escort
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default knightly-escort
+```
+
+Substitute the printed directory for `DIR` to repeat the combat checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/knightly-escort.gba
+```
+
+Start a fresh Difficult Prologue for each route in each build. Use
+zero-based coordinates. As an inactive control, have Seth Wait at (7,5)
+and Eirika attack the Soldier at (8,6) from (8,5). The Soldier shows
+39 Hit in both builds.
+
+Vanessa and Tana are absent from the Prologue. For the following RAM
+fixtures use a disposable game. After the first Wait, copy Eirika's
+unit into each unused blue slot indicated below. Set the character
+pointer, deployment ID, coordinates, acted flag and unit-map entry.
+Keep the copied class and stats. Leave combat stats and RNG untouched.
+
+- Holder route. After Seth waits at (7,5), add Vanessa in slot 3 at
+  (8,4) and Tana in slot 4 at (9,4). Repeat Eirika's attack. Her raw
+  Hit/Avoid changes from 128/23 to 133/28. Her displayed Hit stays
+  at 100 and the Soldier's Hit falls from 39 to 34. With Vanessa
+  alone the bonus disappears.
+- Recipient route. Have Eirika Wait at (6,5). Replace only the character
+  pointer in Seth's slot with Vanessa's and add Tana in slot 3 at (4,5).
+  Move Vanessa from (4,4) to (8,5) and attack the Soldier. Her raw
+  Hit/Avoid changes from 122/37 to 127/42. Both women are two tiles
+  from Eirika. With Tana at (3,5) the bonus disappears.
+
+Cancel and reopen each forecast. Check for unchanged live units and RNG
+and confirm real combat matches the forecast. See
+`tests/test_bmskills_adapter_knightly_escort.c` for fog and movement tests.
 
 ### Get Behind Me! playtest
 

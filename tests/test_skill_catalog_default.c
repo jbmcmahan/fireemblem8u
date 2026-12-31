@@ -44,6 +44,9 @@ static void test_default_catalog_assigns_nobody(void)
     TEST_ASSERT_EQUAL_INT(0, SkillGetBehindMeBonus(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         CHARACTER_EIRIKA, CLASS_PALADIN, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillKnightlyEscortBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN));
 }
 
 int main(void)
