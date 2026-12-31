@@ -132,6 +132,7 @@ docker compose run --rm -e SKILL_TEST_HACK=stunning-smile fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=trained-to-kill fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=verdant-faith fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=weapon-insight fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -521,6 +522,25 @@ with Iron Swords and sufficient rank. Give them 20 Speed, Eirika 11
 Skill and 6 Luck, and the soldier 1 Luck. Eirika's Hit rises from 74
 to 84. Repeat with her and Seth's character records swapped to check
 the holder's bonus.
+
+#### Weapon Insight
+
+`weapon-insight` grants Eirika skill 35 as Lindon's stand-in. When
+her equipped weapon requires a lower rank than the foe's, she gains
+20 raw Crit on attack or defense. Compare FE8's weapon ranks E through
+S. The units' weapon experience does not enter the comparison. Each
+side uses the weapon selected for this combat, even if range prevents
+a counter. Equal ranks, missing weapons, unranked items and staves do
+not qualify. The effect applies once before Crit penalties and Dodge.
+The default catalog stays empty. No unit or save layouts change.
+
+In a controlled Difficult Prologue RAM fixture, move soldier 130 to
+(5,5) and keep Eirika at (4,5). Give both 60 HP, 20 Speed and 121
+sword experience. Set Eirika to 16 Skill with an Iron Sword (E) and
+the soldier to 1 Luck with a Steel Sword (D). Attack, cancel, reopen
+and fight. Compare to the default build. Her raw Crit rises from 8
+to 28 and effective Crit from 7 to 27. Give the soldier an Iron Sword
+instead and expect 7 effective Crit in both builds.
 
 ### Packed Meal and Seconds?
 

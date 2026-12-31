@@ -3030,6 +3030,78 @@ static void test_verdant_faith_catalog(void)
         SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
 }
 
+static void test_weapon_insight_compares_rank_tiers_and_takes_strongest(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT, 3 },
+        { 52, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT, 5 },
+        { 53, SKILL_EFFECT_TERRAIN_AVOID_CRIT, 20 },
+    };
+    int a;
+    int b;
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillWeaponInsightBonus(grants, 4, defs, 3, 8, 1, 1, 2));
+    TEST_ASSERT_EQUAL_INT(5, SkillWeaponInsightBonus(grants, 4, defs, 3, 1, 7, 5, 6));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 4, defs, 3, 1, 1, 1, 2));
+    for (a = -1; a <= 7; ++a)
+        for (b = -1; b <= 7; ++b)
+            TEST_ASSERT_EQUAL_INT(a >= 1 && b <= 6 && a < b ? 5 : 0,
+                SkillWeaponInsightBonus(grants, 4, defs, 3, 8, 7, a, b));
+
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillWeaponInsightBonus(grants, 4, defs, 3, 8, 7, 1, 6));
+}
+
+static void test_weapon_insight_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT, 3 },
+        { 52, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(NULL, 2, defs, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, NULL, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, -1, defs, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 0, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 0, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 256, 1, 2));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 1, defs, 2, 8, 7, 1, 2));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3153,5 +3225,7 @@ int main(void)
     RUN_TEST(test_stunning_smile_invalid_inputs);
     RUN_TEST(test_trained_to_kill_grants_and_bounds);
     RUN_TEST(test_trained_to_kill_invalid_inputs);
+    RUN_TEST(test_weapon_insight_compares_rank_tiers_and_takes_strongest);
+    RUN_TEST(test_weapon_insight_invalid_inputs);
     return UNITY_END();
 }

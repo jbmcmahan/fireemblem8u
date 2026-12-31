@@ -80,6 +80,8 @@
 #include "skill_grants_catalog_trained_to_kill.h"
 #elif defined(VERDANT_FAITH_TEST_HACK)
 #include "skill_grants_catalog_verdant_faith.h"
+#elif defined(WEAPON_INSIGHT_TEST_HACK)
+#include "skill_grants_catalog_weapon_insight.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1889,6 +1891,37 @@ void ApplySkillTrainedToKill(struct BattleUnit * actor, struct BattleUnit * targ
 
     SkillApplyTrainedToKill(actor);
     SkillApplyTrainedToKill(target);
+}
+
+static int SkillEquippedWeaponRank(const struct BattleUnit * bu)
+{
+    // SetBattleUnitWeapon keeps the selected weapon here even outside counter range.
+    int item = bu->weaponBefore;
+    int index = GetItemIndex(item);
+
+    if (index <= ITEM_NONE || index >= ITEM_COUNT || !(bu->weaponAttributes & IA_WEAPON)
+        || (bu->weaponAttributes & IA_STAFF) || (!(item >> 8) && !(bu->weaponAttributes & IA_UNBREAKABLE)))
+        return 0;
+
+    return GetWeaponLevelFromExp(GetItemRequiredExp(item));
+}
+
+void ApplySkillWeaponInsight(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    int actorRank;
+    int targetRank;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT))
+        return;
+
+    actorRank = SkillEquippedWeaponRank(actor);
+    targetRank = SkillEquippedWeaponRank(target);
+    actor->battleCritRate += SkillWeaponInsightBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), actorRank, targetRank);
+    target->battleCritRate += SkillWeaponInsightBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&target->unit), UNIT_CLASS_ID(&target->unit), targetRank, actorRank);
 }
 
 void ApplySkillRawCritBonus(struct BattleUnit * bu)

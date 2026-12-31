@@ -97,6 +97,39 @@ int GetItemIndex(int item)
 }
 
 #ifndef FE8U_HOST_STUB_BMITEM_H
+int GetItemRequiredExp(int item)
+{
+    switch (GetItemIndex(item))
+    {
+    case ITEM_SWORD_IRON:
+    case ITEM_AXE_IRON:
+        return WPN_EXP_E;
+    case ITEM_SWORD_STEEL:
+        return WPN_EXP_D;
+    case ITEM_SWORD_SILVER:
+        return WPN_EXP_A;
+    default:
+        return WPN_EXP_0;
+    }
+}
+
+int GetWeaponLevelFromExp(int exp)
+{
+    if (exp < WPN_EXP_E)
+        return WPN_LEVEL_0;
+    if (exp < WPN_EXP_D)
+        return WPN_LEVEL_E;
+    if (exp < WPN_EXP_C)
+        return WPN_LEVEL_D;
+    if (exp < WPN_EXP_B)
+        return WPN_LEVEL_C;
+    if (exp < WPN_EXP_A)
+        return WPN_LEVEL_B;
+    if (exp < WPN_EXP_S)
+        return WPN_LEVEL_A;
+    return WPN_LEVEL_S;
+}
+
 int GetItemWeaponEffect(int item)
 {
     if (GetItemIndex(item) == ITEM_DARK_ECLIPSE)

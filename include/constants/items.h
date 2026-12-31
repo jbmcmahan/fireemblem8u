@@ -238,6 +238,7 @@ enum {
     ITEM_UNK_CC            = 0xCC,
     ITEM_UNK_CD            = 0xCD,
     ITEM_PACKED_MEAL       = 0xCE,
+    ITEM_COUNT,
 };
 
 #endif // GUARD_CONSTANTS_ITEMS_H

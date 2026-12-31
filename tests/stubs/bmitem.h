@@ -12,6 +12,7 @@ enum
     IA_WEAPON = (1 << 0),
     IA_MAGIC = (1 << 1),
     IA_STAFF = (1 << 2),
+    IA_UNBREAKABLE = (1 << 3),
     IA_MAGICDAMAGE = (1 << 6),
 };
 
@@ -25,6 +26,18 @@ u16 GetUnitEquippedWeapon(struct Unit * unit);
 int GetItemIndex(int item);
 int GetItemMaxRange(int item);
 int GetItemEncodedRange(int item);
+static inline int GetItemRequiredExp(int item)
+{
+    (void)item;
+    return 0;
+}
+
+static inline int GetWeaponLevelFromExp(int exp)
+{
+    (void)exp;
+    return 0;
+}
+
 static inline int GetItemWeaponEffect(int item)
 {
     return (item & 0xFF) == ITEM_DARK_ECLIPSE ? WPN_EFFECT_HPHALVE : 0;
