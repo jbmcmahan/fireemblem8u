@@ -3407,7 +3407,9 @@
 #define MSG_D49 0x0D49
 #define MSG_D4A 0x0D4A
 #define MSG_D4B 0x0D4B
+#define MSG_PACKED_MEAL 0x0D4C
+#define MSG_PACKED_MEAL_DESC 0x0D4D
 
-#define MSG_COUNT 0x0D4C
+#define MSG_COUNT 0x0D4E
 
 #endif /* MSG_H */

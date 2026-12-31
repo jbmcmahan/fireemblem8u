@@ -117,6 +117,10 @@ docker compose run --rm -e SKILL_TEST_HACK=not-quite fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=party-animal fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=racket-of-solm fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=packed-meal fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=seconds fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -423,6 +427,34 @@ Put Seth at (1,4), Eirika at (4,5) with an Iron Sword and the soldier at
 Crit falls from 11 to 6 and displayed Crit from 5 to 0. Moving the
 grant to a bystander at (3,4) gives the same penalty. Moving that
 bystander to (2,4) leaves the soldier's Crit unchanged.
+
+### Packed Meal and Seconds?
+
+`ITEM_PACKED_MEAL` (0xCE) is a one-use map recovery item. It heals up
+to 20 HP, uses the recovery animation and participates in the existing
+item-healing skills. AI units can select it for self-healing.
+Only the `packed-meal` and `seconds` test selectors
+give Eirika a meal at the start of the Prologue. The former has an empty
+skill catalog. The latter grants Eirika Bunet's Seconds? (skill 28).
+Other builds have no starting meal or Seconds? grant.
+
+With Seconds?, consuming a meal has a chance equal to effective Luck
+as a percentage to replace it in the slot just freed. One random roll
+is made at 1–99 Luck. Zero and guaranteed chances skip the roll.
+Character and class grants never give extra rolls. A full inventory
+works. The menu, cancellation and ordinary recovery items make no roll.
+
+For a manual comparison, start Difficult Prologue and let a soldier
+wound Eirika. On her turn use Item, Packed Meal, Use. Both selectors
+heal her. With `packed-meal` the meal disappears. With `seconds` a
+successful roll leaves one fresh meal. A Vulnerary loses one use in
+both builds. For reproducible RAM tests in the Prologue, give Eirika
+20 of 60 HP and 20 Luck. A first RN of 19 should leave 40 HP and a
+meal. An RN of 20 should leave 40 HP without the meal.
+
+No unit or save fields change. Existing saves load with their original
+items. Keep saves containing the new item on builds with its item data.
+Older ROMs have no entry for item 0xCE.
 
 ### Chain attack and Moved to Tears playtest
 

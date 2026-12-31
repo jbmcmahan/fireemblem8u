@@ -66,6 +66,8 @@
 #include "skill_grants_catalog_party_animal.h"
 #elif defined(RACKET_OF_SOLM_TEST_HACK)
 #include "skill_grants_catalog_racket_of_solm.h"
+#elif defined(SECONDS_TEST_HACK)
+#include "skill_grants_catalog_seconds.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -755,6 +757,40 @@ static void SkillShareItemHeal(struct BattleUnit * bu, struct Unit * live, s32 h
     }
 }
 
+void SkillOnPackedMealConsumed(struct BattleUnit * bu, s8 (*roll)(int))
+{
+    struct Unit * live;
+    int slot;
+    u8 id;
+    s32 chance;
+
+    if (!bu || !roll || SKILL_CATALOG_DEFS_COUNT == 0
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillMapDeploymentValid((u8)bu->unit.index) || !SkillValidBattleUnit(bu)
+        || bu->hpInitial <= 0 || bu->unit.curHP <= bu->hpInitial || bu->weapon != 0)
+        return;
+
+    // The live inventory still holds the meal until UpdateUnitFromBattle.
+    // Only fill the slot that the one-use item just vacated.
+    id = (u8)bu->unit.index;
+    live = GetUnit(id);
+    slot = bu->weaponSlotIndex;
+    if (slot >= (int)ARRAY_COUNT(bu->unit.items) || bu->unit.items[slot] != 0
+        || live->items[slot] != (ITEM_PACKED_MEAL | (1 << 8))
+        || (u8)live->index != id || live->pCharacterData != bu->unit.pCharacterData
+        || live->pClassData != bu->unit.pClassData || live->curHP != bu->unit.curHP
+        || live->curHP > GetUnitMaxHp(live) || (live->state & (US_UNAVAILABLE | US_RESCUED))
+        || !SkillPositionOnMap(live) || live->xPos != bu->unit.xPos || live->yPos != bu->unit.yPos
+        || (gActiveUnit && gActiveUnit != live) || (gActiveUnitId && gActiveUnitId != id)
+        || !SkillPairCatalogValid())
+        return;
+
+    chance = SkillSecondsChance(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(live), UNIT_CLASS_ID(live), bu->unit.lck);
+    if (chance == 100 || (chance > 0 && roll(chance)))
+        bu->unit.items[slot] = live->items[slot];
+}
+
 void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
 {
     struct Unit * live;
@@ -765,7 +801,8 @@ void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu)
         return;
 
     item = GetItemIndex(bu->weapon);
-    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2 && item != ITEM_ELIXIR)
+    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2 && item != ITEM_ELIXIR
+        && item != ITEM_PACKED_MEAL)
         return;
 
     live = GetUnit((u8)bu->unit.index);
@@ -840,7 +877,7 @@ s32 SkillBattleUnitItemHealAmount(const struct BattleUnit * bu, s32 baseAmount)
         return baseAmount;
 
     item = GetItemIndex(bu->weapon);
-    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2)
+    if (item != ITEM_VULNERARY && item != ITEM_VULNERARY_2 && item != ITEM_PACKED_MEAL)
         return baseAmount;
 
     for (dy = -2; dy <= 2; dy++)

@@ -40257,3 +40257,9 @@ I, too, shall search for a new path.[A][CR][LF]
 [ToggleSmile]A path that guides me to realizing the[LF]
 dreams Prince Lyon once held so dear.[.][A][X]
 
+## MSG_PACKED_MEAL
+Packed Meal[.][X]
+
+## MSG_PACKED_MEAL_DESC
+A meal for the road.[LF]
+Restores up to 20 HP.[.][X]

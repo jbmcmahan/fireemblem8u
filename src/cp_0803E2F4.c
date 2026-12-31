@@ -253,7 +253,8 @@ bool AiTryHealSelf(void)
         if (item == 0)
             return 0;
 
-        if (GetItemIndex(item) == ITEM_VULNERARY || GetItemIndex(item) == ITEM_ELIXIR)
+        if (GetItemIndex(item) == ITEM_VULNERARY || GetItemIndex(item) == ITEM_ELIXIR
+            || GetItemIndex(item) == ITEM_PACKED_MEAL)
         {
             if (!(gAiState.flags & AI_FLAG_STAY) && !(gActiveUnit->ai_config & AI_UNIT_CONFIG_FLAG_STAY))
             {

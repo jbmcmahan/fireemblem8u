@@ -351,6 +351,26 @@ s32 SkillRacketOfSolmPenalty(
         charId, classId, SKILL_EFFECT_FOE_CRIT_AURA);
 }
 
+s32 SkillSecondsChance(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 luck)
+{
+    s32 i;
+
+    if (luck <= 0 || !defs || defCount <= 0)
+        return 0;
+    for (i = 0; i < defCount; i++)
+        if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT && defs[i].bonus != 1)
+            return 0;
+
+    if (!SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+            charId, classId, SKILL_EFFECT_MEAL_REPLACEMENT))
+        return 0;
+
+    return luck > 100 ? 100 : luck;
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -381,6 +401,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[j].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_FOE_CRIT_AURA
+            && defs[j].effectKind != SKILL_EFFECT_MEAL_REPLACEMENT
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1184,6 +1205,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
             && defs[i].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT_AURA
+            && defs[i].effectKind != SKILL_EFFECT_MEAL_REPLACEMENT
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1199,6 +1221,11 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         {
             if (defs[i].bonus < SKILL_SHARED_ITEM_HEAL_MIN_BONUS
                 || defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT)
+        {
+            if (defs[i].bonus != 1)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].effectKind == SKILL_EFFECT_ITEM_HEAL_AURA)
@@ -1269,6 +1296,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
+            || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

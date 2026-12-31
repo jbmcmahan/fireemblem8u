@@ -498,9 +498,12 @@ void ExecLatona(ProcPtr proc) {
 }
 
 void ExecVulneraryItem(ProcPtr proc, int amount) {
+    s8 packedMeal;
+
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex),
         gActionData.itemSlotIndex);
 
+    packedMeal = GetItemIndex(gBattleActor.weapon) == ITEM_PACKED_MEAL;
     amount = SkillBattleUnitItemHealAmount(&gBattleActor, amount);
     AddUnitHp(GetUnit(gActionData.subjectIndex), amount);
 
@@ -513,6 +516,8 @@ void ExecVulneraryItem(ProcPtr proc, int amount) {
     gBattleActor.weaponBefore = ITEM_VULNERARY;
 
     BattleApplyItemEffect(proc);
+    if (packedMeal)
+        SkillOnPackedMealConsumed(&gBattleActor, Roll1RN);
     BeginBattleAnimations();
 
     return;
@@ -1021,6 +1026,9 @@ void ActionStaffDoorChestUseItem(ProcPtr proc) {
         case ITEM_VULNERARY:
         case ITEM_VULNERARY_2:
             ExecVulneraryItem(proc, 10);
+            break;
+        case ITEM_PACKED_MEAL:
+            ExecVulneraryItem(proc, GetUnitItemHealAmount(GetUnit(gActionData.subjectIndex), itemId));
             break;
         case ITEM_ELIXIR:
             ExecElixirItem(proc);

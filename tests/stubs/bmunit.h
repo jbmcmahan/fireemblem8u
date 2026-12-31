@@ -28,6 +28,7 @@ struct Unit
     s8 maxHP;
     s8 curHP;
     s8 lck;
+    u16 items[5];
 };
 
 #define UNIT_IS_VALID(aUnit) ((aUnit) && (aUnit)->pCharacterData)

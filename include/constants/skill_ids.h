@@ -28,5 +28,6 @@
 #define SKILL_NOT_QUITE 25
 #define SKILL_PARTY_ANIMAL 26
 #define SKILL_RACKET_OF_SOLM 27
+#define SKILL_SECONDS 28
 
 #endif

@@ -791,6 +791,7 @@ int GetUnitItemHealAmount(struct Unit* unit, int item) {
         break;
 
     case ITEM_STAFF_MEND:
+    case ITEM_PACKED_MEAL:
         result = 20;
         break;
 

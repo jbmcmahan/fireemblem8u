@@ -2573,6 +2573,32 @@ static void test_racket_of_solm_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillRacketOfSolmPenalty(grants, 2, defs, 2, 8, 7));
 }
 
+static void test_seconds_luck_grants_and_invalid_data(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+    };
+    struct SkillDef defs[] = { { 51, SKILL_EFFECT_MEAL_REPLACEMENT, 1 } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 2, defs, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(23, SkillSecondsChance(grants, 2, defs, 1, 8, 7, 23));
+    TEST_ASSERT_EQUAL_INT(1, SkillSecondsChance(grants, 2, defs, 1, 8, 1, 1));
+    TEST_ASSERT_EQUAL_INT(100, SkillSecondsChance(grants, 2, defs, 1, 1, 7, 120));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, defs, 1, 8, 7, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, defs, 1, 1, 1, 50));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(NULL, 2, defs, 1, 8, 7, 50));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, NULL, 1, 8, 7, 50));
+    defs[0].bonus = 2;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, defs, 1, 8, 7, 50));
+    defs[0].bonus = 1;
+    grants[1].skillId = 52;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 2, defs, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, defs, 1, 8, 7, 50));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2683,5 +2709,6 @@ int main(void)
     RUN_TEST(test_party_animal_invalid_inputs);
     RUN_TEST(test_racket_of_solm_grants_and_bounds);
     RUN_TEST(test_racket_of_solm_invalid_inputs);
+    RUN_TEST(test_seconds_luck_grants_and_invalid_data);
     return UNITY_END();
 }

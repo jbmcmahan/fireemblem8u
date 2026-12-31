@@ -111,6 +111,9 @@ CONST_DATA struct UnitDefinition UnitDef_Event_PrologueAlly[] = {
         .redas = REDAs_PrologueAlly2,
         .items = {
             ITEM_VULNERARY,
+#if defined(PACKED_MEAL_TEST_HACK) || defined(SECONDS_TEST_HACK)
+            ITEM_PACKED_MEAL,
+#endif
         },
     },
     { 0 },

@@ -64,11 +64,19 @@ static void test_default_catalog_assigns_nobody(void)
         CHARACTER_SETH, CLASS_PALADIN));
 }
 
+static void test_default_seconds_inactive(void)
+{
+    TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 100));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_default_catalog_is_empty);
     RUN_TEST(test_default_catalog_validates_clean);
     RUN_TEST(test_default_catalog_assigns_nobody);
+    RUN_TEST(test_default_seconds_inactive);
     return UNITY_END();
 }

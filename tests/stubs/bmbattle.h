@@ -16,6 +16,7 @@ struct BattleUnit
     short battleDefense;
     s8 canCounter;
     s8 hpInitial;
+    u8 weaponSlotIndex;
 };
 
 struct BattleHit

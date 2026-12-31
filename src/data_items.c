@@ -1,6 +1,7 @@
 #include "global.h"
 #include "bmitem.h"
 #include "constants/items.h"
+#include "constants/msg.h"
 
 CONST_DATA struct ItemData gItemData[] = {
 	[ITEM_NONE] = {
@@ -2945,4 +2946,15 @@ CONST_DATA struct ItemData gItemData[] = {
 		.iconId = 0x0,
 		.weaponExp = 1,
 	},
+    [ITEM_PACKED_MEAL] = {
+        .nameTextId = MSG_PACKED_MEAL,
+        .descTextId = MSG_PACKED_MEAL_DESC,
+        .useDescTextId = 0x4d2,
+        .number = ITEM_PACKED_MEAL,
+        .weaponType = ITYPE_ITEM,
+        .maxUses = 1,
+        .encodedRange = 0x11,
+        .iconId = 0x6a,
+        .useEffectId = 33,
+    },
 };

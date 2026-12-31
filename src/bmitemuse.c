@@ -165,6 +165,7 @@ s8 CanUnitUseItem(struct Unit* unit, int item)
     case ITEM_VULNERARY:
     case ITEM_ELIXIR:
     case ITEM_VULNERARY_2:
+    case ITEM_PACKED_MEAL:
         return CanUnitUseHealItem(unit);
 
     case ITEM_PUREWATER:
@@ -240,6 +241,7 @@ int GetItemCantUseMsgid(struct Unit* unit, int item)
     case ITEM_ANTITOXIN:
     case ITEM_TORCH:
     case ITEM_VULNERARY_2:
+    case ITEM_PACKED_MEAL:
         return 0x859; // TODO: msgid "There's no need for that."
 
     case ITEM_CHESTKEY:
