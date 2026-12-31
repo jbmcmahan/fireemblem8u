@@ -80,6 +80,9 @@ static void test_default_catalog_assigns_nobody(void)
     TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1));
     TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         CHARACTER_SETH, CLASS_PALADIN));

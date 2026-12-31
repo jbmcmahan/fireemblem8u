@@ -3226,6 +3226,70 @@ static void test_air_raid_rejects_invalid_catalogs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 8, 7, 0));
 }
 
+static void test_allied_defense_requires_a_line_and_uses_the_strongest_grant(void)
+{
+    const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+    };
+    struct SkillDef defs[] = {
+        { 51, SKILL_EFFECT_ALLIED_LINE_DEFENSE, 3 },
+        { 52, SKILL_EFFECT_ALLIED_LINE_DEFENSE, 5 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 4, defs, 2, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 4, defs, 2, 1, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(3, SkillAlliedDefenseBonus(grants, 4, defs, 2, 8, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillAlliedDefenseBonus(grants, 4, defs, 2, 1, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(5, SkillAlliedDefenseBonus(grants, 4, defs, 2, 8, 7, TRUE));
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillAlliedDefenseBonus(grants, 4, defs, 2, 8, 7, TRUE));
+}
+
+static void test_allied_defense_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_ALLIED_LINE_DEFENSE, 3 },
+        { 52, SKILL_EFFECT_ALLIED_LINE_DEFENSE, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(NULL, 2, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, NULL, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, -1, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 0, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 0, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 256, TRUE));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 1, defs, 2, 8, 7, TRUE));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillAlliedDefenseBonus(grants, 2, defs, 2, 8, 7, TRUE));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3355,5 +3419,7 @@ int main(void)
     RUN_TEST(test_weapon_insight_invalid_inputs);
     RUN_TEST(test_will_to_win_grants_and_bounds);
     RUN_TEST(test_will_to_win_invalid_inputs);
+    RUN_TEST(test_allied_defense_requires_a_line_and_uses_the_strongest_grant);
+    RUN_TEST(test_allied_defense_invalid_inputs);
     return UNITY_END();
 }

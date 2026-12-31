@@ -49,6 +49,7 @@ void ApplySkillVerdantFaith(struct BattleUnit * actor, struct BattleUnit * targe
 void ApplySkillWeaponInsight(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillWillToWin(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target);
+void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount);
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);

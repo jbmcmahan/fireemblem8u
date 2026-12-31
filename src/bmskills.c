@@ -87,6 +87,8 @@
 #include "skill_grants_catalog_will_to_win.h"
 #elif defined(AIR_RAID_TEST_HACK)
 #include "skill_grants_catalog_air_raid.h"
+#elif defined(ALLIED_DEFENSE_TEST_HACK)
+#include "skill_grants_catalog_allied_defense.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1926,6 +1928,36 @@ void ApplySkillWillToWin(struct BattleUnit * actor, struct BattleUnit * target)
 
     SkillApplyWillToWin(actor);
     SkillApplyWillToWin(target);
+}
+
+static void SkillApplyAlliedDefense(struct BattleUnit * bu, const struct Unit * foe)
+{
+    const struct Unit * unit = &bu->unit;
+    const struct Unit * ally;
+    int x = unit->xPos;
+    int y = unit->yPos;
+
+    // Look one tile behind the holder, even against a ranged attacker.
+    if (x == foe->xPos)
+        y += y < foe->yPos ? -1 : 1;
+    else if (y == foe->yPos)
+        x += x < foe->xPos ? -1 : 1;
+    else
+        return;
+
+    ally = SkillCombatNeighborAt(unit, foe, x, y);
+    bu->battleDefense += SkillAlliedDefenseBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), ally && UNIT_FACTION(ally) == UNIT_FACTION(unit));
+}
+
+void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_ALLIED_LINE_DEFENSE))
+        return;
+
+    SkillApplyAlliedDefense(actor, &target->unit);
+    SkillApplyAlliedDefense(target, &actor->unit);
 }
 
 static void SkillApplyTrainedToKill(struct BattleUnit * bu)

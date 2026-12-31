@@ -135,6 +135,7 @@ docker compose run --rm -e SKILL_TEST_HACK=verdant-faith fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=weapon-insight fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=will-to-win fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=air-raid fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=allied-defense fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -584,6 +585,27 @@ Compared to default, her combat Speed goes from 20 to 25, Avoid from
 Repeat with a Brigand opponent who can cross rivers at cost 5 and
 expect no bonus. The ordinary stock attack from (8,5) against the
 soldier at (8,6) also leaves all rates unchanged.
+
+#### Allied Defense
+
+`allied-defense` gives skill 38 to the Eirika Lord class as the
+Great Knight stand-in. During ordinary combat, when a living ally
+of the same faction is immediately behind the holder, opposite the
+foe on the same row or column, the holder receives +3 battle Defense.
+The opposing unit may be at range. Diagonals do not qualify. The
+bonus applies once on either side, using projected positions. It
+reduces physical or magical damage before critical multiplication.
+FE8 still applies its usual special weapon and damage rules. The
+default catalog and unit and save layouts are unchanged.
+
+In the Difficult Prologue, move Eirika to (7,5) and Wait. Move Seth
+to (6,5) and Wait. The first soldier attacks from (8,5). With Seth
+directly behind her, Eirika takes 6 damage instead of 9 on a normal
+hit. On turn 2 attack the surviving soldier. Cancel and reopen the
+forecast and verify the same reduction. For the inactive case start
+a new game, move Seth to (7,5) and Wait. Attack the soldier at (8,6)
+with Eirika from (8,5). Seth is beside her, so the forecast shows
+9 counter damage in both builds.
 
 ### Packed Meal and Seconds?
 
