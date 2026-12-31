@@ -129,6 +129,8 @@ docker compose run --rm -e SKILL_TEST_HACK=share-spoils fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=single-minded fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=stunning-smile fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=trained-to-kill fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -469,6 +471,28 @@ Set Eirika's Skill to 11 and Luck to 6, and the soldier's Luck to 1.
 His Avoid should fall from 41 to 21, raising her Hit from 74 to 94.
 Repeat with Vanessa's character data on the soldier while keeping
 the same class and stats. His Avoid should stay 41 in both builds.
+
+#### Trained to Kill
+
+`trained-to-kill` gives Eirika skill 33 as Yunaka’s stand-in. The
+default catalog remains empty. A positive terrain Avoid bonus for
+the holder's class gives +15 raw Crit on attack or defense. The map
+status screen, forecasts, AI and real battles use the terrain value
+FE8 prepares at the selected tile. Movement can change eligibility.
+Speed, Luck, other Avoid bonuses and terrain Defense cannot activate
+it. Only the strongest grant applies. Share Spoils and other Crit
+penalties apply afterward. Ordinary Dodge, equipment that negates Crit
+and special weapon rules still apply. The skill adds no persistent
+state and changes no save format.
+
+For a controlled Difficult Prologue RAM fixture, leave Eirika at (4,5)
+and put the soldier from slot 130 at (5,5). Give Eirika an Iron Sword
+and 16 Skill. Set the terrain at (4,5) to forest (0x0C) before opening
+her status screen or the attack forecast. Eirika receives 20 terrain
+Avoid. Her raw Crit rises from 8 to 23 in the test ROM. Cancel and
+reopen the forecast and expect the same rates. Repeat on plains with
+zero terrain Avoid and expect 8 in both builds. The enemy receives
+no extra Crit from Eirika's tile.
 
 ### Packed Meal and Seconds?
 

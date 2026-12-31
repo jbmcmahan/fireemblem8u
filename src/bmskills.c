@@ -76,6 +76,8 @@
 #include "skill_grants_catalog_single_minded.h"
 #elif defined(STUNNING_SMILE_TEST_HACK)
 #include "skill_grants_catalog_stunning_smile.h"
+#elif defined(TRAINED_TO_KILL_TEST_HACK)
+#include "skill_grants_catalog_trained_to_kill.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1436,11 +1438,6 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
     bu->battleCritRate += delta;
 }
 
-void ApplySkillRawCritBonus(struct BattleUnit *bu)
-{
-    ApplySkillRawCritBonusWithOther(bu, NULL);
-}
-
 enum { SKILL_ROSTER_MAX_SLOTS = 62 };
 
 static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount)
@@ -1820,6 +1817,38 @@ void ApplySkillRacketOfSolm(struct BattleUnit * actor, struct BattleUnit * targe
 
     SkillApplyRacketOfSolm(actor, &target->unit);
     SkillApplyRacketOfSolm(target, &actor->unit);
+}
+
+static void SkillApplyTrainedToKill(struct BattleUnit * bu)
+{
+    // FE8 already looked up terrain for this class at its projected position.
+    bu->battleCritRate += SkillTrainedToKillBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&bu->unit), UNIT_CLASS_ID(&bu->unit), bu->terrainAvoid);
+}
+
+void ApplySkillTrainedToKill(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_TERRAIN_AVOID_CRIT))
+        return;
+
+    SkillApplyTrainedToKill(actor);
+    SkillApplyTrainedToKill(target);
+}
+
+void ApplySkillRawCritBonus(struct BattleUnit * bu)
+{
+    ApplySkillRawCritBonusWithOther(bu, NULL);
+
+    // The status screen prepares terrain without an opposing combatant.
+    if (SKILL_CATALOG_DEFS_COUNT == 0 || !bu || bu->terrainAvoid <= 0
+        || (gBmSt.gameStateBits & (BM_FLAG_PREPSCREEN | BM_FLAG_LINKARENA))
+        || !gBmMapUnit || !SkillMapDeploymentValid((u8)bu->unit.index)
+        || !SkillValidBattleUnit(bu) || bu->unit.curHP <= 0 || !SkillPositionOnMap(&bu->unit)
+        || !SkillCombatantPresent(&bu->unit, TRUE) || !SkillPairCatalogValid())
+        return;
+
+    SkillApplyTrainedToKill(bu);
 }
 
 static void SkillApplyShareSpoils(struct BattleUnit * bu, const struct Unit * other)

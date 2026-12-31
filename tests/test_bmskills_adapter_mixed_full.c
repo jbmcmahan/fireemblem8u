@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(32, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(33, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(52, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(54, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(32, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(52, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(33, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(54, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1754,6 +1754,27 @@ static void test_mixed_share_spoils_takes_strongest_once(void)
         CHARACTER_SETH, CLASS_PALADIN, 2));
 }
 
+static void test_mixed_trained_to_kill_takes_strongest_once(void)
+{
+    TEST_ASSERT_EQUAL_INT(33, SKILL_TRAINED_TO_KILL);
+    TEST_ASSERT_EQUAL_INT(18, SkillTrainedToKillBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2));
+    TEST_ASSERT_EQUAL_INT(18, SkillTrainedToKillBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, 2));
+    TEST_ASSERT_EQUAL_INT(18, SkillTrainedToKillBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN, 2));
+}
+
 static void test_mixed_share_spoils_stacks_with_party_animal_and_checks_catalog(void)
 {
     struct BattleUnit actor = {0};
@@ -1766,20 +1787,24 @@ static void test_mixed_share_spoils_stacks_with_party_animal_and_checks_catalog(
     SetupUnit(130, CHARACTER_ONEILL, CLASS_BRIGAND, 5, 5, 20, 20, 0);
     actor.unit = sUnits[2];
     target.unit = sUnits[130];
-    actor.battleCritRate = 15;
+    actor.battleCritRate = 3;
+    actor.terrainAvoid = 20;
 
     sMixedFullCritEffects[0].skillId = 0;
+    ApplySkillTrainedToKill(&actor, &target);
     ApplySkillShareSpoils(&actor, &target);
     sMixedFullCritEffects[0].skillId = saved;
     TEST_ASSERT_EQUAL_INT(0, actor.battleHitRate);
     TEST_ASSERT_EQUAL_INT(0, actor.battleAvoidRate);
-    TEST_ASSERT_EQUAL_INT(15, actor.battleCritRate);
+    TEST_ASSERT_EQUAL_INT(3, actor.battleCritRate);
 
+    ApplySkillTrainedToKill(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(21, actor.battleCritRate);
     ApplySkillPartyAnimal(&actor, &target);
     ApplySkillShareSpoils(&actor, &target);
     TEST_ASSERT_EQUAL_INT(8 + 12, actor.battleHitRate);
     TEST_ASSERT_EQUAL_INT(8 + 12, actor.battleAvoidRate);
-    TEST_ASSERT_EQUAL_INT(3, actor.battleCritRate);
+    TEST_ASSERT_EQUAL_INT(9, actor.battleCritRate);
 }
 
 static void test_malformed_single_minded_does_not_fall_back_to_charmer(void)
@@ -1946,6 +1971,7 @@ int main(void)
     RUN_TEST(test_mixed_party_animal_takes_strongest_once);
     RUN_TEST(test_mixed_racket_of_solm_takes_strongest_once);
     RUN_TEST(test_mixed_seconds_uses_one_luck_check);
+    RUN_TEST(test_mixed_trained_to_kill_takes_strongest_once);
     RUN_TEST(test_mixed_share_spoils_takes_strongest_once);
     RUN_TEST(test_mixed_share_spoils_stacks_with_party_animal_and_checks_catalog);
     RUN_TEST(test_mixed_single_minded_and_charmer_share_one_history);

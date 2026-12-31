@@ -9,6 +9,7 @@ struct BattleUnit
     struct Unit unit;
     u16 weapon;
     u32 weaponAttributes;
+    s8 terrainAvoid;
     short battleHitRate;
     short battleAvoidRate;
     short battleCritRate;

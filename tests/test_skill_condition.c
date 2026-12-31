@@ -2875,6 +2875,78 @@ static void test_stunning_smile_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillStunningSmilePenalty(grants, 2, defs, 2, 8, 7, FALSE));
 }
 
+static void test_trained_to_kill_grants_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_TERRAIN_AVOID_CRIT, 3 },
+        { 52, SKILL_EFFECT_TERRAIN_AVOID_CRIT, 5 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 1, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillTrainedToKillBonus(grants, 4, defs, 3, 1, 7, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 4, defs, 3, 1, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 1, 2));
+    TEST_ASSERT_EQUAL_INT(5, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, 4));
+    TEST_ASSERT_EQUAL_INT(5, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, 127));
+
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillTrainedToKillBonus(grants, 4, defs, 3, 8, 7, 3));
+}
+
+static void test_trained_to_kill_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_TERRAIN_AVOID_CRIT, 3 },
+        { 52, SKILL_EFFECT_TERRAIN_AVOID_CRIT, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(NULL, 2, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, NULL, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, -1, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 0, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 0, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 256, 1));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 1, defs, 2, 8, 7, 1));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2994,5 +3066,7 @@ int main(void)
     RUN_TEST(test_single_minded_strongest_repeat_and_invalid_inputs);
     RUN_TEST(test_stunning_smile_grants_and_bounds);
     RUN_TEST(test_stunning_smile_invalid_inputs);
+    RUN_TEST(test_trained_to_kill_grants_and_bounds);
+    RUN_TEST(test_trained_to_kill_invalid_inputs);
     return UNITY_END();
 }
