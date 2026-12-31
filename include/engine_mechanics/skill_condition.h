@@ -50,6 +50,7 @@ enum
     SKILL_EFFECT_WAIT_RESISTANCE,
     SKILL_EFFECT_CHAIN_ATTACK_BONUS,
     SKILL_EFFECT_INITIATOR_HIT_PENALTY,
+    SKILL_EFFECT_NEARBY_HIT_AVOID,
     SKILL_EFFECT_COUNT,
 };
 
@@ -249,6 +250,11 @@ s32 SkillNotQuitePenalty(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 initiates);
+
+s32 SkillPartyAnimalBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 otherCount);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

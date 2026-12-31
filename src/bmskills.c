@@ -62,6 +62,8 @@
 #include "skill_grants_catalog_moved_to_tears.h"
 #elif defined(NOT_QUITE_TEST_HACK)
 #include "skill_grants_catalog_not_quite.h"
+#elif defined(PARTY_ANIMAL_TEST_HACK)
+#include "skill_grants_catalog_party_animal.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1623,6 +1625,59 @@ void ApplySkillNotQuite(struct BattleUnit * actor, struct BattleUnit * target)
         UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), TRUE);
     if (penalty > 0 && target->battleHitRate > 0)
         target->battleHitRate = target->battleHitRate > penalty ? target->battleHitRate - penalty : 0;
+}
+
+// Project both combatants at their battle positions. Never also count their
+// roster slots, which may be stale or empty during movement simulation.
+static const struct Unit * SkillCombatNeighborAt(
+    const struct Unit * unit, const struct Unit * other, int x, int y)
+{
+    const struct Unit * neighbor;
+    u8 id;
+
+    if (x < 0 || y < 0 || x >= gBmMapSize.x || y >= gBmMapSize.y || !gBmMapUnit[y])
+        return NULL;
+    if (x == other->xPos && y == other->yPos)
+        return other;
+
+    id = gBmMapUnit[y][x];
+    if (id == (u8)unit->index || id == (u8)other->index || !SkillMapDeploymentValid(id))
+        return NULL;
+
+    neighbor = GetUnit(id);
+    // On red phase the deployment map can also contain units hidden by fog.
+    if (!SkillAllyOnMap(neighbor, id) || (neighbor->state & US_BIT9)
+        || neighbor->xPos != x || neighbor->yPos != y)
+        return NULL;
+
+    return neighbor;
+}
+
+static void SkillApplyPartyAnimal(struct BattleUnit * bu, const struct Unit * other)
+{
+    const struct Unit * unit = &bu->unit;
+    s32 count = 0;
+    s32 bonus;
+    int i;
+
+    for (i = 0; i < (int)ARRAY_COUNT(sKnightlyEscortOffsets); i++)
+        if (SkillCombatNeighborAt(unit, other, unit->xPos + sKnightlyEscortOffsets[i][0],
+            unit->yPos + sKnightlyEscortOffsets[i][1]))
+            count++;
+
+    bonus = SkillPartyAnimalBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), count);
+    bu->battleHitRate += (short)bonus;
+    bu->battleAvoidRate += (short)bonus;
+}
+
+void ApplySkillPartyAnimal(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_NEARBY_HIT_AVOID))
+        return;
+
+    SkillApplyPartyAnimal(actor, &target->unit);
+    SkillApplyPartyAnimal(target, &actor->unit);
 }
 
 static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)

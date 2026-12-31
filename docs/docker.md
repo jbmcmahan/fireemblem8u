@@ -113,6 +113,8 @@ docker compose run --rm -e SKILL_TEST_HACK=chain-attack fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=moved-to-tears fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=not-quite fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=party-animal fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -391,6 +393,17 @@ rates in that comparison.
 loses 10 raw Hit on its prepared counter, with a floor of zero. The
 soldier's raw Hit goes from 62 to 52 and displayed Hit from 39 to 29.
 If the soldier initiates instead, Eirika's grant has no effect.
+
+#### Party Animal
+
+`party-animal` gives Eirika skill 26. On either side of combat she
+gets 3 Hit and 3 Avoid per other unit within two tiles by Manhattan
+distance. Count the opposing combatant at its projected position and
+visible, living, deployed allies and foes, including units that acted.
+Ignore hidden, fogged and rescued bystanders. The twelve surrounding
+tiles can give a total of 36. Here Seth and two enemies give 9, moving
+Eirika's raw Hit from 128 to 137 and Avoid from 23 to 32. Her displayed
+Hit remains capped at 100. The soldier's displayed Hit drops to 30.
 
 ### Chain attack and Moved to Tears playtest
 

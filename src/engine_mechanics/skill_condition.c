@@ -330,6 +330,18 @@ s32 SkillNotQuitePenalty(
         charId, classId, SKILL_EFFECT_INITIATOR_HIT_PENALTY);
 }
 
+s32 SkillPartyAnimalBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 otherCount)
+{
+    if (otherCount < 1 || otherCount > 12)
+        return 0;
+
+    return otherCount * SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_NEARBY_HIT_AVOID);
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -358,6 +370,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
             && defs[j].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
+            && defs[j].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1159,6 +1172,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_WAIT_RESISTANCE
             && defs[i].effectKind != SKILL_EFFECT_CHAIN_ATTACK_BONUS
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_HIT_PENALTY
+            && defs[i].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1186,6 +1200,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
+            || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1240,6 +1255,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_WAIT_RESISTANCE
             || defs[i].effectKind == SKILL_EFFECT_CHAIN_ATTACK_BONUS
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
+            || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)
