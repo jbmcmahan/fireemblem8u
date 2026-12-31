@@ -133,6 +133,7 @@ docker compose run --rm -e SKILL_TEST_HACK=stunning-smile fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=trained-to-kill fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=verdant-faith fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=weapon-insight fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=will-to-win fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -541,6 +542,25 @@ the soldier to 1 Luck with a Steel Sword (D). Attack, cancel, reopen
 and fight. Compare to the default build. Her raw Crit rises from 8
 to 28 and effective Crit from 7 to 27. Give the soldier an Iron Sword
 instead and expect 7 effective Crit in both builds.
+
+#### Will to Win
+
+`will-to-win` gives Eirika skill 36 as Saphir's stand-in. At the
+start of ordinary map combat, a living holder at half their effective
+maximum HP or less gains +20 raw Hit and Avoid. Round odd maxima down.
+The selected weapon contributes to maximum HP. The bonus applies once
+on either side and stays fixed for the entire exchange, even when
+damage or healing crosses the threshold. The map status screen does
+not include this combat bonus. Unit and save layouts are unchanged.
+
+On the Difficult Prologue, use an artificial RAM fixture. Put the
+soldier from slot 130 at (5,5). Give him and Eirika Iron Swords with
+121 rank points, 20 Speed and 60 maximum HP. Set Eirika to 30 HP,
+11 Skill and 6 Luck and the soldier to 8 Skill and 1 Luck. Attack him
+from (4,5). Compared to the default ROM, Eirika's displayed Hit should
+rise from 74 to 94 and the soldier's should fall from 60 to 40.
+Cancel and reopen the forecast, then confirm the attack. Repeat at
+31 HP and expect 74 and 60 in both builds.
 
 ### Packed Meal and Seconds?
 

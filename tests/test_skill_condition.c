@@ -3102,6 +3102,81 @@ static void test_weapon_insight_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillWeaponInsightBonus(grants, 2, defs, 2, 8, 7, 1, 2));
 }
 
+static void test_will_to_win_grants_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_LOW_HP_HIT_AVOID, 3 },
+        { 52, SKILL_EFFECT_LOW_HP_HIT_AVOID, 5 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillWillToWinBonus(grants, 4, defs, 3, 8, 1, 1, 2));
+    TEST_ASSERT_EQUAL_INT(5, SkillWillToWinBonus(grants, 4, defs, 3, 1, 7, 8, 16));
+    TEST_ASSERT_EQUAL_INT(5, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 8, 17));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 9, 17));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 9, 16));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 1, 1, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 0, 16));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, -1, 16));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 1, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 1, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 0x40000000, 0x7FFFFFFF));
+
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillWillToWinBonus(grants, 4, defs, 3, 8, 7, 1, 16));
+}
+
+static void test_will_to_win_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_LOW_HP_HIT_AVOID, 3 },
+        { 52, SKILL_EFFECT_LOW_HP_HIT_AVOID, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(NULL, 2, defs, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, NULL, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, -1, defs, 2, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 0, 8, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 0, 7, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 256, 1, 2));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 1, defs, 2, 8, 7, 1, 2));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3227,5 +3302,7 @@ int main(void)
     RUN_TEST(test_trained_to_kill_invalid_inputs);
     RUN_TEST(test_weapon_insight_compares_rank_tiers_and_takes_strongest);
     RUN_TEST(test_weapon_insight_invalid_inputs);
+    RUN_TEST(test_will_to_win_grants_and_bounds);
+    RUN_TEST(test_will_to_win_invalid_inputs);
     return UNITY_END();
 }

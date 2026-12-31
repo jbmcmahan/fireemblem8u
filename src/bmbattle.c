@@ -241,6 +241,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillKnightlyEscort(&gBattleActor, &gBattleTarget);
             ApplySkillPartyAnimal(&gBattleActor, &gBattleTarget);
             ApplySkillVerdantFaith(&gBattleActor, &gBattleTarget);
+            ApplySkillWillToWin(&gBattleActor, &gBattleTarget);
             ApplySkillTrainedToKill(&gBattleActor, &gBattleTarget);
             ApplySkillWeaponInsight(&gBattleActor, &gBattleTarget);
             ApplySkillShareSpoils(&gBattleActor, &gBattleTarget);

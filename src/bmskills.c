@@ -82,6 +82,8 @@
 #include "skill_grants_catalog_verdant_faith.h"
 #elif defined(WEAPON_INSIGHT_TEST_HACK)
 #include "skill_grants_catalog_weapon_insight.h"
+#elif defined(WILL_TO_WIN_TEST_HACK)
+#include "skill_grants_catalog_will_to_win.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1874,6 +1876,30 @@ void ApplySkillRacketOfSolm(struct BattleUnit * actor, struct BattleUnit * targe
 
     SkillApplyRacketOfSolm(actor, &target->unit);
     SkillApplyRacketOfSolm(target, &actor->unit);
+}
+
+static void SkillApplyWillToWin(struct BattleUnit * bu)
+{
+    // The battle copy already includes the original weapon's HP bonus.
+    // A defender outside counter range still has that weapon equipped.
+    int weapon = bu->weapon ? bu->weapon : bu->weaponBefore;
+    s32 maxHP = SkillEffectiveMaxHp(bu->unit.maxHP,
+        GetItemHpBonus(GetUnitEquippedWeapon(&bu->unit)), GetItemHpBonus(weapon));
+    s32 bonus = SkillWillToWinBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&bu->unit), UNIT_CLASS_ID(&bu->unit), bu->hpInitial, maxHP);
+
+    bu->battleHitRate += bonus;
+    bu->battleAvoidRate += bonus;
+}
+
+void ApplySkillWillToWin(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_LOW_HP_HIT_AVOID))
+        return;
+
+    SkillApplyWillToWin(actor);
+    SkillApplyWillToWin(target);
 }
 
 static void SkillApplyTrainedToKill(struct BattleUnit * bu)

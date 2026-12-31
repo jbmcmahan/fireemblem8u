@@ -449,6 +449,18 @@ s32 SkillWeaponInsightBonus(
         charId, classId, SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT);
 }
 
+s32 SkillWillToWinBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 hpInitial, s32 maxHP)
+{
+    if (hpInitial <= 0 || maxHP <= 0 || hpInitial > maxHP / 2)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_LOW_HP_HIT_AVOID);
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -487,6 +499,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_TERRAIN_AVOID_CRIT
             && defs[j].effectKind != SKILL_EFFECT_ADJACENCY_HIT
             && defs[j].effectKind != SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT
+            && defs[j].effectKind != SKILL_EFFECT_LOW_HP_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1297,6 +1310,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_MALE_FOE_AVOID
             && defs[i].effectKind != SKILL_EFFECT_TERRAIN_AVOID_CRIT
             && defs[i].effectKind != SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT
+            && defs[i].effectKind != SKILL_EFFECT_LOW_HP_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1337,6 +1351,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_AVOID
             || defs[i].effectKind == SKILL_EFFECT_TERRAIN_AVOID_CRIT
             || defs[i].effectKind == SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT
+            || defs[i].effectKind == SKILL_EFFECT_LOW_HP_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1401,6 +1416,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_AVOID
             || defs[i].effectKind == SKILL_EFFECT_TERRAIN_AVOID_CRIT
             || defs[i].effectKind == SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT
+            || defs[i].effectKind == SKILL_EFFECT_LOW_HP_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)
