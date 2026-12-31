@@ -472,6 +472,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_RECENT_OPPONENT_HIT
             && defs[j].effectKind != SKILL_EFFECT_MALE_FOE_AVOID
             && defs[j].effectKind != SKILL_EFFECT_TERRAIN_AVOID_CRIT
+            && defs[j].effectKind != SKILL_EFFECT_ADJACENCY_HIT
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1363,6 +1364,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
     {
         if (defs[i].effectKind == SKILL_EFFECT_FEMALE_PAIR_GUARD
             || defs[i].effectKind == SKILL_EFFECT_ADJACENCY_AVOID
+            || defs[i].effectKind == SKILL_EFFECT_ADJACENCY_HIT
             || defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE || defs[i].effectKind == SKILL_EFFECT_INITIATOR_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT || defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_HIT || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
@@ -1488,6 +1490,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             }
             if (j == defCount || !SkillIsAdjacencyEffect(defs[j].effectKind))
                 return SKILL_CATALOG_BAD_REF;
+            if (defs[j].effectKind == SKILL_EFFECT_ADJACENCY_HIT && adjacencyEffects[i].partnerCharId > 0xFF)
+                return SKILL_CATALOG_BAD_CONFIG;
         }
 
         for (i = 0; i < adjacencyEffectCount; i++)

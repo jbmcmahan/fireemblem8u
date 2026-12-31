@@ -58,6 +58,7 @@ enum
     SKILL_EFFECT_RECENT_OPPONENT_HIT,
     SKILL_EFFECT_MALE_FOE_AVOID,
     SKILL_EFFECT_TERRAIN_AVOID_CRIT,
+    SKILL_EFFECT_ADJACENCY_HIT,
     SKILL_EFFECT_COUNT,
 };
 
@@ -100,7 +101,8 @@ struct SkillAdjacencyEffect
 
 static inline s8 SkillIsAdjacencyEffect(u8 kind)
 {
-    return kind == SKILL_EFFECT_ADJACENCY_CRIT || kind == SKILL_EFFECT_ADJACENCY_AVOID;
+    return kind == SKILL_EFFECT_ADJACENCY_CRIT || kind == SKILL_EFFECT_ADJACENCY_AVOID
+        || kind == SKILL_EFFECT_ADJACENCY_HIT;
 }
 
 struct SkillIsolationEffect

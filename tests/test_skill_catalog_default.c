@@ -90,9 +90,21 @@ static void test_default_single_minded_is_inactive(void)
         CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1));
 }
 
+static void test_default_verdant_faith_inactive(void)
+{
+    struct SkillAdjacencyContext ctx = { 1, CHARACTER_SETH, CLASS_PALADIN, 3, 4, 0, 1 };
+    struct SkillAdjacencyNeighbor neighbor = { 2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 3, 5, 0, 0, 1 };
+    struct SkillAdjacencyBonuses out;
+
+    SkillEvalAdjacencyBonuses(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT, &ctx, &neighbor, 1, &out);
+    TEST_ASSERT_EQUAL_INT(0, out.hit);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_default_verdant_faith_inactive);
     RUN_TEST(test_default_catalog_is_empty);
     RUN_TEST(test_default_catalog_validates_clean);
     RUN_TEST(test_default_catalog_assigns_nobody);

@@ -131,6 +131,7 @@ docker compose run --rm -e SKILL_TEST_HACK=single-minded fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=stunning-smile fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=trained-to-kill fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=verdant-faith fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -493,6 +494,33 @@ Avoid. Her raw Crit rises from 8 to 23 in the test ROM. Cancel and
 reopen the forecast and expect the same rates. Repeat on plains with
 zero terrain Avoid and expect 8 in both builds. The enemy receives
 no extra Crit from Eirika's tile.
+
+#### Verdant Faith
+
+`verdant-faith` gives Seth skill 34 as Clanne’s stand-in. Eirika
+stands in for the Divine Dragon. When adjacent on the same faction,
+either one gets +10 raw Hit in ordinary combat. The holder, partner
+and amount are set in `include/skill_grants_catalog_verdant_faith.h`.
+Only the strongest qualifying Hit bonus applies. Movement uses the
+battle tile. Diagonals, unavailable allies and the opponent do not
+count. The default catalog stays empty and save layouts are unchanged.
+
+The stack-local C result `SkillAdjacencyBonuses` grows from 8 to 12 bytes.
+Crit and Avoid remain at offsets 0 and 4. Hit occupies offset 8.
+`SkillEvalAdjacencyBonuses` initializes all three fields to zero.
+No assembly, unit or save field uses this result structure.
+
+In the Difficult Prologue, have Seth move from (4,4) to (7,5) and Wait.
+Move Eirika from (4,5) to (8,5) and attack the soldier at (8,6).
+Cancel and reopen the forecast before confirming. Eirika's raw Hit
+should increase from 128 to 138 in the test build, with both displays
+capped at 100. Leave Seth at (4,4) to see no increase. To see the
+displayed difference in a controlled RAM fixture, keep Seth at (4,4)
+and Eirika at (4,5), move the soldier to (5,5) and equip both fighters
+with Iron Swords and sufficient rank. Give them 20 Speed, Eirika 11
+Skill and 6 Luck, and the soldier 1 Luck. Eirika's Hit rises from 74
+to 84. Repeat with her and Seth's character records swapped to check
+the holder's bonus.
 
 ### Packed Meal and Seconds?
 

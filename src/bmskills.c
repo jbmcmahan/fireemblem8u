@@ -78,6 +78,8 @@
 #include "skill_grants_catalog_stunning_smile.h"
 #elif defined(TRAINED_TO_KILL_TEST_HACK)
 #include "skill_grants_catalog_trained_to_kill.h"
+#elif defined(VERDANT_FAITH_TEST_HACK)
+#include "skill_grants_catalog_verdant_faith.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1746,6 +1748,59 @@ static const struct Unit * SkillCombatNeighborAt(
         return NULL;
 
     return neighbor;
+}
+
+static void SkillApplyVerdantFaith(struct BattleUnit * bu, const struct Unit * other)
+{
+    static const s8 offsets[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    const struct Unit * unit = &bu->unit;
+    struct SkillAdjacencyContext ctx;
+    struct SkillAdjacencyNeighbor neighbors[4];
+    struct SkillAdjacencyBonuses bonuses;
+    int count = 0;
+    int i;
+
+    ctx.depId = (u8)unit->index;
+    ctx.charId = UNIT_CHAR_ID(unit);
+    ctx.classId = UNIT_CLASS_ID(unit);
+    ctx.x = unit->xPos;
+    ctx.y = unit->yPos;
+    ctx.faction = UNIT_FACTION(unit);
+    ctx.isValid = TRUE;
+
+    // Only map allies at the projected position can supply this combat bonus.
+    for (i = 0; i < (int)ARRAY_COUNT(offsets); i++)
+    {
+        const struct Unit * ally = SkillCombatNeighborAt(unit, other,
+            ctx.x + offsets[i][0], ctx.y + offsets[i][1]);
+
+        if (!ally || ally == other || UNIT_FACTION(ally) != ctx.faction)
+            continue;
+
+        neighbors[count].depId = (u8)ally->index;
+        neighbors[count].charId = UNIT_CHAR_ID(ally);
+        neighbors[count].classId = UNIT_CLASS_ID(ally);
+        neighbors[count].x = ally->xPos;
+        neighbors[count].y = ally->yPos;
+        neighbors[count].faction = UNIT_FACTION(ally);
+        neighbors[count].state = 0;
+        neighbors[count].isValid = TRUE;
+        count++;
+    }
+
+    SkillEvalAdjacencyBonuses(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, sSkillAdjacencyEffects, SKILL_CATALOG_ADJACENCY_COUNT,
+        &ctx, neighbors, count, &bonuses);
+    bu->battleHitRate += (short)bonuses.hit;
+}
+
+void ApplySkillVerdantFaith(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_ADJACENCY_HIT))
+        return;
+
+    SkillApplyVerdantFaith(actor, &target->unit);
+    SkillApplyVerdantFaith(target, &actor->unit);
 }
 
 static void SkillApplyPartyAnimal(struct BattleUnit * bu, const struct Unit * other)

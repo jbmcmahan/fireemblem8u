@@ -119,6 +119,7 @@ void SkillEvalAdjacencyBonuses(
         return;
     out->crit = 0;
     out->avoid = 0;
+    out->hit = 0;
 
     if (grants == NULL || defs == NULL || adjacencyEffects == NULL || ctx == NULL)
         return;
@@ -156,6 +157,10 @@ void SkillEvalAdjacencyBonuses(
         }
         if (def == NULL || !SkillIsAdjacencyEffect(def->effectKind) || def->bonus != 0)
             continue;
+        if (def->effectKind == SKILL_EFFECT_ADJACENCY_HIT
+            && (effect->partnerCharId > 0xFF || ctx->charId > 0xFF || !ctx->classId
+                || ctx->classId > 0xFF || ctx->depId >= 0xFF))
+            continue;
 
         beneficiaryOwns = SkillUnitHasSkill(grants, grantCount, ctx->charId, ctx->classId, effect->skillId);
         qualifies = 0;
@@ -165,6 +170,10 @@ void SkillEvalAdjacencyBonuses(
             const struct SkillAdjacencyNeighbor * neighbor = &neighbors[k];
 
             if (!SkillAdjacencyNeighborIsAvailable(ctx, neighbor))
+                continue;
+            if (def->effectKind == SKILL_EFFECT_ADJACENCY_HIT
+                && (!neighbor->charId || neighbor->charId > 0xFF || !neighbor->classId
+                    || neighbor->classId > 0xFF || neighbor->depId >= 0xFF))
                 continue;
 
             if (beneficiaryOwns && neighbor->charId == effect->partnerCharId)
@@ -185,6 +194,11 @@ void SkillEvalAdjacencyBonuses(
             continue;
         if (def->effectKind == SKILL_EFFECT_ADJACENCY_AVOID)
             out->avoid += effect->bonus;
+        else if (def->effectKind == SKILL_EFFECT_ADJACENCY_HIT)
+        {
+            if (effect->bonus > out->hit)
+                out->hit = effect->bonus;
+        }
         else
             out->crit += effect->bonus;
     }

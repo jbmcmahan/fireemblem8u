@@ -45,6 +45,7 @@ void ApplySkillRacketOfSolm(struct BattleUnit * actor, struct BattleUnit * targe
 void ApplySkillShareSpoils(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillStunningSmile(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillTrainedToKill(struct BattleUnit * actor, struct BattleUnit * target);
+void ApplySkillVerdantFaith(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount);
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);

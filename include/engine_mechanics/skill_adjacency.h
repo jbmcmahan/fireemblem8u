@@ -40,6 +40,7 @@ struct SkillAdjacencyBonuses
 {
     s32 crit;
     s32 avoid;
+    s32 hit;
 };
 
 void SkillEvalAdjacencyBonuses(

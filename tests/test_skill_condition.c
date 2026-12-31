@@ -2947,9 +2947,94 @@ static void test_trained_to_kill_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillTrainedToKillBonus(grants, 2, defs, 2, 8, 7, 1));
 }
 
+static void test_verdant_faith_adjacency(void)
+{
+    const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 2, 34 },
+        { SKILL_GRANT_CLASS, 8, 34 },
+        { SKILL_GRANT_CLASS, 8, 35 },
+        { SKILL_GRANT_CHARACTER, 2, 34 },
+    };
+    const struct SkillDef defs[] =
+    {
+        { 34, SKILL_EFFECT_ADJACENCY_HIT, 0 },
+        { 35, SKILL_EFFECT_ADJACENCY_HIT, 0 },
+    };
+    struct SkillAdjacencyEffect effects[] = { { 34, 10, 1 }, { 35, 14, 1 } };
+    struct SkillAdjacencyContext ctx = { 1, 2, 8, 3, 4, 0, TRUE };
+    struct SkillAdjacencyNeighbor neighbors[] =
+    {
+        { 2, 1, 5, 3, 5, 0, 0, TRUE },
+        { 3, 1, 5, 3, 3, 0, 0, TRUE },
+    };
+    struct SkillAdjacencyBonuses out;
+
+    TEST_ASSERT_EQUAL_INT(34, SKILL_VERDANT_FAITH);
+    SkillEvalAdjacencyBonuses(grants, 4, defs, 2, effects, 2, &ctx, neighbors, 2, &out);
+    TEST_ASSERT_EQUAL_INT(14, out.hit);
+    TEST_ASSERT_EQUAL_INT(0, out.crit);
+    TEST_ASSERT_EQUAL_INT(0, out.avoid);
+
+    effects[0].bonus = 127;
+    SkillEvalAdjacencyBonuses(grants, 4, defs, 2, effects, 2, &ctx, neighbors, 2, &out);
+    TEST_ASSERT_EQUAL_INT(127, out.hit);
+    ctx.charId = 1;
+    ctx.classId = 5;
+    neighbors[0].charId = 2;
+    neighbors[1].classId = 8;
+    SkillEvalAdjacencyBonuses(grants, 4, defs, 2, effects, 2, &ctx, neighbors, 2, &out);
+    TEST_ASSERT_EQUAL_INT(127, out.hit);
+
+    neighbors[0].x++;
+    neighbors[1].state = SKILL_ROSTER_STATE_RESCUED;
+    SkillEvalAdjacencyBonuses(grants, 4, defs, 2, effects, 2, &ctx, neighbors, 2, &out);
+    TEST_ASSERT_EQUAL_INT(0, out.hit);
+    out.hit = 99;
+    SkillEvalAdjacencyBonuses(grants, 4, defs, 2, effects, 2, NULL, NULL, 0, &out);
+    TEST_ASSERT_EQUAL_INT(0, out.hit);
+}
+
+static void test_verdant_faith_catalog(void)
+{
+    struct SkillGrant grant = { SKILL_GRANT_CHARACTER, 1, 34 };
+    struct SkillDef def = { 34, SKILL_EFFECT_ADJACENCY_HIT, 0 };
+    struct SkillAdjacencyEffect effects[] = { { 34, 10, 2 }, { 34, 14, 2 } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_EFFECT,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 2));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF,
+        SkillValidateCatalogWithAdjacency(NULL, 0, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    def.bonus = 10;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    def.bonus = 0;
+    effects[0].partnerCharId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    effects[0].partnerCharId = 2;
+    effects[0].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    effects[0].bonus = 1;
+    grant.ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+    grant.ownerId = 1;
+    grant.source = 254;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG,
+        SkillValidateCatalogWithAdjacency(&grant, 1, &def, 1, NULL, 0, NULL, 0, effects, 1));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_verdant_faith_adjacency);
+    RUN_TEST(test_verdant_faith_catalog);
     RUN_TEST(test_item_heal_aura_uses_strongest_grant_once);
     RUN_TEST(test_item_heal_aura_rounding_and_neutral_inputs);
     RUN_TEST(test_item_heal_aura_rejects_bad_catalogs_in_either_order);
