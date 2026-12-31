@@ -4,6 +4,7 @@
 #include "engine_mechanics/skill_roster.h"
 
 struct BattleUnit;
+struct BattleHit;
 struct Unit;
 
 enum UnitGrowthStat
@@ -35,6 +36,8 @@ void ApplySkillOpponentEffects(struct BattleUnit * actor, struct BattleUnit * ta
 void ApplySkillDisarmingSigh(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillFairFight(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillKnightlyEscort(struct BattleUnit * actor, struct BattleUnit * target);
+s32 SkillMakeAKillingReward(const struct BattleUnit * actor, const struct BattleUnit * target,
+    const struct BattleHit * hit, s8 (*roll)(int));
 void ApplySkillDivinelyInspiring(struct BattleUnit * actor, struct BattleUnit * target);
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);

@@ -184,8 +184,31 @@ void BattleGenerateMapSimulation(struct Unit* actor, struct Unit* target, int x,
 }
 
 void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
+    s8 realPair;
+    s32 hitIndex;
+    s32 reward;
+
     gBattleStats.config = BATTLE_CONFIG_REAL | BATTLE_CONFIG_MAPCOMBAT;
+    realPair = actor != NULL && target != NULL && gActionData.scriptedBattleHits == NULL;
     BattleGenerateRealInternal(actor, target);
+
+    if (!realPair
+        || (gBattleStats.config & (BATTLE_CONFIG_REAL | BATTLE_CONFIG_MAPCOMBAT))
+            != (BATTLE_CONFIG_REAL | BATTLE_CONFIG_MAPCOMBAT)
+        || (gBattleStats.config & (BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_BALLISTA | BATTLE_CONFIG_ARENA)))
+        return;
+    if (gBattleHitIterator == NULL)
+        return;
+
+    hitIndex = (s32)(gBattleHitIterator - gBattleHitArray);
+    if (hitIndex <= 0 || hitIndex >= BATTLE_HIT_MAX
+        || !(gBattleHitArray[hitIndex].info & BATTLE_HIT_INFO_END))
+        return;
+
+    reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
+        &gBattleHitArray[hitIndex - 1], Roll1RN);
+    if (reward > 0)
+        sub_8024E20((u32)reward);
 }
 
 void BattleGenerateBallistaSimulation(struct Unit* actor, struct Unit* target, int x, int y) {

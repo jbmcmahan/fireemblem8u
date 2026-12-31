@@ -103,6 +103,8 @@ docker compose run --rm -e SKILL_TEST_HACK=gentle-flower fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=get-behind-me fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=knightly-escort fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=make-a-killing fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -325,6 +327,35 @@ enemy attacks, counters, and AI simulations, without changing RNG,
 permanent stats, or save data. The raw bonus is not capped at 100;
 only the displayed Hit is capped. Link Arena, preparations, ballista
 attacks, scripted combat, and noncombat views are unchanged.
+
+`make-a-killing` grants Make a Killing (skill ID 22) to Seth by character only,
+as Anna's Prologue stand-in. The standalone catalog stores 5 hundreds of gold
+(500 gold); the mixed fixture stores 7 (700 gold), and the default catalog is
+empty. Only a blue holder's final damaging strike that kills a red foe in
+ordinary, unscripted real map combat qualifies. Player initiation and an
+enemy-phase counter both qualify, including a follow-up, Brave strike,
+critical, or final weapon charge. The unit making the final damaging strike is
+the recipient; one roll and at most one award are made for the whole combat,
+and duplicate character/class grants never multiply them.
+
+The chance uses the effective pre-level-up Luck on the prepared battle copy.
+For Luck 1 through 99, FE8 `Roll1RN` is called exactly once after combat and
+level-up resolution, and success means `RN < Luck`. Luck <= 0 makes no reward
+roll and pays nothing; Luck >= 100 pays without consuming an RN. Ineligible
+combat makes no reward roll. Forecasts, cancellation, reopening, AI simulation,
+UI, preparations, scripted fights, arena, Link Arena, ballista fire, staff or
+item use, poison ticks, obstacles, misses, self-damage, Devil recoil,
+nonlethal Stone, pre-dead participants, invalid units, wrong factions, friendly
+victims, and nonholders do not award gold or advance reward RNG. A selected or
+hidden holder and a fogged foe do not by themselves invalidate a real attack.
+
+A positive result is added once with the existing `sub_8024E20(amount)` party
+gold function after real combat generation. The normal 999999 cap, gold display,
+and save handling are used; there is no popup, proc, text, state bit, new field,
+or save migration. Party gold changes only for a positive payout (and can stay
+unchanged at the cap). Ordinary combat and level-up RNG are otherwise unchanged.
+The RAM fixtures below are artificial boundary setups, not promises of normal
+Luck values.
 
 The `Makefile` rejects unsupported values. Switching configurations
 rebuilds the affected object through the `.dep/skill_hack.flags` stamp,
@@ -1213,6 +1244,48 @@ For controlled RAM checks, repeat the adjacent route from a fresh start.
   from (6,5). Eirika has 12 Atk by default and 15 with the skill before
   the boss's 4 Def. Cancel and reopen. Check that the forecast and RNG
   remain stable and that real combat agrees.
+
+### Make a Killing playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_make_a_killing
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default make-a-killing
+```
+
+Substitute the printed directory for `DIR` to repeat the paired combat checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/make-a-killing.gba
+```
+
+Start a fresh Difficult Prologue in each build for each route. Use a disposable
+save and zero-based coordinates. These **artificial RAM fixtures** start with
+1234G and 100 Luck on the attacker or counterattacker unless specified. The
+high Luck guarantees a payout for an eligible kill.
+
+- Give the Soldier at (8,6) 1 HP. Move Seth from (4,4) to (8,5) and attack.
+  Expect 1734G with the skill and 1234G by default. Repeat with 0 Luck or
+  with the Soldier at 60/60 HP. Both builds should stay at 1234G. To check a
+  nonholder, equip Eirika's Rapier before moving her from (4,5) instead.
+- Repeat Seth's 1 HP target route with an occupied regular ballista at (8,6).
+  Set the Soldier's `US_IN_BALLISTA` bit and ballista index to match the trap.
+  His inability to counter does not prevent a payout. Firing a ballista does.
+- Starting at 999850G reaches the 999999G cap. A full purse stays full.
+- For the counter kill, clear Soldier 131 and the unit-map cell at (9,6).
+  Set Soldier 130 at (8,6) to 12 HP and 75 Skill so he attacks despite Seth's
+  high Luck. Have Seth wait at (7,5), then Eirika at (5,5). Expect 1734G
+  after Seth's counter in the enabled build and 1234G by default.
+- Preview, cancel, reopen and AI simulation never change gold or advance
+  reward RNG. An eligible real kill at 1 through 99 Luck consumes one RN
+  after normal combat and level-up rolls. Luck <= 0 and Luck >= 100 consume
+  no reward RN.
+
+See `tests/test_bmskills_adapter_make_a_killing.c` for the active/inactive
+adapter cases and whole-state preservation checks.
 
 ## How tool caching works
 

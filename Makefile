@@ -96,10 +96,12 @@ else ifeq ($(SKILL_TEST_HACK),disarming-sigh)
 CPPFLAGS += -DDISARMING_SIGH_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),knightly-escort)
 CPPFLAGS += -DKNIGHTLY_ESCORT_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),make-a-killing)
+CPPFLAGS += -DMAKE_A_KILLING_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, or knightly-escort)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, or make-a-killing)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -449,6 +451,9 @@ $(TEST_BUILD)/test_bmskills_adapter_get_behind_me: $(TEST_DIR)/test_bmskills_ada
 
 $(TEST_BUILD)/test_bmskills_adapter_knightly_escort: $(TEST_DIR)/test_bmskills_adapter_knightly_escort.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DKNIGHTLY_ESCORT_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_make_a_killing: $(TEST_DIR)/test_bmskills_adapter_make_a_killing.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DMAKE_A_KILLING_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_generosity: $(TEST_DIR)/test_bmskills_adapter_generosity.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DGENEROSITY_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

@@ -239,6 +239,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_ITEM_HEAL_AURA
             && defs[j].effectKind != SKILL_EFFECT_ALLY_ATTACKED_POWER
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
+            && defs[j].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -420,6 +421,52 @@ s32 SkillKnightlyEscortBonusFromValidCatalog(
     for (i = 0; i < defCount; i++)
     {
         if (defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
+            && defs[i].bonus > best
+            && SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
+            best = defs[i].bonus;
+    }
+
+    return best;
+}
+
+s32 SkillMakeAKillingBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId)
+{
+    s32 best = 0;
+    s32 i;
+    s32 j;
+
+    if (charId == 0 || charId > 0xFF || classId == 0 || classId > 0xFF
+        || grants == NULL || grantCount <= 0 || defs == NULL || defCount <= 0)
+        return 0;
+
+    // Check the lookup inputs here. The combat adapter validates the full
+    // catalog, including companion effect tables, before rolling.
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].skillId == 0 || defs[i].effectKind >= SKILL_EFFECT_COUNT)
+            return 0;
+        for (j = i + 1; j < defCount; j++)
+            if (defs[i].skillId == defs[j].skillId)
+                return 0;
+    }
+
+    for (i = 0; i < grantCount; i++)
+    {
+        if ((grants[i].source != SKILL_GRANT_CHARACTER && grants[i].source != SKILL_GRANT_CLASS)
+            || grants[i].ownerId == 0 || grants[i].ownerId > 0xFF)
+            return 0;
+    }
+
+    if (!SkillGrantedBonusesValid(grants, grantCount, defs, defCount,
+        SKILL_EFFECT_DEFEAT_GOLD, 1))
+        return 0;
+
+    for (i = 0; i < defCount; i++)
+    {
+        if (defs[i].effectKind == SKILL_EFFECT_DEFEAT_GOLD
             && defs[i].bonus > best
             && SkillUnitHasSkill(grants, grantCount, charId, classId, defs[i].skillId))
             best = defs[i].bonus;
@@ -990,6 +1037,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_ITEM_HEAL_AURA
             && defs[i].effectKind != SKILL_EFFECT_ALLY_ATTACKED_POWER
             && defs[i].effectKind != SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
+            && defs[i].effectKind != SKILL_EFFECT_DEFEAT_GOLD
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1016,7 +1064,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         else if (defs[i].effectKind == SKILL_EFFECT_WAIT_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
-            || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID)
+            || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
+            || defs[i].effectKind == SKILL_EFFECT_DEFEAT_GOLD)
         {
             if (defs[i].bonus <= 0)
                 return SKILL_CATALOG_BAD_CONFIG;
@@ -1063,6 +1112,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_ITEM_HEAL_AURA
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
+            || defs[i].effectKind == SKILL_EFFECT_DEFEAT_GOLD
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

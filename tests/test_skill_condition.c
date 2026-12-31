@@ -5,6 +5,7 @@
 #include "engine_mechanics/skill_condition.h"
 #include "constants/characters.h"
 #include "constants/classes.h"
+#include "constants/skill_ids.h"
 
 #include "skill_grants_catalog_seth.h"
 #include "fixtures/skill_grants_catalog_duplicate.h"
@@ -2011,6 +2012,168 @@ static void test_knightly_escort_catalog_and_full_validation(void)
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
 }
 
+static void test_make_a_killing_strongest_grant_once_in_both_orders(void)
+{
+    const struct SkillDef defs[] =
+    {
+        { SKILL_MAKE_A_KILLING, SKILL_EFFECT_DEFEAT_GOLD, 3 },
+        { 23, SKILL_EFFECT_DEFEAT_GOLD, 5 },
+        { 24, SKILL_EFFECT_DEFEAT_GOLD, 4 },
+    };
+    const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MAKE_A_KILLING },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 23 },
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MAKE_A_KILLING },
+        { SKILL_GRANT_CHARACTER, CHARACTER_SETH, 24 },
+    };
+    struct SkillDef reversedDefs[3];
+    struct SkillGrant reversedGrants[4];
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        reversedDefs[i] = defs[2 - i];
+    for (i = 0; i < 4; i++)
+        reversedGrants[i] = grants[3 - i];
+
+    TEST_ASSERT_EQUAL_INT(5, SkillMakeAKillingBonus(
+        grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(5, SkillMakeAKillingBonus(
+        reversedGrants, 4, reversedDefs, 3, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(3, SkillMakeAKillingBonus(
+        grants, 4, defs, 3, CHARACTER_EIRIKA, CLASS_CAVALIER));
+    TEST_ASSERT_EQUAL_INT(4, SkillMakeAKillingBonus(
+        grants, 4, defs, 3, CHARACTER_SETH, CLASS_CAVALIER));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+        grants, 4, defs, 3, CHARACTER_FRANZ, CLASS_CAVALIER));
+}
+
+static void test_make_a_killing_neutral_bounds_and_malformed_definitions(void)
+{
+    struct SkillDef defs[] =
+    {
+        { SKILL_MAKE_A_KILLING, SKILL_EFFECT_DEFEAT_GOLD, 3 },
+        { 23, SKILL_EFFECT_DEFEAT_GOLD, 5 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MAKE_A_KILLING },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 23 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(NULL, 0, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 0, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, NULL, 0, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, -1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, -1, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, 0, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, 0x100, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, 0x100));
+
+    defs[1].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].skillId = SKILL_MAKE_A_KILLING;
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_DUP_DEF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].skillId = 23;
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(grants, 2, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+}
+
+static void test_make_a_killing_rejects_bad_grants_atomically_in_both_orders(void)
+{
+    const struct SkillDef defs[] =
+    {
+        { SKILL_MAKE_A_KILLING, SKILL_EFFECT_DEFEAT_GOLD, 3 },
+        { 23, SKILL_EFFECT_DEFEAT_GOLD, 5 },
+    };
+    const struct SkillGrant good[] =
+    {
+        { SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, SKILL_MAKE_A_KILLING },
+        { SKILL_GRANT_CLASS, CLASS_PALADIN, 23 },
+    };
+    struct SkillGrant grants[3];
+    struct SkillDef reversedDefs[2];
+    s32 i;
+    s32 order;
+
+    for (order = 0; order < 2; order++)
+    {
+        for (i = 0; i < 2; i++)
+        {
+            grants[i] = good[order ? 1 - i : i];
+            reversedDefs[i] = defs[order ? 1 - i : i];
+        }
+
+        for (i = 0; i < 2; i++)
+        {
+            struct SkillGrant saved = grants[i];
+
+            grants[i].source = 254;
+            TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+            grants[i] = saved;
+            grants[i].ownerId = 0;
+            TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+            grants[i] = saved;
+            grants[i].ownerId = 0x100;
+            TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+                grants, 2, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+            grants[i] = saved;
+        }
+
+        grants[2] = (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_EIRIKA, 99 };
+        if (order)
+        {
+            grants[2] = grants[0];
+            grants[0].skillId = 99;
+        }
+        TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+            grants, 3, reversedDefs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+        TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 3, reversedDefs, 2, NULL, 0));
+    }
+
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(good, 1, defs, 2, CHARACTER_EIRIKA, CLASS_PALADIN));
+}
+
+static void test_make_a_killing_catalog_and_full_validation(void)
+{
+    struct SkillDef defs[] = { { SKILL_MAKE_A_KILLING, SKILL_EFFECT_DEFEAT_GOLD, 5 } };
+    struct SkillGrant grants[] = { { SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MAKE_A_KILLING } };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
+        grants, 1, defs, 1, NULL, 0, NULL, 0, NULL, 0, NULL, 0, NULL, 0,
+        NULL, 0, NULL, 0, NULL, 0));
+
+    defs[0].effectKind = 255;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_KIND, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].effectKind = SKILL_EFFECT_DEFEAT_GOLD;
+    defs[0].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    defs[0].bonus = 5;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(NULL, 0, defs, 1, NULL, 0));
+    grants[0].skillId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].skillId = SKILL_MAKE_A_KILLING;
+    grants[0].source = 254;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].source = SKILL_GRANT_CHARACTER;
+    grants[0].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+    grants[0].ownerId = 0x100;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 1, defs, 1, NULL, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2105,5 +2268,9 @@ int main(void)
     RUN_TEST(test_knightly_escort_neutral_bounds_and_malformed_definitions);
     RUN_TEST(test_knightly_escort_rejects_bad_grants_atomically_in_both_orders);
     RUN_TEST(test_knightly_escort_catalog_and_full_validation);
+    RUN_TEST(test_make_a_killing_strongest_grant_once_in_both_orders);
+    RUN_TEST(test_make_a_killing_neutral_bounds_and_malformed_definitions);
+    RUN_TEST(test_make_a_killing_rejects_bad_grants_atomically_in_both_orders);
+    RUN_TEST(test_make_a_killing_catalog_and_full_validation);
     return UNITY_END();
 }

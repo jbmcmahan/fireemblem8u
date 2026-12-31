@@ -153,9 +153,9 @@ void tearDown(void) {}
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(21, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(22, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(30, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(32, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1395,6 +1395,149 @@ static void test_knightly_escort_mixed_stacks_with_fair_fight_and_blinding_flash
     TEST_ASSERT_EQUAL_INT(23, actor.battleAvoidRate);
 }
 
+static int sMixedKillingRollCalls;
+static int sMixedKillingRollThreshold;
+
+static s8 MixedKillingRollSpy(int chance)
+{
+    sMixedKillingRollCalls++;
+    sMixedKillingRollThreshold = chance;
+    return 0 < chance;
+}
+
+static void PrepareMixedKilling(struct BattleUnit * actor, struct BattleUnit * target, struct BattleHit * hit)
+{
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 5, 4, 24, 30, 0);
+    SetupUnit(130, CHARACTER_ONEILL, CLASS_BRIGAND, 5, 5, 9, 22, 0);
+    sUnits[1].lck = 21;
+    gPlaySt.faction = FACTION_BLUE;
+    gPlaySt.partyGoldAmount = 1234;
+    memset(actor, 0, sizeof(*actor));
+    memset(target, 0, sizeof(*target));
+    memset(hit, 0, sizeof(*hit));
+    actor->unit = sUnits[1];
+    actor->hpInitial = 24;
+    actor->weapon = actor->weaponBefore = 0x100 | ITEM_SWORD_IRON;
+    actor->weaponAttributes = IA_WEAPON;
+    target->unit = sUnits[130];
+    target->hpInitial = 9;
+    target->unit.curHP = 0;
+    target->weapon = target->weaponBefore = 0x100 | ITEM_AXE_IRON;
+    target->weaponAttributes = IA_WEAPON;
+    hit->info = BATTLE_HIT_INFO_FINISHES | BATTLE_HIT_INFO_KILLS_TARGET;
+    hit->hpChange = 9;
+    sMixedKillingRollCalls = 0;
+    sMixedKillingRollThreshold = -1;
+}
+
+static void test_make_a_killing_mixed_character_class_and_duplicate_sources(void)
+{
+    struct SkillGrant grants[SKILL_MIXED_FULL_GRANTS_COUNT + 1];
+
+    TEST_ASSERT_EQUAL_INT(7, SkillMakeAKillingBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(7, SkillMakeAKillingBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_CAVALIER));
+    TEST_ASSERT_EQUAL_INT(7, SkillMakeAKillingBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_FRANZ, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_FRANZ, CLASS_CAVALIER));
+
+    memcpy(grants, sMixedFullGrants, sizeof(sMixedFullGrants));
+    grants[SKILL_MIXED_FULL_GRANTS_COUNT] =
+        (struct SkillGrant){ SKILL_GRANT_CHARACTER, CHARACTER_SETH, SKILL_MIXED_FULL_MAKE_A_KILLING };
+    TEST_ASSERT_EQUAL_INT(7, SkillMakeAKillingBonus(
+        grants, SKILL_MIXED_FULL_GRANTS_COUNT + 1,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_PALADIN));
+}
+
+static void test_make_a_killing_mixed_reward_once_and_bad_companions(void)
+{
+    struct BattleUnit actor;
+    struct BattleUnit target;
+    struct BattleHit hit;
+    struct SkillGrant saved;
+    s32 i;
+    s32 order;
+
+    PrepareMixedKilling(&actor, &target, &hit);
+    TEST_ASSERT_EQUAL_INT(700, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
+    TEST_ASSERT_EQUAL_INT(1, sMixedKillingRollCalls);
+    TEST_ASSERT_EQUAL_INT(21, sMixedKillingRollThreshold);
+    TEST_ASSERT_EQUAL_INT(1234, gPlaySt.partyGoldAmount);
+
+    sMixedKillingRollCalls = 0;
+    hit.info = BATTLE_HIT_INFO_FINISHES | BATTLE_HIT_INFO_RETALIATION;
+    gPlaySt.faction = FACTION_RED;
+    TEST_ASSERT_EQUAL_INT(700, SkillMakeAKillingReward(&target, &actor, &hit, MixedKillingRollSpy));
+    TEST_ASSERT_EQUAL_INT(1, sMixedKillingRollCalls);
+    TEST_ASSERT_EQUAL_INT(21, sMixedKillingRollThreshold);
+
+    for (order = 0; order < 2; order++)
+    {
+        i = order ? SKILL_MIXED_FULL_GRANTS_COUNT - 1 : 0;
+        saved = sMixedFullGrants[i];
+        sMixedFullGrants[i].source = 254;
+        sMixedKillingRollCalls = 0;
+        hit.info = BATTLE_HIT_INFO_FINISHES | BATTLE_HIT_INFO_KILLS_TARGET;
+        gPlaySt.faction = FACTION_BLUE;
+        TEST_ASSERT_EQUAL_INT(0, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
+        TEST_ASSERT_EQUAL_INT(0, sMixedKillingRollCalls);
+        sMixedFullGrants[i] = saved;
+        TEST_ASSERT_EQUAL_INT(700, SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy));
+        TEST_ASSERT_EQUAL_INT(1, sMixedKillingRollCalls);
+    }
+}
+
+static void test_make_a_killing_rejects_invalid_companion_bonus(void)
+{
+    struct BattleUnit actor;
+    struct BattleUnit target;
+    struct BattleHit hit;
+    s32 i;
+    s32 reward;
+    s8 saved;
+
+    PrepareMixedKilling(&actor, &target, &hit);
+    for (i = 0; i < SKILL_MIXED_FULL_DEFS_COUNT; i++)
+        if (sMixedFullDefs[i].skillId == SKILL_MIXED_FULL_KNIGHTLY_ESCORT)
+            break;
+
+    TEST_ASSERT_TRUE(i < SKILL_MIXED_FULL_DEFS_COUNT);
+    saved = sMixedFullDefs[i].bonus;
+    sMixedFullDefs[i].bonus = 0;
+    reward = SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy);
+    sMixedFullDefs[i].bonus = saved;
+    TEST_ASSERT_EQUAL_INT(0, reward);
+    TEST_ASSERT_EQUAL_INT(0, sMixedKillingRollCalls);
+}
+
+static void test_make_a_killing_rejects_missing_companion_grants(void)
+{
+    struct BattleUnit actor;
+    struct BattleUnit target;
+    struct BattleHit hit;
+    struct SkillGrant saved[SKILL_MIXED_FULL_GRANTS_COUNT];
+    s32 i;
+    s32 reward;
+
+    PrepareMixedKilling(&actor, &target, &hit);
+    memcpy(saved, sMixedFullGrants, sizeof(saved));
+    for (i = 0; i < SKILL_MIXED_FULL_GRANTS_COUNT; i++)
+        if (sMixedFullGrants[i].skillId == SKILL_MIXED_FULL_KNIGHTLY_ESCORT)
+            sMixedFullGrants[i].skillId = SKILL_MIXED_FULL_GET_BEHIND_ME;
+
+    reward = SkillMakeAKillingReward(&actor, &target, &hit, MixedKillingRollSpy);
+    memcpy(sMixedFullGrants, saved, sizeof(saved));
+    TEST_ASSERT_EQUAL_INT(0, reward);
+    TEST_ASSERT_EQUAL_INT(0, sMixedKillingRollCalls);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1439,5 +1582,9 @@ int main(void)
     RUN_TEST(test_knightly_escort_mixed_stacks_with_fair_fight_and_blinding_flash);
     RUN_TEST(test_get_behind_me_mixed_character_class_and_duplicate_sources);
     RUN_TEST(test_get_behind_me_and_energized_stack_and_expire_independently);
+    RUN_TEST(test_make_a_killing_mixed_character_class_and_duplicate_sources);
+    RUN_TEST(test_make_a_killing_mixed_reward_once_and_bad_companions);
+    RUN_TEST(test_make_a_killing_rejects_invalid_companion_bonus);
+    RUN_TEST(test_make_a_killing_rejects_missing_companion_grants);
     return UNITY_END();
 }

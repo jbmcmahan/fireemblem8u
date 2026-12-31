@@ -18,4 +18,33 @@ struct BattleUnit
     s8 hpInitial;
 };
 
+struct BattleHit
+{
+    unsigned attributes : 19;
+    unsigned info : 5;
+    signed hpChange : 8;
+};
+
+enum
+{
+    BATTLE_HIT_ATTR_CRIT = (1 << 0),
+    BATTLE_HIT_ATTR_MISS = (1 << 1),
+    BATTLE_HIT_ATTR_FOLLOWUP = (1 << 2),
+    BATTLE_HIT_ATTR_RETALIATE = (1 << 3),
+    BATTLE_HIT_ATTR_BRAVE = (1 << 4),
+    BATTLE_HIT_ATTR_POISON = (1 << 6),
+    BATTLE_HIT_ATTR_DEVIL = (1 << 7),
+    BATTLE_HIT_ATTR_HPSTEAL = (1 << 8),
+    BATTLE_HIT_ATTR_PETRIFY = (1 << 13),
+};
+
+enum
+{
+    BATTLE_HIT_INFO_BEGIN = (1 << 0),
+    BATTLE_HIT_INFO_FINISHES = (1 << 1),
+    BATTLE_HIT_INFO_KILLS_TARGET = (1 << 2),
+    BATTLE_HIT_INFO_RETALIATION = (1 << 3),
+    BATTLE_HIT_INFO_END = (1 << 4),
+};
+
 #endif

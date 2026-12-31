@@ -50,6 +50,8 @@
 #include "skill_grants_catalog_get_behind_me.h"
 #elif defined(KNIGHTLY_ESCORT_TEST_HACK)
 #include "skill_grants_catalog_knightly_escort.h"
+#elif defined(MAKE_A_KILLING_TEST_HACK)
+#include "skill_grants_catalog_make_a_killing.h"
 #elif defined(GENEROSITY_TEST_HACK)
 #include "skill_grants_catalog_generosity.h"
 #elif defined(GENTLE_FLOWER_TEST_HACK)
@@ -868,7 +870,7 @@ s32 SkillBattleUnitEnergizedBonus(const struct BattleUnit * bu, s8 uiStats)
     return SkillUnitEnergizedBonus(&bu->unit);
 }
 
-static s8 SkillGetBehindMeDeploymentValid(u8 id)
+static s8 SkillMapDeploymentValid(u8 id)
 {
     int first;
     s32 slots;
@@ -890,7 +892,7 @@ static s8 SkillGetBehindMeHolderValid(const struct Unit * unit)
         return FALSE;
 
     id = (u8)unit->index;
-    if (!SkillGetBehindMeDeploymentValid(id))
+    if (!SkillMapDeploymentValid(id))
         return FALSE;
 
     live = GetUnit((int)id);
@@ -929,7 +931,7 @@ static struct Unit * SkillGetBehindMeCombatantValid(const struct BattleUnit * bu
     u8 mapId;
 
     if (!SkillValidBattleUnit(bu) || bu->unit.curHP <= 0
-        || !SkillPositionOnMap(&bu->unit) || !SkillGetBehindMeDeploymentValid((u8)bu->unit.index))
+        || !SkillPositionOnMap(&bu->unit) || !SkillMapDeploymentValid((u8)bu->unit.index))
         return NULL;
 
     id = (u8)bu->unit.index;
@@ -1061,7 +1063,7 @@ void SkillOnAllyAttacked(const struct BattleUnit * actor, const struct BattleUni
                 continue;
 
             id = (u8)holder->index;
-            if (id == actorId || id == targetId || !SkillGetBehindMeDeploymentValid(id))
+            if (id == actorId || id == targetId || !SkillMapDeploymentValid(id))
                 continue;
 
             if (SkillGetBehindMeBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
@@ -1521,6 +1523,100 @@ void ApplySkillKnightlyEscort(struct BattleUnit * actor, struct BattleUnit * tar
 
     SkillApplyKnightlyEscort(actor, &target->unit);
     SkillApplyKnightlyEscort(target, &actor->unit);
+}
+
+static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)
+{
+    const struct Unit * live;
+    u8 id;
+
+    if (!SkillValidBattleUnit(bu) || !SkillPositionOnMap(&bu->unit)
+        || gBmMapUnit == NULL || gBmMapUnit[bu->unit.yPos] == NULL)
+        return NULL;
+
+    id = (u8)bu->unit.index;
+    if (!SkillMapDeploymentValid(id))
+        return NULL;
+
+    live = GetUnit((int)id);
+    if (!UNIT_IS_VALID(live) || live->pClassData == NULL
+        || UNIT_CHAR_ID(live) == 0 || UNIT_CLASS_ID(live) == CLASS_NONE
+        || (u8)live->index != id || live->curHP <= 0
+        || live->curHP != bu->hpInitial
+        || live->pCharacterData != bu->unit.pCharacterData
+        || live->pClassData != bu->unit.pClassData
+        || live->xPos != bu->unit.xPos || live->yPos != bu->unit.yPos
+        || (live->state & (US_UNAVAILABLE | US_RESCUED)))
+        return NULL;
+
+    return live;
+}
+
+s32 SkillMakeAKillingReward(const struct BattleUnit * actor, const struct BattleUnit * target,
+    const struct BattleHit * hit, s8 (*roll)(int))
+{
+    const struct BattleUnit * killer;
+    const struct BattleUnit * victim;
+    const struct Unit * killerLive;
+    const struct Unit * victimLive;
+    s32 bonus;
+    s32 luck;
+
+    if (actor == NULL || target == NULL || hit == NULL || roll == NULL
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return 0;
+    if (actor == target || (u8)actor->unit.index == (u8)target->unit.index
+        || (actor->unit.xPos == target->unit.xPos && actor->unit.yPos == target->unit.yPos))
+        return 0;
+    if (!(hit->info & BATTLE_HIT_INFO_FINISHES) || (hit->info & BATTLE_HIT_INFO_END)
+        || hit->hpChange <= 0
+        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_DEVIL | BATTLE_HIT_ATTR_PETRIFY))
+        || actor->hpInitial <= 0 || target->hpInitial <= 0)
+        return 0;
+
+    // RETALIATION is set for every strike by the defender, including a
+    // defender follow-up. The attribute bit is not needed for that case.
+    if (hit->info & BATTLE_HIT_INFO_RETALIATION)
+    {
+        killer = target;
+        victim = actor;
+    }
+    else
+    {
+        killer = actor;
+        victim = target;
+    }
+
+    if (killer->unit.curHP <= 0 || victim->unit.curHP != 0
+        || UNIT_FACTION(&killer->unit) != FACTION_BLUE
+        || UNIT_FACTION(&victim->unit) != FACTION_RED
+        || !(killer->weaponAttributes & IA_WEAPON) || (killer->weaponAttributes & IA_STAFF))
+        return 0;
+
+    killerLive = SkillMakeAKillingLiveUnit(killer);
+    victimLive = SkillMakeAKillingLiveUnit(victim);
+    if (killerLive == NULL || victimLive == NULL)
+        return 0;
+
+    // Ballista fire is excluded. A normal attack can still kill a mounted defender.
+    if (((killer->unit.state | killerLive->state) & US_IN_BALLISTA)
+        || (victim == actor && ((victim->unit.state | victimLive->state) & US_IN_BALLISTA)))
+        return 0;
+
+    bonus = SkillMakeAKillingBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(killerLive), UNIT_CLASS_ID(killerLive));
+    if (bonus <= 0 || !SkillPairCatalogValid())
+        return 0;
+
+    luck = killer->unit.lck;
+    if (luck <= 0)
+        return 0;
+    if (luck < 100 && !roll(luck))
+        return 0;
+
+    // Catalog bonuses are hundreds of gold; widen before converting.
+    return (s32)bonus * SKILL_DEFEAT_GOLD_FACTOR;
 }
 
 static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)

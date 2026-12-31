@@ -27,6 +27,7 @@ struct Unit
     s8 yPos;
     s8 maxHP;
     s8 curHP;
+    s8 lck;
 };
 
 #define UNIT_IS_VALID(aUnit) ((aUnit) && (aUnit)->pCharacterData)

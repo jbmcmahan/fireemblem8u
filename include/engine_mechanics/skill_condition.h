@@ -46,7 +46,12 @@ enum
     SKILL_EFFECT_ITEM_HEAL_AURA,
     SKILL_EFFECT_ALLY_ATTACKED_POWER,
     SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID,
+    SKILL_EFFECT_DEFEAT_GOLD,
+    SKILL_EFFECT_COUNT,
 };
+
+/* Defeat-gold definitions store hundreds of gold in SkillDef.bonus. */
+#define SKILL_DEFEAT_GOLD_FACTOR 100
 
 struct SkillDef
 {
@@ -201,6 +206,12 @@ s32 SkillKnightlyEscortBonus(
 
 // For repeated lookups after full catalog validation and unit identity checks.
 s32 SkillKnightlyEscortBonusFromValidCatalog(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId);
+
+/* Returns the strongest matching defeat-gold bonus in hundreds of gold. */
+s32 SkillMakeAKillingBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId);
