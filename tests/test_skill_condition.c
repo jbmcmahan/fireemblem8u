@@ -2773,6 +2773,39 @@ static void test_share_spoils_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
 }
 
+static void test_single_minded_strongest_repeat_and_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_RECENT_OPPONENT_HIT, 20 },
+        { 52, SKILL_EFFECT_RECENT_OPPONENT_HIT, 24 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 7, FALSE));
+    TEST_ASSERT_EQUAL_INT(24, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(20, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(24, SkillSingleMindedBonus(grants, 3, defs, 2, 1, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 1, 1, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(NULL, 3, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, NULL, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 2, defs, 2, 8, 7, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 256, TRUE));
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 7, TRUE));
+    defs[1].bonus = 24;
+    grants[2].source = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(grants, 3, defs, 2, 8, 7, TRUE));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2889,5 +2922,6 @@ int main(void)
     RUN_TEST(test_seconds_luck_grants_and_invalid_data);
     RUN_TEST(test_share_spoils_grants_and_bounds);
     RUN_TEST(test_share_spoils_invalid_inputs);
+    RUN_TEST(test_single_minded_strongest_repeat_and_invalid_inputs);
     return UNITY_END();
 }

@@ -125,6 +125,8 @@ docker compose run --rm -e SKILL_TEST_HACK=seconds fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=self-improver fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=share-spoils fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=single-minded fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -954,6 +956,32 @@ give the enemy enough Crit to show the difference.
 6. Choose Restart Chapter after the first fight. Reapply the temporary
    stat edits and repeat steps 2 and 3. The first fight again shows
    15 effective Crit and the rematch shows 5.
+
+### Single-Minded playtest
+
+`single-minded` grants Ivy's Single-Minded (skill 31) to Eirika for
+testing. She gains 20 raw Hit against the last opponent she fought.
+The bonus applies whether she initiates or counters. It uses deployment
+IDs, so two opponents with the same character data are distinct. Each
+holder checks their own history. An opponent attacking somebody else
+does not erase Eirika's memory of that opponent.
+
+Use the Difficult Prologue setup in the Charmer playtest above. Give
+Eirika an Iron Sword and the soldier an Iron Sword, both with sufficient
+rank. Use 60 HP on both units to keep them alive. End turn 1 with
+Eirika at (4,5) and Seth at (2,4). The first attack gives no bonus.
+On turn 2 attack the same soldier. Check Eirika's raw Hit against the
+default ROM. It should increase by 20 in both forecasts and in combat.
+Displayed Hit still caps at 100. Cancel and reopen to confirm the same
+result. End the turn without attacking for an enemy-initiated rematch.
+Fighting a different unit replaces the remembered opponent. Previewing
+a different unit leaves it intact.
+
+The skill shares Charmer's history, exclusions and suspend limit below.
+There are no new unit or save fields. Chapter starts, restarts and
+ordinary loads clear history. A suspend without a saved entry starts
+that holder with no remembered opponent.
+
 
 ### Charmer memory and saves
 

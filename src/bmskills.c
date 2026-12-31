@@ -72,6 +72,8 @@
 #include "skill_grants_catalog_self_improver.h"
 #elif defined(SHARE_SPOILS_TEST_HACK)
 #include "skill_grants_catalog_share_spoils.h"
+#elif defined(SINGLE_MINDED_TEST_HACK)
+#include "skill_grants_catalog_single_minded.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -596,6 +598,8 @@ static s8 SkillValidBattleUnit(const struct BattleUnit * bu)
 }
 
 static s8 SkillPairCatalogValid(void);
+static s8 SkillCombatRateReady(const struct BattleUnit * actor,
+    const struct BattleUnit * target, u8 kind);
 static s8 SkillMapDeploymentValid(u8 id);
 
 static s32 SkillWaitDefenseForUnit(const struct Unit * unit, s8 waited)
@@ -1210,7 +1214,8 @@ s8 SkillUnitUsesOpponentHistory(const struct Unit * unit)
 
     for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
     {
-        if (sSkillDefs[i].effectKind == SKILL_EFFECT_FOE_CRIT
+        if ((sSkillDefs[i].effectKind == SKILL_EFFECT_FOE_CRIT
+                || sSkillDefs[i].effectKind == SKILL_EFFECT_RECENT_OPPONENT_HIT)
             && SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
                 UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), sSkillDefs[i].skillId))
             return TRUE;
@@ -1229,24 +1234,50 @@ static void SkillApplyFoeCrit(const struct Unit * holder, struct BattleUnit * fo
         SkillHistoryMatches((u8)holder->index, (u8)foe->unit.index), foe->battleCritRate);
 }
 
+static void SkillApplyRecentHit(struct BattleUnit * holder, const struct Unit * foe)
+{
+    holder->battleHitRate += SkillSingleMindedBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&holder->unit), UNIT_CLASS_ID(&holder->unit),
+        SkillHistoryMatches((u8)holder->unit.index, (u8)foe->index));
+}
+
 void ApplySkillOpponentEffects(struct BattleUnit * actor, struct BattleUnit * target, s8 realCombat)
 {
+    s8 hasCrit = FALSE;
+    s8 hasHit = FALSE;
     s32 i;
 
     for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
     {
         if (sSkillDefs[i].effectKind == SKILL_EFFECT_FOE_CRIT)
-            break;
+            hasCrit = TRUE;
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_RECENT_OPPONENT_HIT)
+            hasHit = TRUE;
     }
-    if (i == SKILL_CATALOG_DEFS_COUNT || (gBmSt.gameStateBits & BM_FLAG_LINKARENA))
-        return;
-    if (!SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
-        || actor->unit.index == target->unit.index)
+    if (!hasHit && !hasCrit)
         return;
 
-    SkillApplyFoeCrit(&actor->unit, target);
-    SkillApplyFoeCrit(&target->unit, actor);
+    if (hasHit)
+    {
+        if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_RECENT_OPPONENT_HIT))
+            return;
 
+        SkillApplyRecentHit(actor, &target->unit);
+        SkillApplyRecentHit(target, &actor->unit);
+    }
+    else if ((gBmSt.gameStateBits & BM_FLAG_LINKARENA)
+        || !SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->unit.index == target->unit.index || !SkillPairCatalogValid())
+        return;
+
+    if (hasCrit)
+    {
+        SkillApplyFoeCrit(&actor->unit, target);
+        SkillApplyFoeCrit(&target->unit, actor);
+    }
+
+    // Both skills and both sides must read the previous opponents first.
     if (realCombat)
         SkillHistoryRecord((u8)actor->unit.index, (u8)target->unit.index);
 }

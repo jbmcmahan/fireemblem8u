@@ -55,6 +55,7 @@ enum
     SKILL_EFFECT_MEAL_REPLACEMENT,
     SKILL_EFFECT_WAIT_STRENGTH,
     SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF,
+    SKILL_EFFECT_RECENT_OPPONENT_HIT,
     SKILL_EFFECT_COUNT,
 };
 
@@ -279,6 +280,11 @@ s32 SkillShareSpoilsBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 allyCount);
+
+s32 SkillSingleMindedBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 recentOpponent);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

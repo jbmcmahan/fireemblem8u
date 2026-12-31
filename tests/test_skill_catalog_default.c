@@ -77,6 +77,13 @@ static void test_default_seconds_inactive(void)
         CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 100));
 }
 
+static void test_default_single_minded_is_inactive(void)
+{
+    TEST_ASSERT_EQUAL_INT(0, SkillSingleMindedBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 1));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -84,5 +91,6 @@ int main(void)
     RUN_TEST(test_default_catalog_validates_clean);
     RUN_TEST(test_default_catalog_assigns_nobody);
     RUN_TEST(test_default_seconds_inactive);
+    RUN_TEST(test_default_single_minded_is_inactive);
     return UNITY_END();
 }
