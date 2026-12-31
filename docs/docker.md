@@ -134,6 +134,7 @@ docker compose run --rm -e SKILL_TEST_HACK=trained-to-kill fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=verdant-faith fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=weapon-insight fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=will-to-win fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=air-raid fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -561,6 +562,28 @@ from (4,5). Compared to the default ROM, Eirika's displayed Hit should
 rise from 74 to 94 and the soldier's should fall from 60 to 40.
 Cancel and reopen the forecast, then confirm the attack. Repeat at
 31 HP and expect 74 and 60 in both builds.
+
+#### Air Raid
+
+`air-raid` grants skill 37 by class to Eirika Lord as the Wyvern
+Knight stand-in. When initiating from terrain the foe cannot cross,
+the holder gains 5 combat Speed, adding 10 Avoid and potentially
+changing who follows up. Both the attacker's projected terrain and
+the foe's movement costs for the current weather matter. Any positive
+cost counts as passable, regardless of distance or occupancy. The
+effect lasts for one combat, preserves other bonuses and leaves unit
+and save layouts unchanged. The default catalog stays empty.
+
+In a controlled Difficult Prologue RAM fixture, place Eirika on the
+river at (3,1) and the soldier in slot 130 on the plains at (3,2).
+Give both Iron Swords, 121 sword experience, 60 HP and 20 Speed.
+Give Eirika 11 Skill and 6 Luck, and the soldier 8 Skill and 1 Luck.
+Initiate with Eirika, cancel and reopen the forecast, then fight.
+Compared to default, her combat Speed goes from 20 to 25, Avoid from
+46 to 56, and the soldier's Hit from 60 to 50. She gains a follow-up.
+Repeat with a Brigand opponent who can cross rivers at cost 5 and
+expect no bonus. The ordinary stock attack from (8,5) against the
+soldier at (8,6) also leaves all rates unchanged.
 
 ### Packed Meal and Seconds?
 

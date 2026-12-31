@@ -3177,9 +3177,60 @@ static void test_will_to_win_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillWillToWinBonus(grants, 2, defs, 2, 8, 7, 1, 2));
 }
 
+static void test_air_raid_uses_strongest_passability_bonus(void)
+{
+    struct SkillDef defs[] = {
+        { 51, SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED, 4 },
+        { 52, SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED, 7 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CLASS, 7, 52 }, { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CHARACTER, 8, 51 }, { SKILL_GRANT_CLASS, 7, 51 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(7, SkillAirRaidBonus(grants, 4, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 4, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(7, SkillAirRaidBonus(grants, 4, defs, 2, 1, 7, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillAirRaidBonus(grants, 4, defs, 2, 8, 1, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 4, defs, 2, 1, 1, 0));
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillAirRaidBonus(grants, 4, defs, 2, 8, 7, 0));
+}
+
+static void test_air_raid_rejects_invalid_catalogs(void)
+{
+    struct SkillDef defs[] = {
+        { 51, SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED, 5 },
+        { 52, SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED, 3 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CLASS, 7, 51 }, { SKILL_GRANT_CHARACTER, 8, 52 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(NULL, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, NULL, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 0, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 8, 256, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 1, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    defs[1].bonus = 1;
+    grants[1].source = 254;
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    grants[1].source = SKILL_GRANT_CHARACTER;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillAirRaidBonus(grants, 2, defs, 2, 8, 7, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_air_raid_uses_strongest_passability_bonus);
+    RUN_TEST(test_air_raid_rejects_invalid_catalogs);
     RUN_TEST(test_verdant_faith_adjacency);
     RUN_TEST(test_verdant_faith_catalog);
     RUN_TEST(test_item_heal_aura_uses_strongest_grant_once);

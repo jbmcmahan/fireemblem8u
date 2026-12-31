@@ -43,6 +43,22 @@ struct Unit * GetUnit(int id)
     return &sUnits[id];
 }
 
+#ifndef FE8U_HOST_STUB_BMUNIT_H
+const s8 * GetUnitMovementCost(struct Unit * unit)
+{
+    switch (gPlaySt.chapterWeatherId)
+    {
+    case WEATHER_RAIN:
+        return unit->pClassData->pMovCostTable[1];
+    case WEATHER_SNOW:
+    case WEATHER_SNOWSTORM:
+        return unit->pClassData->pMovCostTable[2];
+    default:
+        return unit->pClassData->pMovCostTable[0];
+    }
+}
+#endif
+
 int GetUnitMaxHp(struct Unit * unit)
 {
     if (unit == NULL)

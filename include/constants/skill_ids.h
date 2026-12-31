@@ -37,5 +37,6 @@
 #define SKILL_VERDANT_FAITH 34
 #define SKILL_WEAPON_INSIGHT 35
 #define SKILL_WILL_TO_WIN 36
+#define SKILL_AIR_RAID 37
 
 #endif

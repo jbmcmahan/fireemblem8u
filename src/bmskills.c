@@ -19,6 +19,7 @@
 #include "variables.h"
 #include "constants/classes.h"
 #include "constants/items.h"
+#include "constants/terrains.h"
 
 #if defined(MIXED_FULL_TEST_HACK)
 #include "fixtures/skill_grants_catalog_mixed_full.h"
@@ -84,6 +85,8 @@
 #include "skill_grants_catalog_weapon_insight.h"
 #elif defined(WILL_TO_WIN_TEST_HACK)
 #include "skill_grants_catalog_will_to_win.h"
+#elif defined(AIR_RAID_TEST_HACK)
+#include "skill_grants_catalog_air_raid.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1710,6 +1713,29 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
 
     return SkillCombatantPresent(&actor->unit, TRUE)
         && SkillCombatantPresent(&target->unit, FALSE) && SkillPairCatalogValid();
+}
+
+void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    const s8 * costs;
+    s32 bonus;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED)
+        || actor->terrainId == TERRAIN_NONE || actor->terrainId >= TERRAIN_COUNT)
+        return;
+
+    // Match CanUnitCrossTerrain at the projected attack tile, including weather.
+    costs = GetUnitMovementCost(&target->unit);
+    if (!costs)
+        return;
+
+    bonus = SkillAirRaidBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), costs[actor->terrainId] > 0);
+
+    // Preserve support, rank and other Avoid modifiers already in the battle copy.
+    actor->battleSpeed += bonus;
+    actor->battleAvoidRate += 2 * bonus;
 }
 
 void ApplySkillNotQuite(struct BattleUnit * actor, struct BattleUnit * target)

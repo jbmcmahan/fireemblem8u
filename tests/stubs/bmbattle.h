@@ -11,6 +11,8 @@ struct BattleUnit
     u16 weaponBefore;
     u32 weaponAttributes;
     s8 terrainAvoid;
+    u8 terrainId;
+    short battleSpeed;
     short battleHitRate;
     short battleAvoidRate;
     short battleCritRate;

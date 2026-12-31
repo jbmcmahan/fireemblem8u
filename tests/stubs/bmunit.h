@@ -69,6 +69,12 @@ enum
 #define US_UNAVAILABLE (US_DEAD | US_NOT_DEPLOYED | US_BIT16)
 
 struct Unit * GetUnit(int id);
+static inline const s8 * GetUnitMovementCost(struct Unit * unit)
+{
+    (void)unit;
+    return NULL;
+}
+
 int GetUnitMaxHp(struct Unit * unit);
 void AddUnitHp(struct Unit * unit, int amount);
 int GetUnitMagBy2Range(struct Unit * unit);

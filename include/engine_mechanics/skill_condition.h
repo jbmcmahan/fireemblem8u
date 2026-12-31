@@ -61,6 +61,7 @@ enum
     SKILL_EFFECT_ADJACENCY_HIT,
     SKILL_EFFECT_LOWER_WEAPON_RANK_CRIT,
     SKILL_EFFECT_LOW_HP_HIT_AVOID,
+    SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED,
     SKILL_EFFECT_COUNT,
 };
 
@@ -311,6 +312,11 @@ s32 SkillWillToWinBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 hpInitial, s32 maxHP);
+
+s32 SkillAirRaidBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 foeCanEnter);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,
