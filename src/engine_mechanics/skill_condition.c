@@ -388,6 +388,18 @@ s32 SkillSecondsChance(
     return luck > 100 ? 100 : luck;
 }
 
+s32 SkillShareSpoilsBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 allyCount)
+{
+    if (allyCount < 1 || allyCount > 4)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF);
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -420,6 +432,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[j].effectKind != SKILL_EFFECT_FOE_CRIT_AURA
             && defs[j].effectKind != SKILL_EFFECT_MEAL_REPLACEMENT
+            && defs[j].effectKind != SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1225,6 +1238,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_NEARBY_HIT_AVOID
             && defs[i].effectKind != SKILL_EFFECT_FOE_CRIT_AURA
             && defs[i].effectKind != SKILL_EFFECT_MEAL_REPLACEMENT
+            && defs[i].effectKind != SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1260,6 +1274,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_HIT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
+            || defs[i].effectKind == SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1318,6 +1333,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
             || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
+            || defs[i].effectKind == SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

@@ -70,6 +70,8 @@
 #include "skill_grants_catalog_seconds.h"
 #elif defined(SELF_IMPROVER_TEST_HACK)
 #include "skill_grants_catalog_self_improver.h"
+#elif defined(SHARE_SPOILS_TEST_HACK)
+#include "skill_grants_catalog_share_spoils.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1785,6 +1787,42 @@ void ApplySkillRacketOfSolm(struct BattleUnit * actor, struct BattleUnit * targe
 
     SkillApplyRacketOfSolm(actor, &target->unit);
     SkillApplyRacketOfSolm(target, &actor->unit);
+}
+
+static void SkillApplyShareSpoils(struct BattleUnit * bu, const struct Unit * other)
+{
+    static const s8 offsets[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    const struct Unit * unit = &bu->unit;
+    s32 count = 0;
+    s32 bonus;
+    int i;
+
+    for (i = 0; i < (int)ARRAY_COUNT(offsets); i++)
+    {
+        const struct Unit * neighbor = SkillCombatNeighborAt(unit, other,
+            unit->xPos + offsets[i][0], unit->yPos + offsets[i][1]);
+
+        if (neighbor && SkillGetBehindMeUnitsAllied((u8)unit->index, (u8)neighbor->index))
+            count++;
+    }
+
+    bonus = SkillShareSpoilsBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), count);
+    if (bonus == 0)
+        return;
+
+    bu->battleHitRate += (short)bonus;
+    bu->battleAvoidRate += (short)bonus;
+    bu->battleCritRate = bu->battleCritRate > bonus ? bu->battleCritRate - bonus : 0;
+}
+
+void ApplySkillShareSpoils(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF))
+        return;
+
+    SkillApplyShareSpoils(actor, &target->unit);
+    SkillApplyShareSpoils(target, &actor->unit);
 }
 
 static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)

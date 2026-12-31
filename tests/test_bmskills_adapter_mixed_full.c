@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(29, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(30, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(48, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(29, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(30, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(48, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1733,6 +1733,55 @@ static void test_mixed_seconds_uses_one_luck_check(void)
         CHARACTER_SETH, CLASS_PALADIN, 21));
 }
 
+static void test_mixed_share_spoils_takes_strongest_once(void)
+{
+    TEST_ASSERT_EQUAL_INT(30, SKILL_SHARE_SPOILS);
+    TEST_ASSERT_EQUAL_INT(12, SkillShareSpoilsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 2));
+    TEST_ASSERT_EQUAL_INT(12, SkillShareSpoilsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, 2));
+    TEST_ASSERT_EQUAL_INT(12, SkillShareSpoilsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN, 2));
+}
+
+static void test_mixed_share_spoils_stacks_with_party_animal_and_checks_catalog(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+    u16 saved = sMixedFullCritEffects[0].skillId;
+
+    ResetWorld();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 20, 20, 0);
+    SetupUnit(130, CHARACTER_ONEILL, CLASS_BRIGAND, 5, 5, 20, 20, 0);
+    actor.unit = sUnits[2];
+    target.unit = sUnits[130];
+    actor.battleCritRate = 15;
+
+    sMixedFullCritEffects[0].skillId = 0;
+    ApplySkillShareSpoils(&actor, &target);
+    sMixedFullCritEffects[0].skillId = saved;
+    TEST_ASSERT_EQUAL_INT(0, actor.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(0, actor.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(15, actor.battleCritRate);
+
+    ApplySkillPartyAnimal(&actor, &target);
+    ApplySkillShareSpoils(&actor, &target);
+    TEST_ASSERT_EQUAL_INT(8 + 12, actor.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(8 + 12, actor.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(3, actor.battleCritRate);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1790,5 +1839,7 @@ int main(void)
     RUN_TEST(test_mixed_party_animal_takes_strongest_once);
     RUN_TEST(test_mixed_racket_of_solm_takes_strongest_once);
     RUN_TEST(test_mixed_seconds_uses_one_luck_check);
+    RUN_TEST(test_mixed_share_spoils_takes_strongest_once);
+    RUN_TEST(test_mixed_share_spoils_stacks_with_party_animal_and_checks_catalog);
     return UNITY_END();
 }

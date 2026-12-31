@@ -123,6 +123,8 @@ docker compose run --rm -e SKILL_TEST_HACK=packed-meal fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=seconds fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=self-improver fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=share-spoils fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -429,6 +431,23 @@ Put Seth at (1,4), Eirika at (4,5) with an Iron Sword and the soldier at
 Crit falls from 11 to 6 and displayed Crit from 5 to 0. Moving the
 grant to a bystander at (3,4) gives the same penalty. Moving that
 bystander to (2,4) leaves the soldier's Crit unchanged.
+
+#### Share Spoils
+
+`share-spoils` gives Eirika skill 30 as Lapis’s stand-in. When she
+attacks or defends with an ally directly above, below, left or right
+of her battle position, she gains 10 raw Hit and 10 Avoid and loses
+10 raw Crit, floored at zero. Only the strongest grant applies, once
+regardless of the number of allies. Blue and green count as allies.
+A living, deployed ally who already acted counts. Hidden, fogged,
+rescued and diagonal units do not.
+
+In the Difficult Prologue route above, Seth at (7,5) is adjacent to
+Eirika at (8,5). Her raw Hit rises from 128 to 138, Avoid rises from
+23 to 33 and raw Crit falls from 14 to 4. Her displayed Hit stays at
+100 while the soldier’s displayed Hit drops from 39 to 29. Repeat
+the attack in a fresh game with Seth still at (4,4). Both builds
+should now give the same forecast and combat rates.
 
 ### Packed Meal and Seconds?
 

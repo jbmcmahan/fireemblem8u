@@ -2701,6 +2701,78 @@ static void test_seconds_luck_grants_and_invalid_data(void)
     TEST_ASSERT_EQUAL_INT(0, SkillSecondsChance(grants, 2, defs, 1, 8, 7, 50));
 }
 
+static void test_share_spoils_grants_and_bounds(void)
+{
+    static const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 53 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF, 3 },
+        { 52, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF, 5 },
+        { 53, SKILL_EFFECT_WAIT_RESISTANCE, 20 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 1, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillShareSpoilsBonus(grants, 4, defs, 3, 1, 7, 1));
+    TEST_ASSERT_EQUAL_INT(5, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 4, defs, 3, 1, 1, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(3, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 1, 2));
+    TEST_ASSERT_EQUAL_INT(5, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, 4));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, 5));
+
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillShareSpoilsBonus(grants, 4, defs, 3, 8, 7, 3));
+}
+
+static void test_share_spoils_invalid_inputs(void)
+{
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF, 3 },
+        { 52, SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF, 2 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(NULL, 2, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, NULL, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, -1, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 0, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 0, 7, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 256, 1));
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 1, defs, 2, 8, 7, 1));
+
+    // A malformed second record must also invalidate the valid first grant.
+    grants[1].ownerId = 256;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_ID, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
+    grants[1].ownerId = 7;
+    grants[1].skillId = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
+    grants[1].skillId = 52;
+    defs[1].bonus = 0;
+    TEST_ASSERT_TRUE(SkillValidateCatalog(grants, 2, defs, 2, NULL, 0) != SKILL_CATALOG_OK);
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
+    defs[1].bonus = -1;
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
+    defs[1].bonus = 2;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillShareSpoilsBonus(grants, 2, defs, 2, 8, 7, 1));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2815,5 +2887,7 @@ int main(void)
     RUN_TEST(test_racket_of_solm_grants_and_bounds);
     RUN_TEST(test_racket_of_solm_invalid_inputs);
     RUN_TEST(test_seconds_luck_grants_and_invalid_data);
+    RUN_TEST(test_share_spoils_grants_and_bounds);
+    RUN_TEST(test_share_spoils_invalid_inputs);
     return UNITY_END();
 }
