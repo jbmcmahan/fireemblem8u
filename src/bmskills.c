@@ -64,6 +64,8 @@
 #include "skill_grants_catalog_not_quite.h"
 #elif defined(PARTY_ANIMAL_TEST_HACK)
 #include "skill_grants_catalog_party_animal.h"
+#elif defined(RACKET_OF_SOLM_TEST_HACK)
+#include "skill_grants_catalog_racket_of_solm.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1678,6 +1680,50 @@ void ApplySkillPartyAnimal(struct BattleUnit * actor, struct BattleUnit * target
 
     SkillApplyPartyAnimal(actor, &target->unit);
     SkillApplyPartyAnimal(target, &actor->unit);
+}
+
+static void SkillApplyRacketOfSolm(struct BattleUnit * bu, const struct Unit * other)
+{
+    const struct Unit * unit = &bu->unit;
+    s32 best = 0;
+    int dx;
+    int dy;
+
+    if (bu->battleCritRate <= 0)
+        return;
+
+    for (dy = -3; dy <= 3; dy++)
+    {
+        int reach = 3 - (dy < 0 ? -dy : dy);
+
+        for (dx = -reach; dx <= reach; dx++)
+        {
+            const struct Unit * source;
+            s32 penalty;
+
+            if (dx == 0 && dy == 0)
+                continue;
+            source = SkillCombatNeighborAt(unit, other, unit->xPos + dx, unit->yPos + dy);
+            if (!source || SkillGetBehindMeUnitsAllied((u8)unit->index, (u8)source->index))
+                continue;
+
+            penalty = SkillRacketOfSolmPenalty(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(source), UNIT_CLASS_ID(source));
+            if (penalty > best)
+                best = penalty;
+        }
+    }
+
+    bu->battleCritRate = bu->battleCritRate > best ? bu->battleCritRate - best : 0;
+}
+
+void ApplySkillRacketOfSolm(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_FOE_CRIT_AURA))
+        return;
+
+    SkillApplyRacketOfSolm(actor, &target->unit);
+    SkillApplyRacketOfSolm(target, &actor->unit);
 }
 
 static const struct Unit * SkillMakeAKillingLiveUnit(const struct BattleUnit * bu)

@@ -205,9 +205,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(26, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(27, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(42, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1593,8 +1593,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(26, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(27, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(42, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1674,6 +1674,27 @@ static void test_mixed_party_animal_takes_strongest_once(void)
         CHARACTER_SETH, CLASS_PALADIN, 2));
 }
 
+static void test_mixed_racket_of_solm_takes_strongest_once(void)
+{
+    TEST_ASSERT_EQUAL_INT(27, SKILL_RACKET_OF_SOLM);
+    TEST_ASSERT_EQUAL_INT(7, SkillRacketOfSolmPenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(7, SkillRacketOfSolmPenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD));
+    TEST_ASSERT_EQUAL_INT(7, SkillRacketOfSolmPenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN));
+    TEST_ASSERT_EQUAL_INT(0, SkillRacketOfSolmPenalty(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1728,5 +1749,6 @@ int main(void)
     RUN_TEST(test_make_a_killing_rejects_chain_but_keeps_ordinary_finisher);
     RUN_TEST(test_mixed_not_quite_takes_strongest_once);
     RUN_TEST(test_mixed_party_animal_takes_strongest_once);
+    RUN_TEST(test_mixed_racket_of_solm_takes_strongest_once);
     return UNITY_END();
 }

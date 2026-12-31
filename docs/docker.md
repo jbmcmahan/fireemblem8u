@@ -115,6 +115,8 @@ docker compose run --rm -e SKILL_TEST_HACK=moved-to-tears fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=not-quite fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=party-animal fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=racket-of-solm fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -404,6 +406,23 @@ Ignore hidden, fogged and rescued bystanders. The twelve surrounding
 tiles can give a total of 36. Here Seth and two enemies give 9, moving
 Eirika's raw Hit from 128 to 137 and Avoid from 23 to 32. Her displayed
 Hit remains capped at 100. The soldier's displayed Hit drops to 30.
+
+#### Racket of Solm
+
+`racket-of-solm` gives Eirika skill 27. Each opposing combatant
+within three tiles by Manhattan distance loses 5 raw Crit, floored at
+zero, even if Eirika watches from the sidelines. Blue and green count as
+allies. Multiple sources apply the largest penalty once. A source that
+already acted still counts. Hidden, fogged or rescued bystanders do not.
+The stock soldier has zero raw Crit so its rate stays zero.
+
+For a visible change use an artificial Difficult Prologue RAM fixture.
+Put Seth at (1,4), Eirika at (4,5) with an Iron Sword and the soldier at
+(5,5) with an Iron Axe. Give both fighters 60 HP and 6 Speed, Eirika
+6 Luck and the soldier 22 Skill. Attack with Eirika. The soldier's raw
+Crit falls from 11 to 6 and displayed Crit from 5 to 0. Moving the
+grant to a bystander at (3,4) gives the same penalty. Moving that
+bystander to (2,4) leaves the soldier's Crit unchanged.
 
 ### Chain attack and Moved to Tears playtest
 
