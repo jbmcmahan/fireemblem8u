@@ -237,6 +237,7 @@ static void test_default_catalog_neither_grants_nor_uses_wait_defense(void)
     TEST_ASSERT_EQUAL_HEX32(state, unit->state);
     unit->state |= US_WAIT_DEFENSE;
     TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(unit));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitResistanceBonus(unit));
 }
 
 void setUp(void) {}

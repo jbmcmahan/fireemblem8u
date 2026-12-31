@@ -241,8 +241,8 @@ void DrawUnitResChangeText(struct Text* text, struct Unit* unit, int bonus) {
     Text_InsertDrawString(text, 0, 3, GetStringFromIndex(0x4f0)); // TODO: msgid "Res[.]"
     Text_InsertDrawString(text, 40, 3, GetStringFromIndex(0x53A));
 
-    Text_InsertDrawNumberOrBlank(text, 56, 2, GetUnitResistance(unit) + bonus);
-    Text_InsertDrawNumberOrBlank(text, 32, 2, GetUnitResistance(unit));
+    Text_InsertDrawNumberOrBlank(text, 56, 2, GetUnitMapResistance(unit) + bonus);
+    Text_InsertDrawNumberOrBlank(text, 32, 2, GetUnitMapResistance(unit));
 
     return;
 }
@@ -252,7 +252,7 @@ void DrawUnitResUnkText(struct Text* text, struct Unit* unit, int unused) {
     ClearText(text);
 
     Text_InsertDrawString(text, 0, 3, GetStringFromIndex(0x4f0)); // TODO: msgid "Res[.]"
-    Text_InsertDrawNumberOrBlank(text, 56, 2, GetUnitResistance(unit));
+    Text_InsertDrawNumberOrBlank(text, 56, 2, GetUnitMapResistance(unit));
 
     return;
 }

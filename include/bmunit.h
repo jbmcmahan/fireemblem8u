@@ -253,6 +253,7 @@ enum
     US_BIT25 = (1 << 25),
     US_BIT26 = (1 << 26),
     US_BIT27 = (1 << 27),
+    // Shared marker of a qualifying Wait for either Wait Def or Wait Res.
     US_WAIT_DEFENSE = (1 << 28),
     US_ENERGIZED = (1 << 29),
     US_GET_BEHIND_ME = (1u << 30),
@@ -458,6 +459,7 @@ int GetUnitDefense(struct Unit* unit);
 int GetUnitMapDefense(struct Unit * unit);
 int GetUnitMapPower(struct Unit * unit);
 int GetUnitResistance(struct Unit* unit);
+int GetUnitMapResistance(struct Unit * unit);
 int GetUnitLuck(struct Unit* unit);
 int GetUnitPortraitId(struct Unit* unit);
 int GetUnitMiniPortraitId(struct Unit* unit);

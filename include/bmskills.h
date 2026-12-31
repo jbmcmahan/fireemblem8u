@@ -42,6 +42,7 @@ void ApplySkillDivinelyInspiring(struct BattleUnit * actor, struct BattleUnit * 
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit);
+s32 SkillUnitWaitResistanceBonus(const struct Unit * unit);
 void SkillOnBattleUnitSelfHeal(struct BattleUnit * bu);
 s32 SkillBattleUnitItemHealAmount(const struct BattleUnit * bu, s32 baseAmount);
 void SkillExpireEnergized(struct Unit * unit);

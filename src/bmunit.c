@@ -333,6 +333,11 @@ inline int GetUnitResistance(struct Unit* unit) {
     return unit->res + GetItemResBonus((u16) GetUnitEquippedWeapon(unit)) + unit->barrierDuration;
 }
 
+int GetUnitMapResistance(struct Unit * unit)
+{
+    return GetUnitResistance(unit) + SkillUnitWaitResistanceBonus(unit);
+}
+
 inline int GetUnitLuck(struct Unit* unit) {
     return unit->lck + GetItemLckBonus((u16) GetUnitEquippedWeapon(unit));
 }

@@ -151,11 +151,63 @@ static void test_mixed_full_adjacency_adds_avoid_and_crit_without_isolation(void
 void setUp(void) {}
 void tearDown(void) {}
 
+static void test_mixed_meditation_character_class_and_contemplative_coexist(void)
+{
+    TEST_ASSERT_EQUAL_INT(23, SKILL_MEDITATION);
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, TRUE));
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_EIRIKA_LORD, TRUE));
+    TEST_ASSERT_EQUAL_INT(4, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_SETH, CLASS_PALADIN, TRUE));
+    TEST_ASSERT_EQUAL_INT(0, SkillWaitResistanceBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
+        sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, FALSE));
+
+    ResetWorld();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, US_HIDDEN);
+    SkillOnUnitWait(&sUnits[2]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitResistanceBonus(&sUnits[2]));
+    TEST_ASSERT_EQUAL_INT(2, SkillUnitWaitDefenseBonus(&sUnits[2]));
+    SetupUnit(1, CHARACTER_SETH, CLASS_EIRIKA_LORD, 4, 4, 20, 20, 0);
+    SkillOnUnitWait(&sUnits[1]);
+    TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitResistanceBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitDefenseBonus(&sUnits[1]));
+}
+
+static void test_mixed_meditation_malformed_companion_disables_resistance(void)
+{
+    struct SkillGrant saved;
+    s32 i;
+    s32 order;
+
+    for (order = 0; order < 2; order++)
+    {
+        i = order ? SKILL_MIXED_FULL_GRANTS_COUNT - 1 : 0;
+        ResetWorld();
+        SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+        saved = sMixedFullGrants[i];
+        sMixedFullGrants[i].source = 254;
+        SkillOnUnitWait(&sUnits[2]);
+        TEST_ASSERT_EQUAL_INT(0, SkillUnitWaitResistanceBonus(&sUnits[2]));
+        sMixedFullGrants[i] = saved;
+        SkillExpireWaitDefense(&sUnits[2]);
+        SkillOnUnitWait(&sUnits[2]);
+        TEST_ASSERT_EQUAL_INT(4, SkillUnitWaitResistanceBonus(&sUnits[2]));
+    }
+}
+
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(22, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(23, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(32, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(34, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1586,5 +1638,7 @@ int main(void)
     RUN_TEST(test_make_a_killing_mixed_reward_once_and_bad_companions);
     RUN_TEST(test_make_a_killing_rejects_invalid_companion_bonus);
     RUN_TEST(test_make_a_killing_rejects_missing_companion_grants);
+    RUN_TEST(test_mixed_meditation_character_class_and_contemplative_coexist);
+    RUN_TEST(test_mixed_meditation_malformed_companion_disables_resistance);
     return UNITY_END();
 }

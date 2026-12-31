@@ -610,7 +610,7 @@ void DisplayPage0(void)
     // displaying res stat value
     DrawStatWithBar(5, 5, 11,
         gStatScreen.unit->res,
-        GetUnitResistance(gStatScreen.unit),
+        GetUnitMapResistance(gStatScreen.unit),
         UNIT_RES_MAX(gStatScreen.unit));
 
     // displaying mov stat value

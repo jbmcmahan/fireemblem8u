@@ -105,6 +105,8 @@ docker compose run --rm -e SKILL_TEST_HACK=get-behind-me fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=knightly-escort fe8u build
 
 docker compose run --rm -e SKILL_TEST_HACK=make-a-killing fe8u build
+
+docker compose run --rm -e SKILL_TEST_HACK=meditation fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1285,6 +1287,78 @@ high Luck guarantees a payout for an eligible kill.
   no reward RN.
 
 See `tests/test_bmskills_adapter_make_a_killing.c` for the active/inactive
+adapter cases and whole-state preservation checks.
+
+`meditation` grants Meditation (skill ID 23) to Eirika by character only,
+as Jade's FE8 playtest stand-in. The catalog stores +2 Res in
+`include/skill_grants_catalog_meditation.h`; the default catalog is empty.
+Choosing Wait in place or after movement, without attacking or using an
+item, sets the shared `US_WAIT_DEFENSE` marker (bit 28 of `Unit.state`)
+for one turn, through the intervening enemy phase and any combats,
+counters, follow-ups, Dance, or refreshed action. End Turn, cancel,
+attack, staff or item use, trading alone, automatic action completion,
+and post-action Canto Wait do not activate it. A second Wait cannot
+stack it, and it expires at the start of the holder's next faction tick,
+even while rescued or unavailable.
+
+The bonus applies only to effective map Res: it stacks once with an
+equipped item's Res, Barrier/Pure Water, and normal terrain, and the
+usual damage floor, special weapon overrides, and Barrier decay still
+apply. Physical defense, raw unit stats, growths, caps, HP apart from
+normal damage, equipment, and RNG are unchanged. Offensive staff
+accuracy uses effective target Res, so +2 Res lowers unclamped accuracy
+by 10 percentage points; staff range, healing, existing immunities, and
+hit rolls are unchanged. Arena, Link Arena, preparations, ballista fire,
+and scripted combat do not get the combat bonus. Contemplative alone
+gives Def; Meditation alone gives Res; both can coexist with different
+amounts. The marker is shared, so a preexisting Contemplative flag can
+qualify if the loaded catalog now grants Meditation to that holder.
+No layout or migration is needed: new games, ordinary loads, and
+chapter restarts start clear, while suspend/resume copies the full
+state word and retains a qualifying Wait.
+
+### Meditation playtest
+
+In Pi, run each command separately from `/work`.
+
+```bash
+make test TEST=test_skill_condition
+make test TEST=test_bmskills_adapter_meditation
+make test TEST=test_bmskills_adapter_mixed_full
+fe8-build --playtest default meditation
+```
+
+Substitute the printed directory for `DIR` to repeat the paired checks.
+
+```bash
+fe8-playtest DIR/default.gba --compare DIR/meditation.gba
+```
+
+The paired Prologue replay script (15 cases: wait, moving, physical,
+barrier, double, end, cancel, attack, item, canto, nonholder, dance,
+rewait, suspend, restart) is supplied with the acceptance kit and is
+run against the same `DIR`.
+
+Start a fresh Difficult Prologue in each build for each route. Use a
+disposable save and zero-based coordinates. The active fixture is an
+**artificial RAM fixture**: Eirika waits at (4, 5), Seth retreats to
+(2, 4) and waits, and slot 130 at (8, 6) has Fire with Anima rank, 10
+Pow, 30 Skl, 4 Spd and 11 Def, with its companion removed. Both
+combatants have 60 HP, Eirika has 2 Spd and 16 Luck. Check +2 magic
+defense in AI and actual combat and two fewer HP lost per hit; turn 2
+expires it. The Barrier fixture starts at four and decays to three.
+Follow-up, moving Wait, Dance, re-Wait and suspend/resume each test a
+separate failure mode. The Dance case refreshes a waiting Eirika to
+attack a relocated Fire user and checks forecast, cancel, reopen, live
+state, RNG and actual counter.
+
+Inactive controls: End Turn without Wait, cancel, nonholder, attack
+without Wait, Vulnerary use and post-item Canto Wait must show no
+difference. With untouched physical enemies, Eirika waits at (4, 5)
+and Seth waits at (2, 4). Expect 3 physical Def and 7/16 HP on turn 2
+in both ROMs. Restart clears the flag.
+
+See `tests/test_bmskills_adapter_meditation.c` for the active/inactive
 adapter cases and whole-state preservation checks.
 
 ## How tool caching works

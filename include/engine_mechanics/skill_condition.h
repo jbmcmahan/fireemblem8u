@@ -47,6 +47,7 @@ enum
     SKILL_EFFECT_ALLY_ATTACKED_POWER,
     SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID,
     SKILL_EFFECT_DEFEAT_GOLD,
+    SKILL_EFFECT_WAIT_RESISTANCE,
     SKILL_EFFECT_COUNT,
 };
 
@@ -228,6 +229,11 @@ s32 SkillItemHealAuraAmount(
     s32 baseAmount);
 
 s32 SkillWaitDefenseBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 waited);
+
+s32 SkillWaitResistanceBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 waited);

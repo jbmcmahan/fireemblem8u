@@ -56,6 +56,8 @@
 #include "skill_grants_catalog_generosity.h"
 #elif defined(GENTLE_FLOWER_TEST_HACK)
 #include "skill_grants_catalog_gentle_flower.h"
+#elif defined(MEDITATION_TEST_HACK)
+#include "skill_grants_catalog_meditation.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -579,6 +581,9 @@ static s8 SkillValidBattleUnit(const struct BattleUnit * bu)
     return bu != NULL && SkillValidMapUnit(&bu->unit);
 }
 
+static s8 SkillPairCatalogValid(void);
+static s8 SkillMapDeploymentValid(u8 id);
+
 static s32 SkillWaitDefenseForUnit(const struct Unit * unit, s8 waited)
 {
     if (!waited || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
@@ -589,12 +594,32 @@ static s32 SkillWaitDefenseForUnit(const struct Unit * unit, s8 waited)
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), waited);
 }
 
+static s32 SkillWaitResistanceForUnit(const struct Unit * unit, s8 waited)
+{
+    const struct Unit * live;
+
+    if (!waited || SKILL_CATALOG_DEFS_COUNT == 0
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillValidMapUnit(unit) || unit->curHP <= 0 || !SkillMapDeploymentValid((u8)unit->index))
+        return 0;
+
+    // Battle copies can have different movement flags, but must still represent this holder.
+    live = GetUnit((u8)unit->index);
+    if (live->index != unit->index || live->pCharacterData != unit->pCharacterData
+        || live->pClassData != unit->pClassData || live->curHP <= 0
+        || (live->state & (US_UNAVAILABLE | US_RESCUED)) || !SkillPairCatalogValid())
+        return 0;
+
+    return SkillWaitResistanceBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), waited);
+}
+
 void SkillOnUnitWait(struct Unit * unit)
 {
     if (unit == NULL || (unit->state & US_CANTOING) || GetUnit((u8)unit->index) != unit)
         return;
 
-    if (SkillWaitDefenseForUnit(unit, TRUE) > 0)
+    if (SkillWaitDefenseForUnit(unit, TRUE) > 0 || SkillWaitResistanceForUnit(unit, TRUE) > 0)
         unit->state |= US_WAIT_DEFENSE;
 }
 
@@ -606,6 +631,13 @@ void SkillExpireWaitDefense(struct Unit * unit)
 s32 SkillUnitWaitDefenseBonus(const struct Unit * unit)
 {
     return SkillWaitDefenseForUnit(unit, unit != NULL && (unit->state & US_WAIT_DEFENSE));
+}
+
+s32 SkillUnitWaitResistanceBonus(const struct Unit * unit)
+{
+    if (unit == NULL || !(unit->state & US_WAIT_DEFENSE) || SKILL_CATALOG_DEFS_COUNT == 0)
+        return 0;
+    return SkillWaitResistanceForUnit(unit, TRUE);
 }
 
 void SkillGetLevelUpGrowths(const struct Unit * unit, s16 rates[UNIT_GROWTH_COUNT])

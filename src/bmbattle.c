@@ -571,17 +571,22 @@ void ComputeBattleUnitSupportBonuses(struct BattleUnit* attacker, struct BattleU
 }
 
 void ComputeBattleUnitDefense(struct BattleUnit* attacker, struct BattleUnit* defender) {
-    if (GetItemAttributes(defender->weapon) & IA_MAGICDAMAGE)
+    s8 waitBonusApplies = (gBattleStats.config & BATTLE_CONFIG_BIT2)
+        || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
+            && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA)));
+
+    if (GetItemAttributes(defender->weapon) & (IA_MAGICDAMAGE | IA_MAGIC))
+    {
         attacker->battleDefense = attacker->terrainResistance + attacker->unit.res;
-    else if (GetItemAttributes(defender->weapon) & IA_MAGIC)
-        attacker->battleDefense = attacker->terrainResistance + attacker->unit.res;
+
+        if (waitBonusApplies)
+            attacker->battleDefense += SkillUnitWaitResistanceBonus(&attacker->unit);
+    }
     else
     {
         attacker->battleDefense = attacker->terrainDefense + attacker->unit.def;
 
-        if ((gBattleStats.config & BATTLE_CONFIG_BIT2)
-            || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
-                && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))))
+        if (waitBonusApplies)
             attacker->battleDefense += SkillUnitWaitDefenseBonus(&attacker->unit);
     }
 }
@@ -2222,7 +2227,7 @@ void BattleApplyItemEffect(struct Proc* proc) {
 }
 
 int GetOffensiveStaffAccuracy(struct Unit* actor, struct Unit* target) {
-    int baseAccuracy = (GetUnitPower(actor) - GetUnitResistance(target)) * 5;
+    int baseAccuracy = (GetUnitPower(actor) - GetUnitMapResistance(target)) * 5;
     int unitSkill = GetUnitSkill(actor);
     int distance = RECT_DISTANCE(actor->xPos, actor->yPos, target->xPos, target->yPos);
 
