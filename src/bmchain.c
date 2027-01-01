@@ -226,7 +226,7 @@ static s32 ChainAttackGetCapacity(const struct BattleUnit * actor, const struct 
             reserved += actorFollowupHits;
         else if (speedDifference >= BATTLE_FOLLOWUP_SPEED_THRESHOLD)
         {
-            if (actor->battleSpeed > target->battleSpeed)
+            if (actor->battleSpeed > target->battleSpeed && !(actor->weaponAttributes & IA_SMASH))
                 reserved += actorFollowupHits;
             else if (actor->battleSpeed < target->battleSpeed)
                 reserved += defenderFollowupHits;

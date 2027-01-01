@@ -239,6 +239,7 @@ enum {
     ITEM_UNK_CD            = 0xCD,
     ITEM_PACKED_MEAL       = 0xCE,
     ITEM_KNIFE_IRON        = 0xCF,
+    ITEM_HEAVY_BLADE        = 0xD0,
     ITEM_COUNT,
 };
 

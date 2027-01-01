@@ -40289,3 +40289,10 @@ Run Thru[.][X]
 Run Through[LF]
 Attack an adjacent foe,[LF]
 then move past them.[.][X]
+
+## MSG_HEAVY_BLADE
+Heavy Blade[.][X]
+
+## MSG_HEAVY_BLADE_DESC
+Strikes last. Pushes[LF]
+foes. No follow-up.[.][X]

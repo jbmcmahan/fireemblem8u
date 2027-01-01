@@ -178,10 +178,12 @@ else ifeq ($(SKILL_TEST_HACK),sandstorm)
 CPPFLAGS += -DSANDSTORM_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),self-healing)
 CPPFLAGS += -DSELF_HEALING_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),smash-plus)
+CPPFLAGS += -DSMASH_PLUS_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, back-at-you, brave-assist, careful-aim, chaos-style, clear-the-way, convoy, diffuse-healer, divine-spirit, golden-lotus, grasping-void, hobble, ignis, luna, merciless, no-distractions, pass, pincer-attack, pivot, reforge, run-through, sandstorm, or self-healing)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, back-at-you, brave-assist, careful-aim, chaos-style, clear-the-way, convoy, diffuse-healer, divine-spirit, golden-lotus, grasping-void, hobble, ignis, luna, merciless, no-distractions, pass, pincer-attack, pivot, reforge, run-through, sandstorm, self-healing, or smash-plus)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 

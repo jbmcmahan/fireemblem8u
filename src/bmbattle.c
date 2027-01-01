@@ -4,6 +4,7 @@
 #include "bmitem.h"
 #include "bmunit.h"
 #include "bmmap.h"
+#include "bmudisp.h"
 #include "bmmind.h"
 #include "bmreliance.h"
 #include "chapterdata.h"
@@ -219,7 +220,8 @@ void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
     // A previously broken target has spent its one additional combat.
     if ((target->state & US_BROKEN) || !gBattleTarget.unit.curHP)
         gBattleTarget.unit.state &= ~US_BROKEN;
-    SkillApplyReforge(&gBattleTarget, target->xPos, target->yPos);
+    if (!(gBattleActor.weaponAttributes & IA_SMASH))
+        SkillApplyReforge(&gBattleTarget, target->xPos, target->yPos);
     SkillEngageAfterCombat(&gBattleActor, &gBattleTarget);
     reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
         &gBattleHitArray[hitIndex - 1], Roll1RN);
@@ -927,6 +929,14 @@ void BattleUnwind(void) {
 }
 
 void BattleGetBattleUnitOrder(struct BattleUnit** outAttacker, struct BattleUnit** outDefender) {
+    if ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits
+        && (gBattleActor.weaponAttributes & IA_SMASH) && gBattleTarget.weapon)
+    {
+        *outAttacker = &gBattleTarget;
+        *outDefender = &gBattleActor;
+        return;
+    }
+
     *outAttacker = &gBattleActor;
     *outDefender = &gBattleTarget;
 }
@@ -947,6 +957,9 @@ s8 BattleGetFollowUpOrder(struct BattleUnit** outAttacker, struct BattleUnit** o
         *outAttacker = &gBattleTarget;
         *outDefender = &gBattleActor;
     }
+
+    if (*outAttacker == &gBattleActor && ((*outAttacker)->weaponAttributes & IA_SMASH))
+        return FALSE;
 
     if (GetItemWeaponEffect((*outAttacker)->weaponBefore) == WPN_EFFECT_HPHALVE)
         return FALSE;
@@ -1734,6 +1747,20 @@ void CheckBattleUnitStatCaps(struct Unit* unit, struct BattleUnit* bu) {
 void BattleApplyUnitUpdates(void) {
     struct Unit* actor  = GetUnit(gBattleActor.unit.index);
     struct Unit* target = GetUnit(gBattleTarget.unit.index);
+    int distance = -1;
+
+    if (target && (gBattleActor.weaponAttributes & IA_SMASH)
+        && (gBattleStats.config & (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL
+            | BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))
+            == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL) && !gActionData.scriptedBattleHits)
+    {
+        distance = SkillSmashDistance(&gBattleActor, &gBattleTarget, gBattleHitArray, gBmMapTerrain);
+        if (distance < 0)
+            distance = 0;
+        SkillApplyReforge(&gBattleTarget,
+            target->xPos + distance * (target->xPos - gBattleActor.unit.xPos),
+            target->yPos + distance * (target->yPos - gBattleActor.unit.yPos));
+    }
 
     if (gBattleActor.canCounter)
         gBattleActor.unit.items[gBattleActor.weaponSlotIndex] = gBattleActor.weapon;
@@ -1744,7 +1771,17 @@ void BattleApplyUnitUpdates(void) {
     UpdateUnitFromBattle(actor, &gBattleActor);
 
     if (target)
+    {
         UpdateUnitFromBattle(target, &gBattleTarget);
+        if (distance > 0)
+        {
+            target->xPos += distance * (target->xPos - gBattleActor.unit.xPos);
+            target->yPos += distance * (target->yPos - gBattleActor.unit.yPos);
+            UnitFinalizeMovement(target);
+            RefreshEntityBmMaps();
+            RefreshUnitSprites();
+        }
+    }
     else
         UpdateObstacleFromBattle(&gBattleTarget);
 }
@@ -2271,6 +2308,7 @@ void BeginBattleAnimations(void) {
 
     // Sword classes lack a throwing animation for ranged knives.
     if (!BattleIsSelfHeal() && sub_8055BC4() && !BattleHasChainAttackHits()
+        && !(gBattleActor.weaponAttributes & IA_SMASH)
         && !(gBattleStats.range > 1 && ((gBattleActor.weaponAttributes | gBattleTarget.weaponAttributes) & IA_KNIFE))) {
         SetBanimLinkArenaFlag(0);
         BeginAnimsOnBattleAnimations();

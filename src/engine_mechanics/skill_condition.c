@@ -302,6 +302,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value > 0 && value <= 100;
     case SKILL_EFFECT_SELF_HEALING:
         return value == 1;
+    case SKILL_EFFECT_SMASH_PLUS:
+        return value == 2;
     default:
         return 1;
     }

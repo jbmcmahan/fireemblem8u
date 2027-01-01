@@ -158,6 +158,7 @@ docker compose run --rm -e SKILL_TEST_HACK=reforge fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=run-through fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=sandstorm fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=self-healing fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=smash-plus fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1090,6 +1091,26 @@ caster.
 Difficult Prologue RAM check. Give Eirika 10/60 HP, 10 Power, staff rank 251
 and a four-use Heal. With Seth at full HP, target herself to reach 30 HP
 with three uses left. With the skill off she cannot select herself.
+
+#### Smash+
+
+`smash-plus` grants skill 61 to Eirika Lord for testing. A successful Smash
+pushes a surviving foe two tiles. The Heavy Blade (ITEM_HEAVY_BLADE, 0xD0)
+enables ordinary one-tile Smash in every build. No unit receives one by
+default. Keep the item definition when loading saves with this weapon. It
+uses sword rank and IA_SMASH (bit 23).
+
+When initiating, a Smash weapon lets the opponent counter first and prevents
+the user's follow-up, including Pincer Attack. Use map animations. Check
+each tile for the defender, including terrain, hidden units and traps. Stop
+at the first obstruction and attempt Break at the landing tile. A blocked
+second step still allows the first. Preserve an opening counter's weapon
+use. A miss, death or counter with a heavy weapon does not push.
+
+Difficult Prologue RAM check. Place Eirika at (4,5) with the Heavy Blade,
+attacking an Iron Sword user at (5,5). Give both 60 HP. On a hit with open
+plains the foe lands at (7,5) or (6,5) without the skill. A blocker at (6,5)
+prevents movement and can cause Break.
 
 ### Packed Meal and Seconds?
 

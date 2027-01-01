@@ -16,6 +16,9 @@ void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * ta
 
 void SkillApplyReforge(struct BattleUnit * target, int finalX, int finalY);
 
+int SkillSmashDistance(struct BattleUnit * actor, struct BattleUnit * target,
+    const struct BattleHit * hits, u8 ** terrain);
+
 enum UnitGrowthStat
 {
     UNIT_GROWTH_HP,

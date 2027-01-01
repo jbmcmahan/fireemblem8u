@@ -134,6 +134,8 @@
 #include "skill_grants_catalog_sandstorm.h"
 #elif defined(SELF_HEALING_TEST_HACK)
 #include "skill_grants_catalog_self_healing.h"
+#elif defined(SMASH_PLUS_TEST_HACK)
+#include "skill_grants_catalog_smash_plus.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3279,6 +3281,61 @@ void SkillApplyReforge(struct BattleUnit * target, int finalX, int finalY)
     }
 }
 
+// Return the available travel distance, or -1 if no Smash connected.
+// Resolve the collision on the battle copy. The live unit moves after animations.
+int SkillSmashDistance(struct BattleUnit * actor, struct BattleUnit * target,
+    const struct BattleHit * hits, u8 ** terrain)
+{
+    const s8 * costs;
+    int i, dx, dy, distance, limit;
+
+    if (!actor || !(actor->weaponAttributes & IA_SMASH) || !hits || !terrain
+        || !SkillPairCombatantsValid(actor, target) || !gBmMapHidden
+        || !SkillMapDeploymentValid((u8)actor->unit.index) || !SkillMapDeploymentValid((u8)target->unit.index)
+        || SkillGetBehindMeUnitsAllied((u8)actor->unit.index, (u8)target->unit.index)
+        || !SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
+        || !SkillCombatantPresent(&target->unit, FALSE, target->hpInitial))
+        return -1;
+
+    dx = target->unit.xPos - actor->unit.xPos;
+    dy = target->unit.yPos - actor->unit.yPos;
+    if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) != 1)
+        return -1;
+
+    for (i = 0; i < BATTLE_HIT_MAX; i++)
+    {
+        if (hits[i].info & BATTLE_HIT_INFO_END)
+            return -1;
+        if (!(hits[i].info & BATTLE_HIT_INFO_RETALIATION)
+            && !(hits[i].attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_CHAIN | BATTLE_HIT_ATTR_DEVIL)))
+            break;
+    }
+
+    costs = GetUnitMovementCost(&target->unit);
+    if (i == BATTLE_HIT_MAX || !costs)
+        return -1;
+
+    limit = SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_SMASH_PLUS);
+    if (!limit)
+        limit = 1;
+
+    for (distance = 0; distance < limit; distance++)
+    {
+        int x = target->unit.xPos + dx * (distance + 1);
+        int y = target->unit.yPos + dy * (distance + 1);
+
+        if (x < 0 || y < 0 || x >= gBmMapSize.x || y >= gBmMapSize.y
+            || !gBmMapUnit[y] || !terrain[y] || !gBmMapHidden[y] || gBmMapUnit[y][x]
+            || (gBmMapHidden[y][x] & (HIDDEN_BIT_UNIT | HIDDEN_BIT_TRAP))
+            || terrain[y][x] == TERRAIN_NONE || terrain[y][x] >= TERRAIN_COUNT || costs[terrain[y][x]] <= 0)
+        {
+            SkillInflictBreak(actor, target);
+            break;
+        }
+    }
+    return distance;
+}
+
 static s8 SkillIsMapMover(const struct Unit * unit)
 {
     if (!unit || !SkillMapDeploymentValid((u8)unit->index) || GetUnit((u8)unit->index) != unit
@@ -3384,6 +3441,7 @@ void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit *
     int dy;
 
     if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_PINCER_ATTACK)
+        || (actor->weaponAttributes & IA_SMASH)
         || !actor->weapon || SkillEquippedWeaponStyle(actor) == SKILL_STYLE_NONE
         || GetItemWeaponEffect(actor->weapon) == WPN_EFFECT_HPHALVE
         || !SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_PINCER_ATTACK))

@@ -61,5 +61,6 @@
 #define SKILL_RUN_THROUGH 58
 #define SKILL_SANDSTORM 59
 #define SKILL_SELF_HEALING 60
+#define SKILL_SMASH_PLUS 61
 
 #endif
