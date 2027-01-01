@@ -152,6 +152,7 @@ docker compose run --rm -e SKILL_TEST_HACK=luna fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=merciless fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=no-distractions fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pass fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=pincer-attack fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1009,6 +1010,18 @@ Difficult Prologue RAM check. Put a Soldier at (6,5) and Eirika at (4,5) on
 a plains corridor with walls above and below. She can cross to (8,5) for
 four movement points. She cannot end at (6,5). With the skill off she cannot
 cross.
+
+#### Pincer Attack
+
+`pincer-attack` grants skill 55 to Eirika Lord for testing. Guarantee the
+initiator's follow-up when a same-faction ally stands one tile past the
+target on the same row or column. A natural double does not add another
+follow-up. Preserve weapon restrictions and reserve space for all ordinary
+rounds before generating chain strikes.
+
+Difficult Prologue RAM check. Put Eirika at (4,5), a Soldier at (5,5) and
+Seth at (6,5). Give the combatants Iron Swords, equal Speed and enough HP to
+survive. Expect two Eirika strikes. Move Seth to (5,4) for one.
 
 ### Packed Meal and Seconds?
 

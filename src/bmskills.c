@@ -122,6 +122,8 @@
 #include "skill_grants_catalog_no_distractions.h"
 #elif defined(PASS_TEST_HACK)
 #include "skill_grants_catalog_pass.h"
+#elif defined(PINCER_ATTACK_TEST_HACK)
+#include "skill_grants_catalog_pincer_attack.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1868,6 +1870,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         || kind == SKILL_EFFECT_OWN_POWER_PERCENT
         || kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
         || kind == SKILL_EFFECT_MERCILESS
+        || kind == SKILL_EFFECT_PINCER_ATTACK
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -3233,4 +3236,29 @@ void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit
         return;
 
     actor->battleCritRate += SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_NO_DISTRACTIONS);
+}
+
+void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    const struct Unit * ally;
+    int dx;
+    int dy;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_PINCER_ATTACK)
+        || !actor->weapon || SkillEquippedWeaponStyle(actor) == SKILL_STYLE_NONE
+        || GetItemWeaponEffect(actor->weapon) == WPN_EFFECT_HPHALVE
+        || !SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_PINCER_ATTACK))
+        return;
+
+    // The ally must occupy the neighboring tile beyond the target along
+    // the attack line. A diagonal shot has no such cardinal neighbor.
+    dx = target->unit.xPos - actor->unit.xPos;
+    dy = target->unit.yPos - actor->unit.yPos;
+    if (dx && dy)
+        return;
+    ally = SkillCombatNeighborAt(&actor->unit, &target->unit,
+        target->unit.xPos + (dx > 0) - (dx < 0), target->unit.yPos + (dy > 0) - (dy < 0));
+
+    if (ally && UNIT_FACTION(ally) == UNIT_FACTION(&actor->unit))
+        actor->weaponAttributes |= BATTLE_WEAPON_PINCER;
 }

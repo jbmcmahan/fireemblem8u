@@ -288,6 +288,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillStunningSmile(&gBattleActor, &gBattleTarget);
             ApplySkillNotQuite(&gBattleActor, &gBattleTarget);
             ApplySkillNoDistractions(&gBattleActor, &gBattleTarget);
+            ApplySkillPincerAttack(&gBattleActor, &gBattleTarget);
             ApplySkillRacketOfSolm(&gBattleActor, &gBattleTarget);
             ApplySkillDivinelyInspiring(&gBattleActor, &gBattleTarget);
             ApplySkillAlliedDefense(&gBattleActor, &gBattleTarget);
@@ -933,10 +934,12 @@ s8 BattleGetFollowUpOrder(struct BattleUnit** outAttacker, struct BattleUnit** o
     if (gBattleTarget.battleSpeed > 250)
         return FALSE;
 
-    if (ABS(gBattleActor.battleSpeed - gBattleTarget.battleSpeed) < BATTLE_FOLLOWUP_SPEED_THRESHOLD)
+    if (!(gBattleActor.weaponAttributes & BATTLE_WEAPON_PINCER)
+        && ABS(gBattleActor.battleSpeed - gBattleTarget.battleSpeed) < BATTLE_FOLLOWUP_SPEED_THRESHOLD)
         return FALSE;
 
-    if (gBattleActor.battleSpeed > gBattleTarget.battleSpeed) {
+    if ((gBattleActor.weaponAttributes & BATTLE_WEAPON_PINCER)
+        || gBattleActor.battleSpeed > gBattleTarget.battleSpeed) {
         *outAttacker = &gBattleActor;
         *outDefender = &gBattleTarget;
     } else {

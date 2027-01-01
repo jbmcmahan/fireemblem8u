@@ -113,8 +113,14 @@ enum SkillRosterResult SkillRosterBuildForFaction(int faction, u16 skillId, stru
 s8 SkillUnitHasBigPersonality(struct Unit *unit);
 s32 SkillStaffRangeBonus(struct Unit *unit, u16 item);
 s32 SkillStaffEffectiveMaxRange(struct Unit *unit, u16 item);
-void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target);
 
 s8 SkillUnitHasPass(const struct Unit * unit);
+
+// Reserved on the battle copy only. Remains valid when the forecast has
+// consumed the last use or simulated a lethal opening hit.
+#define BATTLE_WEAPON_PINCER (1 << 24)
+
+void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target);
+void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit * target);
 
 #endif
