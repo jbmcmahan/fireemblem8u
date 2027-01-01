@@ -148,10 +148,12 @@ else ifeq ($(SKILL_TEST_HACK),convoy)
 CPPFLAGS += -DCONVOY_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),diffuse-healer)
 CPPFLAGS += -DDIFFUSE_HEALER_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),divine-spirit)
+CPPFLAGS += -DDIVINE_SPIRIT_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, back-at-you, brave-assist, careful-aim, chaos-style, clear-the-way, convoy, or diffuse-healer)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, back-at-you, brave-assist, careful-aim, chaos-style, clear-the-way, convoy, diffuse-healer, or divine-spirit)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -573,6 +575,9 @@ $(TEST_BUILD)/test_bmskills_adapter_convoy: $(TEST_DIR)/test_bmskills_adapter_co
 
 $(TEST_BUILD)/test_bmskills_adapter_diffuse_healer: $(TEST_DIR)/test_bmskills_adapter_diffuse_healer.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DDIFFUSE_HEALER_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_divine_spirit: $(TEST_DIR)/test_bmskills_adapter_divine_spirit.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DDIVINE_SPIRIT_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_meditation: $(TEST_DIR)/test_bmskills_adapter_meditation.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DMEDITATION_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

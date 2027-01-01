@@ -1,4 +1,5 @@
 #include "engine_mechanics/skill_condition.h"
+#include "engine_mechanics/engage_meter.h"
 
 #ifndef NULL
 #define NULL ((void *)0)
@@ -526,6 +527,15 @@ s32 SkillBackAtYouBonus(
     return damageTaken * percent / 100;
 }
 
+s32 SkillDivineSpiritCapacity(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId)
+{
+    return ENGAGE_METER_CAPACITY - SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_ENGAGE_METER_REDUCTION);
+}
+
 s8 SkillHasConvoy(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -628,6 +638,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[j].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[j].effectKind != SKILL_EFFECT_CONVOY_ACCESS
+            && defs[j].effectKind != SKILL_EFFECT_ENGAGE_METER_REDUCTION
             && defs[j].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[j].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[j].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
@@ -668,6 +679,7 @@ static s8 SkillGrantedBonusesValid(
             || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_CONVOY_ACCESS && defs[i].bonus != 1)
+            || (kind == SKILL_EFFECT_ENGAGE_METER_REDUCTION && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
                 && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
             || (kind == SKILL_EFFECT_ITEM_HEAL_AURA
@@ -1453,6 +1465,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[i].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[i].effectKind != SKILL_EFFECT_CONVOY_ACCESS
+            && defs[i].effectKind != SKILL_EFFECT_ENGAGE_METER_REDUCTION
             && defs[i].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[i].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[i].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
@@ -1480,6 +1493,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         }
         else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
             || defs[i].effectKind == SKILL_EFFECT_CONVOY_ACCESS
+            || defs[i].effectKind == SKILL_EFFECT_ENGAGE_METER_REDUCTION
             || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             || defs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST)
         {
@@ -1571,6 +1585,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
             || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
             || defs[i].effectKind == SKILL_EFFECT_CONVOY_ACCESS
+            || defs[i].effectKind == SKILL_EFFECT_ENGAGE_METER_REDUCTION
             || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             || defs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST
             || defs[i].effectKind == SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF

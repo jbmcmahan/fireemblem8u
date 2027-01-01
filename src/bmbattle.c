@@ -209,6 +209,7 @@ void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
         || !(gBattleHitArray[hitIndex].info & BATTLE_HIT_INFO_END))
         return;
 
+    SkillEngageAfterCombat(&gBattleActor, &gBattleTarget);
     reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
         &gBattleHitArray[hitIndex - 1], Roll1RN);
     if (reward > 0)

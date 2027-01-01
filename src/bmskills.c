@@ -5,6 +5,7 @@
 #include "bmitem.h"
 #include "engine_mechanics/skill_condition.h"
 #include "engine_mechanics/skill_history.h"
+#include "engine_mechanics/engage_meter.h"
 #include "engine_mechanics/skill_adjacency.h"
 #include "engine_mechanics/skill_aura.h"
 #include "engine_mechanics/skill_isolation.h"
@@ -103,6 +104,8 @@
 #include "skill_grants_catalog_convoy.h"
 #elif defined(DIFFUSE_HEALER_TEST_HACK)
 #include "skill_grants_catalog_diffuse_healer.h"
+#elif defined(DIVINE_SPIRIT_TEST_HACK)
+#include "skill_grants_catalog_divine_spirit.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -135,6 +138,10 @@
 #include "skill_grants_catalog_seth.h"
 #else
 #include "skill_grants_catalog.h"
+#endif
+
+#ifndef SKILL_CATALOG_ENGAGE_METER
+#define SKILL_CATALOG_ENGAGE_METER 0
 #endif
 
 #ifndef SKILL_CATALOG_PAIR_GUARD_COUNT
@@ -2380,6 +2387,102 @@ static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
         || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
         return FALSE;
     return TRUE;
+}
+
+s8 SkillEngageMeterEnabled(void)
+{
+    return SKILL_CATALOG_ENGAGE_METER && SkillPairCatalogValid();
+}
+
+static int EngageCapacityForClass(const struct Unit * unit)
+{
+    return SkillDivineSpiritCapacity(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit));
+}
+
+int SkillEngageCapacity(const struct Unit * unit)
+{
+    if (!SkillEngageMeterEnabled() || !unit || UNIT_FACTION(unit) != FACTION_BLUE
+        || !SkillMapDeploymentValid((u8)unit->index) || GetUnit((u8)unit->index) != unit
+        || !SkillValidMapUnit(unit) || unit->curHP <= 0 || !SkillPositionOnMap(unit)
+        || UNIT_CLASS_ID(unit) == CLASS_PHANTOM || (unit->state & US_IN_BALLISTA)
+        || ((unit->state & US_HIDDEN) && !SkillGetBehindMeSelectedUnit(unit, (u8)unit->index))
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return 0;
+
+    return EngageCapacityForClass(unit);
+}
+
+int SkillEngageCharge(const struct Unit * unit)
+{
+    int capacity = SkillEngageCapacity(unit);
+
+    return capacity ? EngageMeterCharge((u8)unit->index, capacity) : 0;
+}
+
+int SkillEngageTurns(const struct Unit * unit)
+{
+    return SkillEngageCapacity(unit) ? EngageMeterTurns((u8)unit->index) : 0;
+}
+
+s8 SkillTryEngage(struct Unit * unit)
+{
+    int capacity = SkillEngageCapacity(unit);
+
+    if (!capacity || unit != gActiveUnit || gActiveUnitId != (u8)unit->index
+        || gPlaySt.faction != FACTION_BLUE || (unit->state & (US_UNSELECTABLE | US_CANTOING)))
+        return FALSE;
+
+    return EngageMeterSpend((u8)unit->index, capacity);
+}
+
+void SkillEngageStartPlayerPhase(void)
+{
+    int id;
+
+    if (!SkillEngageMeterEnabled() || gPlaySt.faction != FACTION_BLUE
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return;
+
+    // Continue counting turns if the unit was rescued while engaged.
+    for (id = 1; id <= ENGAGE_METER_BLUE_MAX; id++)
+    {
+        const struct Unit * unit;
+
+        if (!EngageMeterTurns(id))
+            continue;
+
+        unit = GetUnit(id);
+        if (UNIT_IS_VALID(unit) && unit->pClassData && unit->index == id
+            && unit->curHP > 0 && !(unit->state & US_UNAVAILABLE))
+            EngageMeterTick(id, EngageCapacityForClass(unit));
+        else
+            EngageMeterForget(id);
+    }
+}
+
+void SkillEngageAfterCombat(const struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    const struct BattleUnit * blue;
+    const struct Unit * live;
+    int capacity;
+
+    if (!SKILL_CATALOG_ENGAGE_METER || !SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || !SkillMapDeploymentValid((u8)actor->unit.index) || !SkillMapDeploymentValid((u8)target->unit.index)
+        || SkillGetBehindMeUnitsAllied(actor->unit.index, target->unit.index)
+        || !gBmMapUnit || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit)
+        || !SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
+        || !SkillCombatantPresent(&target->unit, FALSE, target->hpInitial))
+        return;
+
+    blue = UNIT_FACTION(&actor->unit) == FACTION_BLUE ? actor : target;
+    if (blue->unit.curHP <= 0 || UNIT_FACTION(&blue->unit) != FACTION_BLUE)
+        return;
+
+    live = GetUnit((u8)blue->unit.index);
+    capacity = SkillEngageCapacity(live);
+    if (capacity)
+        EngageMeterAdvance((u8)live->index, capacity);
 }
 
 s8 SkillUnitHasConvoy(const struct Unit * unit)

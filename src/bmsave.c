@@ -1,4 +1,5 @@
 #include "global.h"
+#include <stddef.h>
 
 #include "bmitem.h"
 #include "agb_sram.h"
@@ -486,6 +487,13 @@ typedef char SuspendMapRecordsSizeCheck[
     sizeof(struct SuspendMapRecords) == SUSPENDSAVE_SIZE_GMMONSTER &&
     sizeof(struct SuspendSaveBlock) == 0x1F78 ? 1 : -1];
 
+typedef char EngageMeterSaveLayoutCheck[
+    sizeof(struct Unit) == 0x48 && sizeof(struct GameSavePackedUnit) == 0x24 &&
+    sizeof(struct SuspendSavePackedUnit) == 0x34 && sizeof(struct GameSaveBlock) == 0xDC8 &&
+    ENGAGE_METER_SAVE_COUNT == UNIT_SAVE_AMOUNT_BLUE && sizeof(struct EngageMeterSuspend) == 40 &&
+    offsetof(struct SaveBlocks, engageMeters) == 0x73A4 &&
+    offsetof(struct SaveBlocks, xmap) == 0x7400 ? 1 : -1];
+
 static s8 IsSuspendedUnit(u8 id)
 {
     struct Unit * unit;
@@ -569,6 +577,14 @@ void WriteSuspendSave(int slot)
     chunk.kind = SAVEBLOCK_KIND_SUSPEND;
     WriteSaveBlockInfo(&chunk, slot);
 
+    if (SkillEngageMeterEnabled() && (slot == SAVE_ID_SUSPEND || slot == SAVE_ID_SUSPEND_ALT))
+    {
+        struct EngageMeterSuspend meter;
+
+        EngageMeterPack(&meter, gPlaySt.time_saved, chunk.checksum32);
+        WriteAndVerifySramFast(&meter, &gSram->engageMeters[slot - SAVE_ID_SUSPEND], sizeof(meter));
+    }
+
     gBmSt.just_resumed = false;
     WriteSwappedSuspendSaveId();
 }
@@ -611,6 +627,17 @@ void ReadSuspendSave(int slot)
     ReadSramFast(&src->mapRecords, &records, sizeof(records));
     LoadDungeonRecords(records.dungeons);
     SkillHistoryUnpack(&records.history, gPlaySt.time_saved, CanSaveOpponentHistory);
+
+    slot += gSuspendSaveIdOffset;
+    if (SkillEngageMeterEnabled() && (slot == SAVE_ID_SUSPEND || slot == SAVE_ID_SUSPEND_ALT))
+    {
+        struct EngageMeterSuspend meter;
+        struct SaveBlockInfo info;
+
+        ReadSramFast(&gSram->saveBlockInfo[slot], &info, sizeof(info));
+        ReadSramFast(&gSram->engageMeters[slot - SAVE_ID_SUSPEND], &meter, sizeof(meter));
+        EngageMeterUnpack(&meter, gPlaySt.time_saved, info.checksum32);
+    }
 
     ReadSramFast(&src->dungeon, records.dungeons, sizeof(struct Dungeon));
     LoadDungeonState(records.dungeons);

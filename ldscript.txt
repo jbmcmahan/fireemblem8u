@@ -241,6 +241,7 @@ SECTIONS
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.bss);
         /* UI-only forecast text; do not shift the fixed EWRAM overlays. */
         . = ALIGN(4); src/bksel.o(.bss);
+        . = ALIGN(4); src/engine_mechanics/engage_meter.o(.bss COMMON);
     }
 
     ROM __text_start :
@@ -325,6 +326,7 @@ SECTIONS
         src/bmchain.o(.text);
         src/engine_mechanics/skill_condition.o(.text);
         src/engine_mechanics/skill_history.o(.text);
+        src/engine_mechanics/engage_meter.o(.text);
         src/engine_mechanics/skill_target.o(.text);
         src/engine_mechanics/skill_phase.o(.text);
         src/engine_mechanics/skill_phase_start.o(.text);
@@ -670,6 +672,7 @@ SECTIONS
         . = ALIGN(4); src/bmchain.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.rodata);
+        . = ALIGN(4); src/engine_mechanics/engage_meter.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_phase.o(.rodata);
         . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.rodata);
@@ -930,6 +933,7 @@ SECTIONS
         . = ALIGN(4); src/bmchain.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_condition.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_history.o(.data);
+        . = ALIGN(4); src/engine_mechanics/engage_meter.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_target.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_phase.o(.data);
         . = ALIGN(4); src/engine_mechanics/skill_phase_start.o(.data);

@@ -189,6 +189,92 @@ u8 sub_8022734(void) {
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
 }
 
+// Keep the original command IDs and give Wait its usual last position.
+// The menu has already drawn its rows by the time onInit runs.
+void UnitActionMenu_Init(struct MenuProc * menu)
+{
+    int last = menu->itemCount - 1;
+    struct MenuItemProc * wait;
+    struct MenuItemProc * engage;
+    u16 * bg;
+    int y;
+
+    if (last < 1)
+        return;
+
+    wait = menu->menuItems[last - 1];
+    engage = menu->menuItems[last];
+    if (engage->def->onSelected != EngageCommandEffect || wait->def->onSelected != EffectWait)
+        return;
+
+    menu->menuItems[last - 1] = engage;
+    menu->menuItems[last] = wait;
+    y = wait->yTile;
+    wait->yTile = engage->yTile;
+    engage->yTile = y;
+
+    bg = BG_GetMapBuffer(menu->frontBg);
+    PutText(&engage->text, bg + TILEMAP_INDEX(engage->xTile, engage->yTile));
+    PutText(&wait->text, bg + TILEMAP_INDEX(wait->xTile, wait->yTile));
+    SyncMenuBgs(menu);
+}
+
+u8 EngageCommandUsability(const struct MenuItemDef * def, int number)
+{
+    int capacity = SkillEngageCapacity(gActiveUnit);
+
+    if (!capacity || gActiveUnitId != (u8)gActiveUnit->index || gPlaySt.faction != FACTION_BLUE
+        || (gActiveUnit->state & (US_CANTOING | US_UNSELECTABLE)))
+        return MENU_NOTSHOWN;
+
+    if (SkillEngageTurns(gActiveUnit) || SkillEngageCharge(gActiveUnit) != capacity)
+        return MENU_DISABLED;
+
+    return MENU_ENABLED;
+}
+
+int EngageCommandDraw(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    int turns = SkillEngageTurns(gActiveUnit);
+    int color = TEXT_COLOR_SYSTEM_GOLD;
+    char count[] = "Eng 0/0";
+    const char * label = item->def->name;
+
+    if (turns)
+    {
+        count[4] = '0' + turns;
+        count[5] = 'T';
+        count[6] = 0;
+        color = TEXT_COLOR_SYSTEM_GREEN;
+        label = count;
+    }
+    else if (item->availability == MENU_DISABLED)
+    {
+        count[4] = '0' + SkillEngageCharge(gActiveUnit);
+        count[6] = '0' + SkillEngageCapacity(gActiveUnit);
+        color = TEXT_COLOR_SYSTEM_GRAY;
+        label = count;
+    }
+
+    ClearText(&item->text);
+    Text_SetParams(&item->text, 0, color);
+    Text_DrawString(&item->text, label);
+    PutText(&item->text, BG_GetMapBuffer(menu->frontBg) + TILEMAP_INDEX(item->xTile, item->yTile));
+    return 0;
+}
+
+u8 EngageCommandEffect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    if (item->availability != MENU_ENABLED || !SkillTryEngage(gActiveUnit))
+        return MENU_ACT_SND6B;
+
+    // Spend immediately. The unit can still choose a normal action.
+    item->availability = MENU_DISABLED;
+    EngageCommandDraw(menu, item);
+    SyncMenuBgs(menu);
+    return MENU_ACT_SND6A;
+}
+
 u8 EffectWait(struct MenuProc* menu, struct MenuItemProc* menuItem) {
 
     gActionData.unitActionType = UNIT_ACTION_WAIT;

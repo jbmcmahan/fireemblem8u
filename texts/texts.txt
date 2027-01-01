@@ -40263,3 +40263,7 @@ Packed Meal[.][X]
 ## MSG_PACKED_MEAL_DESC
 A meal for the road.[LF]
 Restores up to 20 HP.[.][X]
+
+## MSG_ENGAGE_HELP
+Engage for 3 turns.[LF]
+Refill by fighting.[.][X]

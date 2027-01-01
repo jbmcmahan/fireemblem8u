@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(45, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(78, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(80, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(45, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(78, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(46, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(80, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2283,9 +2283,24 @@ static void test_mixed_convoy_is_personal_and_checks_the_whole_catalog(void)
     TEST_ASSERT_TRUE(SkillUnitHasConvoy(gActiveUnit));
 }
 
+static void test_mixed_divine_spirit_character_and_class_grants_do_not_stack(void)
+{
+    ResetWorld();
+    EngageMeterReset();
+    SetupUnit(1, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 16, 16, 0);
+    TEST_ASSERT_EQUAL_INT(7, SkillEngageCapacity(&sUnits[1]));
+    sClassData[1].number = CLASS_PALADIN;
+    TEST_ASSERT_EQUAL_INT(7, SkillEngageCapacity(&sUnits[1]));
+    sCharacterData[1].number = CHARACTER_SETH;
+    TEST_ASSERT_EQUAL_INT(8, SkillEngageCapacity(&sUnits[1]));
+    sClassData[1].number = CLASS_EIRIKA_LORD;
+    TEST_ASSERT_EQUAL_INT(7, SkillEngageCapacity(&sUnits[1]));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_mixed_divine_spirit_character_and_class_grants_do_not_stack);
     RUN_TEST(test_mixed_clear_the_way_character_and_class_grants_do_not_stack);
     RUN_TEST(test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bonus);
     RUN_TEST(test_mixed_careful_aim_stacks_with_will_to_win_once);

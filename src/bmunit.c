@@ -11,6 +11,7 @@
 #include "bmunit.h"
 #include "bmskills.h"
 #include "engine_mechanics/skill_history.h"
+#include "engine_mechanics/engage_meter.h"
 #include "bmmap.h"
 #include "bmidoten.h"
 #include "bmbattle.h"
@@ -225,6 +226,7 @@ void InitUnits(void) {
     int i;
 
     SkillHistoryReset();
+    EngageMeterReset();
     for (i = 0; i < 0x100; ++i) {
         struct Unit* unit = GetUnit(i);
 
@@ -237,7 +239,10 @@ void ClearUnit(struct Unit* unit) {
     u8 id = unit->index;
 
     if (GetUnit(id) == unit)
+    {
         SkillHistoryForget(id);
+        EngageMeterForget(id);
+    }
     ClearUnitSlot(unit, id);
 }
 
@@ -987,7 +992,10 @@ inline char* GetUnitRescueName(struct Unit* unit) {
 
 void UnitKill(struct Unit* unit) {
     if (GetUnit((u8)unit->index) == unit)
+    {
         SkillHistoryForget((u8)unit->index);
+        EngageMeterForget((u8)unit->index);
+    }
 
     if (UNIT_FACTION(unit) == FACTION_BLUE) {
         if (UNIT_IS_PHANTOM(unit))
@@ -1008,6 +1016,7 @@ void UnitChangeFaction(struct Unit* unit, int faction) {
 
     CopyUnit(unit, newUnit);
     SkillHistoryMove((u8)unit->index, (u8)newUnit->index);
+    EngageMeterMove((u8)unit->index, (u8)newUnit->index);
     ClearUnit(unit);
 
     if (newUnit->exp == UNIT_EXP_DISABLED) {

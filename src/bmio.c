@@ -13,6 +13,7 @@
 #include "ctc.h"
 #include "bmunit.h"
 #include "engine_mechanics/skill_history.h"
+#include "engine_mechanics/engage_meter.h"
 #include "bmmap.h"
 #include "bmbattle.h"
 #include "bmtrick.h"
@@ -973,6 +974,7 @@ void StartBattleMap(struct GameCtrlProc* gameCtrl) {
     int i;
 
     SkillHistoryReset();
+    EngageMeterReset();
     SetupBackgrounds(NULL);
 
     SetMainUpdateRoutine(OnMain);
@@ -1041,6 +1043,7 @@ void StartBattleMap(struct GameCtrlProc* gameCtrl) {
 
 void RestartBattleMap(void) {
     SkillHistoryReset();
+    EngageMeterReset();
     SetupBackgrounds(NULL);
 
     SetMainUpdateRoutine(OnMain);

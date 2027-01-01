@@ -394,6 +394,7 @@ void SwitchPhases(void)
         if (gPlaySt.chapterTurnNumber < 999)
             gPlaySt.chapterTurnNumber++;
 
+        SkillEngageStartPlayerPhase();
         ProcessTurnSupportExp();
     }
 }

@@ -202,7 +202,8 @@ struct MenuProc* StartMenuCore(
     if (rect.h < 0)
         proc->state |= MENU_STATE_NOTSHOWN;
 
-    for (i = 0, itemCount = 0; def->menuItems[i].isAvailable; ++i)
+    // Keep the original commands first when a catalog adds another action.
+    for (i = 0, itemCount = 0; itemCount < MENU_ITEM_MAX && def->menuItems[i].isAvailable; ++i)
     {
         int availability = OverriddenMenuAvailability(&def->menuItems[i], i);
 

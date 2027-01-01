@@ -1,6 +1,7 @@
 #include "global.h"
 
 #include "raw_text_jp.h"
+#include "constants/msg.h"
 
 #include "bmdebug.h"
 #include "bmitemuse.h"
@@ -176,6 +177,7 @@ CONST_DATA struct MenuItemDef gUnitActionMenuItems[] = {
     {"　交換", 0x68E, 0x6D4, 4, 0x68, ItemSubMenu_IsTradeAvailable, 0, TradeCommandEffect, 0, 0, 0}, // Trade > 
     {"　輸送隊", 0x68F, 0x6D5, 4, 0x69, SupplyUsability, 0, SupplyCommandEffect, 0, 0, 0}, // Supply > 
     {"　待機", 0x695, 0x6BF, 0, 0x6B, MenuAlwaysEnabled, 0, EffectWait, 0, 0, 0}, // Wait > 
+    { "Engage", 0, MSG_ENGAGE_HELP, 0, 0x6A, EngageCommandUsability, EngageCommandDraw, EngageCommandEffect, 0, 0, 0 },
     MenuItemsEnd
 };
 
@@ -352,7 +354,7 @@ CONST_DATA struct MenuDef gUnitActionMenuDef = {
     {1, 3, 7, 0},
     0,
     gUnitActionMenuItems,
-    0, 0, 0,
+    UnitActionMenu_Init, 0, 0,
     MenuCancelSelect,
     MenuAutoHelpBoxSelect,
     MenuStdHelpBox

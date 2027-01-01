@@ -3656,9 +3656,72 @@ static void test_diffuse_healer_rejects_invalid_catalogs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(&grant, 1, &def, 1, 1, 2, 100));
 }
 
+static void test_divine_spirit_shortens_the_meter_once_per_unit(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_ENGAGE_METER_REDUCTION, 1 },
+        { 52, SKILL_EFFECT_ENGAGE_METER_REDUCTION, 1 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 3, 51 },
+        { SKILL_GRANT_CLASS, 2, 52 },
+        { SKILL_GRANT_CHARACTER, 3, 51 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(46, SKILL_DIVINE_SPIRIT);
+    TEST_ASSERT_EQUAL_INT(7, SkillDivineSpiritCapacity(grants, 3, defs, 2, 3, 2));
+    TEST_ASSERT_EQUAL_INT(7, SkillDivineSpiritCapacity(grants, 3, defs, 2, 3, 1));
+    TEST_ASSERT_EQUAL_INT(7, SkillDivineSpiritCapacity(grants, 3, defs, 2, 4, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 3, defs, 2, 4, 1));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 3, defs, 2, 0, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 3, defs, 2, 3, 256));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+}
+
+static void test_divine_spirit_invalid_data_keeps_the_standard_capacity(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_ENGAGE_METER_REDUCTION, 1 },
+        { 52, SKILL_EFFECT_ENGAGE_METER_REDUCTION, 1 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 3, 51 },
+        { SKILL_GRANT_CLASS, 2, 52 },
+    };
+    int i;
+
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(NULL, 2, defs, 2, 3, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 2, NULL, 2, 3, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, -1, defs, 2, 3, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 1, defs, 2, 3, 2));
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 2, defs, 1, 3, 2));
+    for (i = -1; i <= 2; i++)
+    {
+        defs[1].bonus = i;
+        TEST_ASSERT_EQUAL_INT(i == 1 ? 7 : 8, SkillDivineSpiritCapacity(grants, 2, defs, 2, 3, 2));
+        TEST_ASSERT_EQUAL_INT(i == 1 ? SKILL_CATALOG_OK : SKILL_CATALOG_BAD_CONFIG,
+            SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    }
+    defs[1].bonus = 1;
+    grants[1].source = 99;
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 2, defs, 2, 3, 2));
+    grants[1].source = SKILL_GRANT_CLASS;
+    grants[1].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 2, defs, 2, 3, 2));
+    grants[1].ownerId = 2;
+    defs[1].skillId = grants[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(8, SkillDivineSpiritCapacity(grants, 2, defs, 2, 3, 2));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_divine_spirit_shortens_the_meter_once_per_unit);
+    RUN_TEST(test_divine_spirit_invalid_data_keeps_the_standard_capacity);
     RUN_TEST(test_clear_the_way_only_reduces_passable_costs_at_distance_zero_or_one);
     RUN_TEST(test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts);
     RUN_TEST(test_diffuse_healer_uses_best_grant_and_actual_hp);

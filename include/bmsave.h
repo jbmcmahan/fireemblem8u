@@ -9,6 +9,7 @@
 #include "bonusclaim.h"
 #include "bmmind.h"
 #include "engine_mechanics/skill_history.h"
+#include "engine_mechanics/engage_meter.h"
 
 enum {
     UNIT_SAVE_AMOUNT_BLUE = 51,
@@ -397,7 +398,8 @@ struct SaveBlocks {
     /* 0x7248 */ struct bmsave_unkstruct2 unkstruct2;
     /* 0x725C */ struct BonusClaimSaveData bonusClaim;
     /* 0x73A0 */ u8 reserved[4];
-    /* 0x73A4 */ u8 _pad_[0x7400 - 0x73A4];
+    /* 0x73A4 */ struct EngageMeterSuspend engageMeters[2];
+    /* 0x73F4 */ u8 _pad_[0x7400 - 0x73F4];
     /* 0x7400 */ struct ExtraMapSaveHead xmap; // see bmsave-xmap.c
 };
 

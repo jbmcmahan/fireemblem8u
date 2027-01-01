@@ -143,6 +143,7 @@ docker compose run --rm -e SKILL_TEST_HACK=chaos-style fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=clear-the-way fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=convoy fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=diffuse-healer fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=divine-spirit fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -771,6 +772,50 @@ Choose Staff, target Eirika, cancel, reopen and confirm. Eirika reaches
 default. Both spend one use. Start Eirika at 51 HP to give Seth 4 HP
 instead. At 59 HP she gains one and Seth stays at 22 in both builds.
 Changing Eirika's class to Paladin also disables the effect.
+
+#### Divine Spirit
+
+`divine-spirit` enables the Engage meter for eligible player units and
+grants skill 46 to Eirika Lord as the Divine Dragon stand-in. All
+eligible blue units stand in for Emblem users. Their meters start full.
+A holder needs seven combats to refill instead of eight. A catalog opts
+into the meter with `SKILL_CATALOG_ENGAGE_METER`. The default catalog
+leaves it off. Ring assignments and bonuses during Engage belong to a
+hack. Use `SkillEngageTurns` to query the active state.
+
+Select Engage above Wait in the unit menu. This spends a full meter
+immediately and leaves the normal action available. The green count
+includes this turn. Three player phase transitions later the meter
+reads zero. Each completed ordinary map combat that the unit survives
+restores one step, attacking or defending, regardless of the number of
+strikes. No gain while engaged, in scripted fights, the arena, ballista
+battles or previews. A gray fraction shows progress. The menu keeps
+Wait last and skips the new row if all eleven slots are occupied.
+
+In Difficult Prologue, open Eirika's menu at (4,5). Press Up to select
+Wait, then Up again to reach Engage in the enabled build. Press A.
+Expect three turns remaining. Wait, suspend and resume. The count
+persists. In a controlled RAM fixture set the three red units' AI bytes
+at 0x42..0x45 to 6, 0, 3, 0 to hold them still. End three player turns,
+then reselect Eirika. Expect 0/7. Change her class to Paladin before
+starting for 0/8. The default build never displays Engage.
+
+The 64-byte `gEngageMeter` table is in IWRAM at 0x030068D0 after
+skill history and the forecast buffer. The deployment ID indexes a
+byte. Zero means full, 1..8 count missing steps and 9..11 indicate
+one to three turns remaining. Unit clear, death, allegiance change,
+chapter initialization and restart clear stale state. The Unit size
+remains 0x48, including untouched bytes 0x3A and 0x3B. Ordinary packed
+units remain 0x24 and suspended units remain 0x34.
+
+The enabled meter uses two 40-byte records in existing SaveBlocks
+padding at 0x73A4 and 0x73CC. The SRAM probe at 0x73A0, padding from
+0x73F4 and extra map at 0x7400 stay intact. Each record binds to its
+suspend slot with a tag, saved time and block checksum. It stores the
+51 saved blue slots as nibbles plus a checksum. Existing suspend data
+with missing, stale or invalid records starts with full meters. The
+disabled catalog leaves the records untouched. Ordinary saves need no
+migration. Check allocation before combining with another SRAM hack.
 
 ### Packed Meal and Seconds?
 
