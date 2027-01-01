@@ -48,6 +48,7 @@ void GenerateUnitExtendedMovementMap(struct Unit* unit)
     SetWorkingBmMap(gBmMapMovement);
 
     GenerateMovementMap(unit->xPos, unit->yPos, MAP_MOVEMENT_EXTENDED, 0);
+    ExtendMovementMapForUnit(unit);
 }
 
 void GenerateExtendedMovementMapOnRange(int x, int y, const s8 mct[TERRAIN_COUNT])
@@ -81,11 +82,86 @@ void SetWorkingMoveCosts(const s8 mct[TERRAIN_COUNT])
         gWorkingTerrainMoveCosts[i] = mct[i];
 }
 
+// The ARM flood reads the source cost from the working map. Reseeding
+// a cheaper tile lets the same code propagate ordinary steps beyond it.
+static void FloodFromTile(int x, int y, int cost)
+{
+    gWorkingBmMap[y][x] = cost;
+    gMovMapFillStPool1[0].xPos = x;
+    gMovMapFillStPool1[0].yPos = y;
+    gMovMapFillStPool1[0].connexion = 5;
+    gMovMapFillStPool1[0].leastMoveCost = cost;
+    gMovMapFillStPool1[1].connexion = 4;
+    CallARM_FillMovementMap();
+}
+
+static s8 RelaxClearTheWayTile(int x, int y, int distance)
+{
+    int terrain, base, cost, best;
+
+    if (x < 0 || x >= gBmMapSize.x || y < 0 || y >= gBmMapSize.y || !gWorkingBmMap[y][x])
+        return FALSE;
+
+    terrain = gBmMapTerrain[y][x];
+    if (terrain <= TERRAIN_NONE || terrain >= TERRAIN_COUNT)
+        return FALSE;
+
+    base = gWorkingTerrainMoveCosts[terrain];
+    cost = SkillClearTheWayTerrainCost(distance, base);
+    if (cost == base)
+        return FALSE;
+
+    // Match MapFloodCoreStep, including the AI's occupancy-free maps.
+    if (gMovMapFillState.hasUnit && gBmMapUnit[y][x]
+        && ((gBmMapUnit[y][x] ^ gMovMapFillState.unitId) & FACTION_RED))
+        return FALSE;
+
+    best = gWorkingBmMap[y][x];
+    if (x > 0 && best > gWorkingBmMap[y][x - 1] + cost)
+        best = gWorkingBmMap[y][x - 1] + cost;
+    if (x + 1 < gBmMapSize.x && best > gWorkingBmMap[y][x + 1] + cost)
+        best = gWorkingBmMap[y][x + 1] + cost;
+    if (y > 0 && best > gWorkingBmMap[y - 1][x] + cost)
+        best = gWorkingBmMap[y - 1][x] + cost;
+    if (y + 1 < gBmMapSize.y && best > gWorkingBmMap[y + 1][x] + cost)
+        best = gWorkingBmMap[y + 1][x] + cost;
+
+    if (best >= gWorkingBmMap[y][x] || best > gMovMapFillState.movement)
+        return FALSE;
+
+    FloodFromTile(x, y, best);
+    return TRUE;
+}
+
+void ExtendMovementMapForUnit(const struct Unit * unit)
+{
+    u8 ids[SKILL_ROSTER_MAX_SLOTS];
+    int count = SkillCollectClearTheWayHolders(unit, ids, SKILL_ROSTER_MAX_SLOTS);
+    int i;
+    s8 changed;
+
+    // A later discount can open a route to an earlier one. All updates
+    // strictly reduce the cost and never change the movement origin.
+    do
+    {
+        changed = FALSE;
+        for (i = 0; i < count; i++)
+        {
+            const struct Unit * holder = GetUnit(ids[i]);
+            int x = holder->xPos;
+            int y = holder->yPos;
+
+            changed |= RelaxClearTheWayTile(x, y, 0);
+            changed |= RelaxClearTheWayTile(x - 1, y, 1);
+            changed |= RelaxClearTheWayTile(x + 1, y, 1);
+            changed |= RelaxClearTheWayTile(x, y - 1, 1);
+            changed |= RelaxClearTheWayTile(x, y + 1, 1);
+        }
+    } while (changed);
+}
+
 void GenerateMovementMap(int x, int y, int movement, int unitId)
 {
-    gMovMapFillState.dst = gMovMapFillStPool1;
-    gMovMapFillState.src = gMovMapFillStPool2;
-
     gMovMapFillState.movement = movement;
 
     if (unitId == 0)
@@ -102,17 +178,9 @@ void GenerateMovementMap(int x, int y, int movement, int unitId)
 
     BmMapFill(gWorkingBmMap, -1);
 
-    gMovMapFillState.dst->xPos = x;
-    gMovMapFillState.dst->yPos = y;
-    gMovMapFillState.dst->connexion = 5;
-    gMovMapFillState.dst->leastMoveCost = 0;
-
-    gWorkingBmMap[y][x] = 0;
-
-    gMovMapFillState.dst++;
-    gMovMapFillState.dst->connexion = 4;
-
-    CallARM_FillMovementMap();
+    FloodFromTile(x, y, 0);
+    if (unitId)
+        ExtendMovementMapForUnit(GetUnit((u8)unitId));
 }
 
 void sub_801A570(int connexion, int x, int y)

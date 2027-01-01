@@ -3502,9 +3502,61 @@ static void test_chaos_style_invalid_inputs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 7, a, b));
 }
 
+static void test_clear_the_way_only_reduces_passable_costs_at_distance_zero_or_one(void)
+{
+    const struct SkillDef defs[] = {
+        { 43, SKILL_EFFECT_ALLY_MOVEMENT_COST, 1 },
+        { 77, SKILL_EFFECT_ALLY_MOVEMENT_COST, 1 },
+    };
+    const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, 8, 43 },
+        { SKILL_GRANT_CLASS, 7, 43 },
+        { SKILL_GRANT_CHARACTER, 8, 77 },
+    };
+    int distance, cost;
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    for (distance = -1; distance <= 2; distance++)
+    {
+        for (cost = -1; cost <= 128; cost++)
+        {
+            int expected = (distance == 0 || distance == 1) && cost > 0 && cost <= 127 ? 1 : cost;
+            TEST_ASSERT_EQUAL_INT(expected, SkillClearTheWayCost(grants, 3, defs, 2, 8, 7, distance, cost));
+            TEST_ASSERT_EQUAL_INT(expected, SkillClearTheWayCost(grants, 3, defs, 2, 2, 7, distance, cost));
+            TEST_ASSERT_EQUAL_INT(expected, SkillClearTheWayCost(grants, 3, defs, 2, 8, 2, distance, cost));
+            TEST_ASSERT_EQUAL_INT(cost, SkillClearTheWayCost(grants, 3, defs, 2, 1, 2, distance, cost));
+        }
+    }
+}
+
+static void test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts(void)
+{
+    struct SkillDef def = { 43, SKILL_EFFECT_ALLY_MOVEMENT_COST, 1 };
+    struct SkillGrant grant = { SKILL_GRANT_CLASS, 7, 43 };
+    int i;
+
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(NULL, 1, &def, 1, 8, 7, 1, 5));
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, 1, NULL, 1, 8, 7, 1, 5));
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, -1, &def, 1, 8, 7, 1, 5));
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, 1, &def, 0, 8, 7, 1, 5));
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, 1, &def, 1, 0, 7, 1, 5));
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, 1, &def, 1, 8, 256, 1, 5));
+    grant.skillId++;
+    TEST_ASSERT_EQUAL_INT(5, SkillClearTheWayCost(&grant, 1, &def, 1, 8, 7, 1, 5));
+    grant.skillId--;
+    for (i = -1; i < 128; i++)
+    {
+        def.bonus = i;
+        TEST_ASSERT_EQUAL_INT(i == 1, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0) == SKILL_CATALOG_OK);
+        TEST_ASSERT_EQUAL_INT(i == 1 ? 1 : 5, SkillClearTheWayCost(&grant, 1, &def, 1, 8, 7, 1, 5));
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_clear_the_way_only_reduces_passable_costs_at_distance_zero_or_one);
+    RUN_TEST(test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts);
     RUN_TEST(test_brave_assist_full_hp_boundary_and_grants);
     RUN_TEST(test_brave_assist_invalid_catalog_fails_closed);
     RUN_TEST(test_careful_aim_uses_strongest_bonus_when_stationary);

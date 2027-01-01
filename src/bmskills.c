@@ -97,6 +97,8 @@
 #include "skill_grants_catalog_careful_aim.h"
 #elif defined(CHAOS_STYLE_TEST_HACK)
 #include "skill_grants_catalog_chaos_style.h"
+#elif defined(CLEAR_THE_WAY_TEST_HACK)
+#include "skill_grants_catalog_clear_the_way.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1457,8 +1459,6 @@ void ApplySkillRawCritBonusWithOther(struct BattleUnit *bu, const struct BattleU
     bu->battleCritRate += delta;
 }
 
-enum { SKILL_ROSTER_MAX_SLOTS = 62 };
-
 static s8 SkillRosterFactionSlots(int faction, int * firstId, s32 * slotCount)
 {
     switch (faction)
@@ -2295,6 +2295,69 @@ s32 SkillUnitBraveAssistBonus(struct Unit * helper)
     return SkillBraveAssistBonus(
         sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         UNIT_CHAR_ID(helper), UNIT_CLASS_ID(helper), helper->curHP, GetUnitMaxHp(helper));
+}
+
+s32 SkillCollectClearTheWayHolders(const struct Unit * mover, u8 * ids, s32 capacity)
+{
+    int first, id;
+    s32 slots, i, count = 0;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST)
+            break;
+    if (i == SKILL_CATALOG_DEFS_COUNT || !ids || !mover || !gBmMapUnit
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillMapDeploymentValid((u8)mover->index) || GetUnit((u8)mover->index) != mover
+        || !SkillValidMapUnit(mover) || mover->curHP <= 0 || !SkillPositionOnMap(mover)
+        || ((mover->state & US_HIDDEN) && !SkillGetBehindMeSelectedUnit(mover, (u8)mover->index))
+        || !SkillRosterFactionSlots(UNIT_FACTION(mover), &first, &slots) || !SkillPairCatalogValid())
+        return 0;
+
+    for (id = first; id < first + slots; id++)
+    {
+        const struct Unit * holder = GetUnit(id);
+
+        if (holder == mover || !SkillAllyOnMap(holder, id))
+            continue;
+
+        for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        {
+            if (sSkillDefs[i].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
+                || !SkillUnitHasSkill(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                    UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder), sSkillDefs[i].skillId))
+                continue;
+
+            if (count >= capacity)
+                return 0;
+            ids[count++] = id;
+            break;
+        }
+    }
+    return count;
+}
+
+s32 SkillMovementCostAt(const struct Unit * mover, int x, int y, s32 baseCost)
+{
+    u8 ids[SKILL_ROSTER_MAX_SLOTS];
+    s32 count, i;
+
+    if (baseCost <= 1 || baseCost > 127 || x < 0 || x >= gBmMapSize.x || y < 0 || y >= gBmMapSize.y)
+        return baseCost;
+
+    count = SkillCollectClearTheWayHolders(mover, ids, SKILL_ROSTER_MAX_SLOTS);
+    for (i = 0; i < count; i++)
+    {
+        const struct Unit * holder = GetUnit(ids[i]);
+        s32 dx = x - holder->xPos;
+        s32 dy = y - holder->yPos;
+        s32 distance = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+
+        if (distance <= 1)
+            return SkillClearTheWayCost(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder),
+                distance, baseCost);
+    }
+    return baseCost;
 }
 
 void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount)

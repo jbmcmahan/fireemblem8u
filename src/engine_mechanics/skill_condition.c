@@ -538,6 +538,27 @@ s32 SkillBraveAssistBonus(
         charId, classId, SKILL_EFFECT_FULL_HP_CHAIN_STRIKE);
 }
 
+// Shared by individual path steps and a flood with holders already resolved.
+s32 SkillClearTheWayTerrainCost(s32 distance, s32 baseCost)
+{
+    if (distance < 0 || distance > 1 || baseCost <= 0 || baseCost > 127)
+        return baseCost;
+
+    return 1;
+}
+
+s32 SkillClearTheWayCost(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 distance, s32 baseCost)
+{
+    if (!SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+            charId, classId, SKILL_EFFECT_ALLY_MOVEMENT_COST))
+        return baseCost;
+
+    return SkillClearTheWayTerrainCost(distance, baseCost);
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -581,6 +602,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
             && defs[j].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
+            && defs[j].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[j].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[j].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
@@ -617,6 +639,7 @@ static s8 SkillGrantedBonusesValid(
         if (defs[i].skillId == 0 || defs[i].bonus < minimum
             || (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
+            || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
                 && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
             || (kind == SKILL_EFFECT_ITEM_HEAL_AURA
@@ -1400,6 +1423,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
             && defs[i].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
+            && defs[i].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[i].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[i].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
@@ -1423,7 +1447,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
-            || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE)
+            || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
+            || defs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST)
         {
             if (defs[i].bonus != 1)
                 return SKILL_CATALOG_BAD_CONFIG;
@@ -1512,6 +1537,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
             || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
             || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
+            || defs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST
             || defs[i].effectKind == SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             || defs[i].effectKind == SKILL_EFFECT_RECENT_OPPONENT_HIT
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_AVOID

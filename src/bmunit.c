@@ -1372,6 +1372,7 @@ s8 CanUnitMove(void) {
             continue;
 
         cost = GetUnitMovementCost(gActiveUnit)[gBmMapTerrain[yLocal][xLocal]];
+        cost = SkillMovementCostAt(gActiveUnit, xLocal, yLocal, cost);
 
         if ((cost < 0) || (cost > move))
             continue;

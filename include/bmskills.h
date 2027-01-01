@@ -55,6 +55,9 @@ void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * targ
 s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUnit * target,
     const struct BattleHit * hits, s32 current, s32 damage, s8 (*roll)(int));
 s32 SkillUnitBraveAssistBonus(struct Unit * helper);
+enum { SKILL_ROSTER_MAX_SLOTS = 62 };
+s32 SkillCollectClearTheWayHolders(const struct Unit * mover, u8 * ids, s32 capacity);
+s32 SkillMovementCostAt(const struct Unit * mover, int x, int y, s32 baseCost);
 void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount);
 void SkillOnUnitWait(struct Unit * unit);
 void SkillExpireWaitDefense(struct Unit * unit);

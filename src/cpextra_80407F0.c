@@ -378,6 +378,7 @@ void sub_8040EF8(struct Unit* unit) {
 
     SetWorkingBmMap(gBmMapMovement);
     GenerateMovementMap(unit->xPos, unit->yPos, MAP_MOVEMENT_EXTENDED, 0);
+    ExtendMovementMapForUnit(unit);
 
     return;
 }
@@ -414,6 +415,7 @@ void sub_8040FBC(struct Unit* unit) {
 
     SetWorkingBmMap(gBmMapRange);
     GenerateMovementMap(unit->xPos, unit->yPos, MAP_MOVEMENT_EXTENDED, 0);
+    ExtendMovementMapForUnit(unit);
 
     return;
 }
@@ -432,6 +434,7 @@ void sub_8041020(struct Unit* unit) {
 
     SetWorkingBmMap(gBmMapRange);
     GenerateMovementMap(unit->xPos, unit->yPos, MAP_MOVEMENT_EXTENDED, 0);
+    ExtendMovementMapForUnit(unit);
 
     return;
 }

@@ -140,6 +140,7 @@ docker compose run --rm -e SKILL_TEST_HACK=back-at-you fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=brave-assist fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=careful-aim fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=chaos-style fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=clear-the-way fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -707,6 +708,26 @@ the forecast, then fight. Compared with default, Eirika's battle
 Speed rises from 21 to 24 and Avoid from 48 to 54. The counter's
 Hit falls from 58 to 52. The follow-up leaves the foe at 40 HP
 instead of 50. Give both fighters Iron Swords for an unchanged result.
+
+#### Clear the Way
+
+`clear-the-way` grants skill 43 to Paladins (CLASS_PALADIN), with
+Seth standing in for a Griffin Knight. Other units of the same faction
+spend 1 movement point to enter the holder's tile or any of its four
+cardinal neighbors if the terrain is passable. They can cross a friendly
+unit's tile but cannot stop there. The holder gets no discount from
+their own skill. Overlapping areas cost 1. Movement range, the path
+arrow, actual movement, Canto and AI routes use the same discount.
+Terrain, unit layouts, saves and the default catalog are unchanged.
+
+For a controlled Difficult Prologue RAM test, keep Eirika at (4,5).
+Move Seth to (6,5), updating both his coordinates and the unit map.
+Set (5,5), (6,5) and (7,5) to river (16) in the terrain map. Select
+Eirika and move the cursor right three spaces. In the default build,
+entering (5,5) spends all 5 movement points. With Clear the Way, the
+path passes through Seth and reaches (7,5) with 2 points left.
+Cancel, reselect and Wait at (7,5) for a total cost of 3.
+Repeat with Seth at his original (4,4). Both builds now stop at (5,5).
 
 ### Packed Meal and Seconds?
 

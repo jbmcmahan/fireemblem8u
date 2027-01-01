@@ -90,6 +90,7 @@ s8 AiFindTargetInReachByCharId(int uid, struct Vec2* out) {
     int i;
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
     MarkWorkingMapEdges();
 
     out->x = -1;
@@ -143,6 +144,7 @@ s8 AiFindTargetInReachByClassId(int classId, struct Vec2* out) {
     u8 bestDistance = 0xff;
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     out->x = -1;
 
@@ -192,6 +194,7 @@ s8 AiFindTargetInReachByFunc(s8(*func)(struct Unit* unit), struct Vec2* out) {
     s16 yOut = 0;
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     xOut = -1;
 
@@ -244,6 +247,7 @@ s8 AiFindTargetInReachNeglectWallByFunc(s8(*func)(struct Unit* unit), struct Vec
     s16 yOut = 0;
 
     GenerateExtendedMovementMapOnRangeNeglectWall(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     xOut = -1;
 
@@ -1004,6 +1008,7 @@ s8 AiFindPillageLocation(struct Vec2* out, u8* outItemSlot) {
     }
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     if (AiFindClosestTerrainPosition(terrainList, 0, out) == 1) {
         return 1;
@@ -1063,6 +1068,7 @@ void AiTryMoveTowards(s16 x, s16 y, u8 action, u8 maxDanger, u8 unk) {
 
     if (unk) {
         GenerateExtendedMovementMapOnRange(x, y, GetUnitMovementCost(gActiveUnit));
+        ExtendMovementMapForUnit(gActiveUnit);
     } else {
         sub_80410C4(x, y, gActiveUnit);
     }
@@ -1126,6 +1132,7 @@ void AiTryMoveTowardsNeglectWall(s16 x, s16 y, u8 action, u8 maxDanger, u8 unk) 
 
     if (unk) {
         GenerateExtendedMovementMapOnRangeNeglectWall(x, y, GetUnitMovementCost(gActiveUnit));
+        ExtendMovementMapForUnit(gActiveUnit);
     } else {
         sub_8040F54(x, y, gActiveUnit);
     }
@@ -1186,6 +1193,7 @@ s8 AiGetUnitClosestValidPosition(struct Unit* unit, s16 x, s16 y, struct Vec2* o
     }
 
     GenerateExtendedMovementMapOnRange(x, y, GetUnitMovementCost(unit));
+    ExtendMovementMapForUnit(unit);
     GenerateUnitExtendedMovementMap(unit);
 
     bestRange = 124;

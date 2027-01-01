@@ -740,6 +740,7 @@ s8 AiFunc_CountEnemiesInRange(const void * arg)
         SetWorkingBmMap(gBmMapRange);
 
         GenerateMovementMap(gActiveUnit->xPos, gActiveUnit->yPos, move, 0);
+        ExtendMovementMapForUnit(gActiveUnit);
 
         for (iy = gBmMapSize.y - 1; iy >= 0; iy--) {
             for (ix = gBmMapSize.x - 1; ix >= 0; ix--) {
@@ -805,6 +806,7 @@ s8 AiFunc_MoveTowardsPointAttacking(const struct Unknown_Sub80315C* input) {
 
         SetWorkingBmMap(gBmMapRange);
         GenerateMovementMap(gActiveUnit->xPos, gActiveUnit->yPos, move, 0);
+        ExtendMovementMapForUnit(gActiveUnit);
         if (gBmMapRange[yUnk][xUnk] > MAP_MOVEMENT_MAX) {
             gActiveUnit->xPos = xPrev;
             gActiveUnit->yPos = yPrev;

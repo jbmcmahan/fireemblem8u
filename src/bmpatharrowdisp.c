@@ -2,6 +2,7 @@
 
 #include "bmidoten.h"
 #include "bmmap.h"
+#include "bmskills.h"
 #include "bmpatharrowdisp.h"
 #include "bmunit.h"
 #include "ctc.h"
@@ -28,9 +29,12 @@ void SetLastCoords(u16 x, u16 y) {
     gpPathArrowProc->lastY = y;
 }
 
-#define TERRAIN_AT(x, y) gBmMapTerrain[y][x]
+static int GetPathArrowCost(int x, int y)
+{
+    u8 * costs = GetWorkingMoveCosts();
+    return SkillMovementCostAt(gActiveUnit, x, y, costs[gBmMapTerrain[y][x]]);
+}
 
-// I could only get a match by inlining the whole loop body into one gross line.
 void CutOffPathLength(s8 newIndex) {
     if (gpPathArrowProc->pathLen >= newIndex) {
         s8 i;
@@ -38,25 +42,22 @@ void CutOffPathLength(s8 newIndex) {
         gpPathArrowProc->pathCosts[gpPathArrowProc->pathLen] =
             gpPathArrowProc->maxMov;
         for (i = 1; i <= gpPathArrowProc->pathLen; i++) {
-            u8 *costs = GetWorkingMoveCosts();
             gpPathArrowProc->pathCosts[i] =
                 gpPathArrowProc->pathCosts[i - 1] -
-                costs[TERRAIN_AT(
+                GetPathArrowCost(
                     gpPathArrowProc->pathX[i],
-                    gpPathArrowProc->pathY[i])];
+                    gpPathArrowProc->pathY[i]);
         }
     }
 }
 
 void AddPointToPathArrowProc(s8 x, s8 y) {
-    u8 * costs;
     gpPathArrowProc->pathLen++;
     gpPathArrowProc->pathX[gpPathArrowProc->pathLen] = x;
     gpPathArrowProc->pathY[gpPathArrowProc->pathLen] = y;
-    costs = GetWorkingMoveCosts();
     gpPathArrowProc->pathCosts[gpPathArrowProc->pathLen] =
         gpPathArrowProc->pathCosts[gpPathArrowProc->pathLen - 1] -
-        costs[gBmMapTerrain[y][x]];
+        GetPathArrowCost(x, y);
 }
 
 s32 GetPointAlongPath(s8 x, s8 y) {
@@ -193,10 +194,6 @@ static inline s8 GetBmMapPointAtCursor() {
     return gWorkingBmMap[gBmSt.playerCursor.y][gBmSt.playerCursor.x];
 }
 
-static inline u8 GetTerrainAtCursor() {
-    return TERRAIN_AT(gBmSt.playerCursor.x, gBmSt.playerCursor.y);
-}
-
 #define LAST_X_POINT gpPathArrowProc->pathX[gpPathArrowProc->pathLen]
 #define LAST_Y_POINT gpPathArrowProc->pathY[gpPathArrowProc->pathLen]
 
@@ -223,7 +220,7 @@ void UpdatePathArrowWithCursor(void) {
         return;
     }
     if (gpPathArrowProc->pathCosts[gpPathArrowProc->pathLen] >=
-        GetWorkingMoveCosts()[GetTerrainAtCursor()])
+        GetPathArrowCost(gBmSt.playerCursor.x, gBmSt.playerCursor.y))
     {
         if (abs(LAST_X_POINT - gBmSt.playerCursor.x) +
             abs(LAST_Y_POINT - gBmSt.playerCursor.y) == 1)

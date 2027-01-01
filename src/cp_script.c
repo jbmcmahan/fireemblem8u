@@ -789,6 +789,7 @@ void AiScriptCmd_19_MoveTowardsTerrain(u8* pc) {
     struct Vec2 pos;
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     if (AiFindClosestTerrainPosition(&gpAiScriptCurrent->unk_03, 0, &pos) == 1) {
         AiTryMoveTowards(pos.x, pos.y, 0, gpAiScriptCurrent->unk_02, 1);
@@ -807,6 +808,7 @@ void AiScriptCmd_1A_MoveTowardsTerrain(u8* pc) {
     struct Vec2 pos;
 
     GenerateExtendedMovementMapOnRange(gActiveUnit->xPos, gActiveUnit->yPos, GetUnitMovementCost(gActiveUnit));
+    ExtendMovementMapForUnit(gActiveUnit);
 
     if (AiFindClosestTerrainPosition(gpAiScriptCurrent->unk_08, 0, &pos) == 1) {
         AiTryMoveTowards(pos.x, pos.y, 0, gpAiScriptCurrent->unk_02, 1);
