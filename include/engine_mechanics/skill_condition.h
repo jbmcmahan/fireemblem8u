@@ -72,6 +72,7 @@ enum
     SKILL_EFFECT_STAFF_HEAL_SHARE,
     SKILL_EFFECT_ENGAGE_METER_REDUCTION,
     SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION,
+    SKILL_EFFECT_TOME_FOE_POWER_PERCENT,
     SKILL_EFFECT_COUNT,
 };
 
@@ -337,6 +338,11 @@ s32 SkillBackAtYouBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 damageTaken);
+
+s32 SkillGraspingVoidBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 foePower);
 
 s32 SkillBraveAssistBonus(
     const struct SkillGrant * grants, s32 grantCount,

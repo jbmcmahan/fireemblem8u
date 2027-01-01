@@ -108,6 +108,8 @@
 #include "skill_grants_catalog_divine_spirit.h"
 #elif defined(GOLDEN_LOTUS_TEST_HACK)
 #include "skill_grants_catalog_golden_lotus.h"
+#elif defined(GRASPING_VOID_TEST_HACK)
+#include "skill_grants_catalog_grasping_void.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1830,7 +1832,8 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
 
     // During hit resolution only the battle copies have taken damage.
     if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
-        || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION)
+        || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
+        || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
 
@@ -1876,6 +1879,62 @@ s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUni
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         UNIT_CHAR_ID(&target->unit), UNIT_CLASS_ID(&target->unit), taken);
     chance = target->unit.skl;
+    if (bonus > 0 && roll(chance > 100 ? 100 : chance))
+        damage += bonus;
+
+    return damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
+}
+
+static s8 SkillUsesTome(const struct BattleUnit * attacker)
+{
+    int item = GetItemIndex(attacker->weapon);
+
+    if ((attacker->weaponAttributes & (IA_WEAPON | IA_MAGIC | IA_STAFF)) != (IA_WEAPON | IA_MAGIC)
+        || (!(attacker->weapon >> 8) && !(attacker->weaponAttributes & IA_UNBREAKABLE)))
+        return FALSE;
+
+    // Magic swords can change battle type, and monster attacks can use Dark.
+    switch (attacker->weaponType)
+    {
+    case ITYPE_ANIMA:
+        return (item >= ITEM_ANIMA_FIRE && item <= ITEM_ANIMA_EXCALIBUR)
+            || item == ITEM_ANIMA_AIRCALIBUR;
+    case ITYPE_LIGHT:
+        return (item >= ITEM_LIGHT_LIGHTNING && item <= ITEM_LIGHT_LUCE)
+            || item == ITEM_LIGHT_IVALDI;
+    case ITYPE_DARK:
+        return (item >= ITEM_DARK_FLUX && item <= ITEM_DARK_GLEIPNIR)
+            || item == ITEM_DARK_NAGLFAR;
+    }
+
+    return FALSE;
+}
+
+s32 SkillGraspingVoidDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+{
+    s8 counter;
+    s32 bonus;
+    int chance;
+
+    if (!roll || !hit || damage < 0 || damage >= BATTLE_MAX_DAMAGE
+        || (hit->info & (BATTLE_HIT_INFO_END | BATTLE_HIT_INFO_FINISHES))
+        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_GREATSHLD
+            | BATTLE_HIT_ATTR_SILENCER | BATTLE_HIT_ATTR_CHAIN | BATTLE_HIT_ATTR_DEVIL
+            | BATTLE_HIT_ATTR_HPHALVE | BATTLE_HIT_ATTR_PETRIFY)))
+        return damage;
+
+    counter = (hit->info & BATTLE_HIT_INFO_RETALIATION) != 0;
+    if (!SkillCombatRateReady(counter ? defender : attacker, counter ? attacker : defender,
+            SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
+        || (counter && !attacker->canCounter) || attacker->unit.skl <= 0
+        || !SkillUsesTome(attacker) || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
+        return damage;
+
+    bonus = SkillGraspingVoidBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&attacker->unit), UNIT_CLASS_ID(&attacker->unit), defender->unit.pow);
+    chance = attacker->unit.skl;
     if (bonus > 0 && roll(chance > 100 ? 100 : chance))
         damage += bonus;
 

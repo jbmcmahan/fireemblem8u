@@ -145,6 +145,7 @@ docker compose run --rm -e SKILL_TEST_HACK=convoy fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=diffuse-healer fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divine-spirit fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=golden-lotus fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=grasping-void fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -841,6 +842,30 @@ Both forecasts show 10 damage each. On confirmation the holder rolls
 in both builds. With RNG (41579, 34821, 34971) the holder rolls 16
 and both units end at 50 HP. Restore the red unit’s original class
 to remove the roll entirely.
+
+#### Grasping Void
+
+`grasping-void` gives Eirika Lord the Lindwurm skill for testing. When
+a tome strike hits, the holder rolls raw Skill as a percentage. Success
+adds half the opponent’s raw Power, rounded down. FE8 uses Power for
+both Strength and Magic. The bonus applies once per eligible strike
+after critical multiplication and other damage bonuses, before HP
+clamping and drain. Counters and follow-ups qualify. Magic swords,
+monster attacks, Eclipse, misses, shielded hits and zero bonuses use
+no skill roll. Forecasts and AI predictions keep ordinary damage and
+preserve RNG. The default catalog and save formats are unchanged.
+
+For a controlled Difficult Prologue RAM check, leave Eirika at (4,5)
+and put the red Soldier from (8,6) at (5,5). Set both to 60 maximum HP,
+10 Power, 16 Skill, 20 Speed, 5 Defense, 5 Resistance, 6 Luck and
+12 bonus Constitution. Start Eirika at 30 HP with Fire and the Soldier
+at 60 HP with an Iron Sword. Set both weapon ranks to 181 and both
+weapons to five uses. Seed the three RNG halfwords with 11514, 24051,
+26066 before selecting Eirika. Attack, cancel the forecast, reopen
+and confirm. Both forecasts show 10 damage each. The skill roll of 15
+raises Fire damage to 15, leaving the Soldier at 45 HP instead of 50.
+Eirika ends at 20 HP in both games. With seed 35203, 30905, 27933
+the roll of 16 fails. Both builds leave the Soldier at 50 HP.
 
 ### Packed Meal and Seconds?
 

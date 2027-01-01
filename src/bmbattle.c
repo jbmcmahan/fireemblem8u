@@ -1275,6 +1275,8 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
 
                 gBattleStats.damage = SkillResolveGoldenLotus(attacker, defender,
                     gBattleHitIterator, gBattleStats.damage, Roll1RN);
+                gBattleStats.damage = SkillGraspingVoidDamage(attacker, defender,
+                    gBattleHitIterator, gBattleStats.damage, Roll1RN);
             }
 
             if (gBattleStats.damage > defender->unit.curHP)
