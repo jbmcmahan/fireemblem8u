@@ -1383,7 +1383,10 @@ s8 CanUnitMove(void) {
 
         int cost;
 
-        if (gBmMapUnit[yLocal][xLocal] & FACTION_RED)
+        if (xLocal < 0 || xLocal >= gBmMapSize.x || yLocal < 0 || yLocal >= gBmMapSize.y)
+            continue;
+
+        if ((gBmMapUnit[yLocal][xLocal] & FACTION_RED) && !SkillUnitHasPass(gActiveUnit))
             continue;
 
         cost = GetUnitMovementCost(gActiveUnit)[gBmMapTerrain[yLocal][xLocal]];

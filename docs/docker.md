@@ -151,6 +151,7 @@ docker compose run --rm -e SKILL_TEST_HACK=ignis fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=luna fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=merciless fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=no-distractions fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=pass fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -996,6 +997,18 @@ Difficult Prologue RAM check. Have Eirika use Fire from two tiles against an
 Iron Sword user. With 16 Skill versus 6 Luck, expect Crit 12 instead of 2.
 Give the foe Fire and a usable rank to restore the counter and remove the
 bonus.
+
+#### Pass
+
+`pass` grants skill 54 to Eirika Lord for testing. Traverse hostile occupied
+tiles while moving. A unit must still stop on an open tile. Movement cost,
+terrain, traps and rescue restrictions remain in effect. AI movement,
+reachable tiles and the on-map path use the same rule.
+
+Difficult Prologue RAM check. Put a Soldier at (6,5) and Eirika at (4,5) on
+a plains corridor with walls above and below. She can cross to (8,5) for
+four movement points. She cannot end at (6,5). With the skill off she cannot
+cross.
 
 ### Packed Meal and Seconds?
 

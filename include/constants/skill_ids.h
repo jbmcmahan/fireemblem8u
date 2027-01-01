@@ -54,5 +54,6 @@
 #define SKILL_LUNA 51
 #define SKILL_MERCILESS 52
 #define SKILL_NO_DISTRACTIONS 53
+#define SKILL_PASS 54
 
 #endif

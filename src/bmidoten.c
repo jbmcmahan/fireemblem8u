@@ -170,7 +170,9 @@ void GenerateMovementMap(int x, int y, int movement, int unitId)
     }
     else
     {
-        gMovMapFillState.hasUnit = TRUE;
+        // The ARM flood only uses this switch for hostile occupancy.
+        // Leave the map intact for destination checks, traps and AI.
+        gMovMapFillState.hasUnit = !SkillUnitHasPass(GetUnit((u8)unitId));
         gMovMapFillState.unitId = unitId;
     }
 
@@ -354,6 +356,9 @@ void RevertMovementScript(u8* begin, u8* end)
 void UnitApplyWorkingMovementScript(struct Unit* unit, int x, int y)
 {
     u8* it = gWorkingMovementScript;
+    s8 pass = SkillUnitHasPass(unit);
+    u8 * safe = it;
+    int safeX = x, safeY = y;
 
     for (;;) {
         gActionData.xMove = x;
@@ -379,6 +384,28 @@ void UnitApplyWorkingMovementScript(struct Unit* unit, int x, int y)
             break;
 
         } // switch (*it)
+
+        if (pass && (gBmMapUnit[y][x] || (gBmMapHidden[y][x] & HIDDEN_BIT_UNIT)))
+        {
+            // A hidden occupant may be crossed but never landed on. If
+            // interrupted, back up past any consecutive occupied tiles.
+            if (*it != MOVE_CMD_HALT && it[1] != MOVE_CMD_HALT
+                && (!(gBmMapHidden[y][x] & HIDDEN_BIT_TRAP)
+                    || (UNIT_CATTRIBUTES(unit) & (CA_THIEF | CA_FLYER | CA_ASSASSIN))))
+            {
+                it++;
+                continue;
+            }
+            safe[0] = MOVE_CMD_BUMP;
+            safe[1] = MOVE_CMD_HALT;
+            gActionData.xMove = safeX;
+            gActionData.yMove = safeY;
+            gActionData.unitActionType = UNIT_ACTION_TRAPPED;
+            return;
+        }
+        safe = it + 1;
+        safeX = x;
+        safeY = y;
 
         if (!(UNIT_CATTRIBUTES(unit) & (CA_THIEF | CA_FLYER | CA_ASSASSIN)))
         {

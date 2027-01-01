@@ -120,6 +120,8 @@
 #include "skill_grants_catalog_merciless.h"
 #elif defined(NO_DISTRACTIONS_TEST_HACK)
 #include "skill_grants_catalog_no_distractions.h"
+#elif defined(PASS_TEST_HACK)
+#include "skill_grants_catalog_pass.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3204,6 +3206,23 @@ void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * ta
     if (bonus > BATTLE_MAX_DAMAGE - damage)
         bonus = BATTLE_MAX_DAMAGE - damage;
     actor->battleAttack += bonus;
+}
+
+static s8 SkillIsMapMover(const struct Unit * unit)
+{
+    if (!unit || !SkillMapDeploymentValid((u8)unit->index) || GetUnit((u8)unit->index) != unit
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillValidMapUnit(unit) || unit->curHP <= 0 || !SkillPositionOnMap(unit))
+        return FALSE;
+
+    // Movement previews and AI may remove the mover from the occupancy map.
+    return !(unit->state & US_HIDDEN) || SkillGetBehindMeSelectedUnit(unit, (u8)unit->index);
+}
+
+s8 SkillUnitHasPass(const struct Unit * unit)
+{
+    return SKILL_CATALOG_DEFS_COUNT != 0 && SkillIsMapMover(unit)
+        && SkillUnitClassBonus(unit, SKILL_EFFECT_PASS) != 0;
 }
 
 void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target)

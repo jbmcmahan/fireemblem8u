@@ -115,4 +115,6 @@ s32 SkillStaffRangeBonus(struct Unit *unit, u16 item);
 s32 SkillStaffEffectiveMaxRange(struct Unit *unit, u16 item);
 void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target);
 
+s8 SkillUnitHasPass(const struct Unit * unit);
+
 #endif
