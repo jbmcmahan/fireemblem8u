@@ -140,6 +140,8 @@
 #include "skill_grants_catalog_sol.h"
 #elif defined(SOULBLADE_TEST_HACK)
 #include "skill_grants_catalog_soulblade.h"
+#elif defined(SPECIAL_DANCE_TEST_HACK)
+#include "skill_grants_catalog_special_dance.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3561,4 +3563,31 @@ s8 SkillCanSelfHeal(struct Unit * unit, u16 item)
 
     return SkillUnitClassBonus(unit, SKILL_EFFECT_SELF_HEALING)
         && SkillValidSupportUnit(unit) && unit->curHP < GetUnitMaxHp(unit);
+}
+
+void SkillApplySpecialDance(struct Unit * user, struct Unit * target)
+{
+    s32 dx;
+    s32 dy;
+
+    if (!SkillUnitClassBonus(user, SKILL_EFFECT_SPECIAL_DANCE) || !SkillValidSupportUnit(user)
+        || !(UNIT_CATTRIBUTES(user) & CA_DANCE) || !target || !(target->state & US_UNSELECTABLE)
+        || UNIT_FACTION(user) != UNIT_FACTION(target) || !SkillMapDeploymentValid((u8)target->index)
+        || GetUnit((u8)target->index) != target || !SkillAllyOnMap(target, (u8)target->index))
+        return;
+
+    dx = user->xPos - target->xPos;
+    dy = user->yPos - target->yPos;
+    if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) == 1)
+        target->aiFlags |= UNIT_SPECIAL_DANCE;
+}
+
+s32 SkillSpecialDanceBonus(const struct Unit * unit)
+{
+    if (!unit || !(unit->aiFlags & UNIT_SPECIAL_DANCE) || unit->curHP <= 0
+        || (unit->state & US_UNAVAILABLE)
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN)))
+        return 0;
+
+    return SKILL_SPECIAL_DANCE_BONUS;
 }

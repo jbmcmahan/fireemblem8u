@@ -308,6 +308,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value > 0 && value <= 100;
     case SKILL_EFFECT_SOULBLADE:
         return value == 1;
+    case SKILL_EFFECT_SPECIAL_DANCE:
+        return value == SKILL_SPECIAL_DANCE_BONUS;
     default:
         return 1;
     }

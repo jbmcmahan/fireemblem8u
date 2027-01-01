@@ -11,6 +11,10 @@ enum { UNIT_LEVEL_MAX = 20 };
 enum { UNIT_ITEM_COUNT = 5 };
 enum { UNIT_DEFINITION_ITEM_COUNT = 4 };
 
+// Unit.aiFlags (0x0A) already persists at suspend offset 0x11. AI owns
+// bits 0 through 6 and bit 7 marks a temporary Dance bonus until the next turn.
+enum { UNIT_SPECIAL_DANCE = (1 << 7) };
+
 // Meaningful constants
 enum { UNIT_EXP_DISABLED = 0xFF };
 

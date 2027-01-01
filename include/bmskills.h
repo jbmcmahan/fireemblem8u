@@ -141,4 +141,7 @@ s32 SkillSoulbladeDefense(const struct BattleUnit * attacker, const struct Battl
 
 s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
 
+void SkillApplySpecialDance(struct Unit * user, struct Unit * target);
+s32 SkillSpecialDanceBonus(const struct Unit * unit);
+
 #endif

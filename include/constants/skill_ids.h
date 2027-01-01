@@ -64,5 +64,6 @@
 #define SKILL_SMASH_PLUS 61
 #define SKILL_SOL 62
 #define SKILL_SOULBLADE 63
+#define SKILL_SPECIAL_DANCE 64
 
 #endif

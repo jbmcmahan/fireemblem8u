@@ -154,6 +154,7 @@ void ResetAllPlayerUnitState(void)
         SetUnitStatus(unit, US_NONE);
         unit->torchDuration = 0;
         unit->barrierDuration = 0;
+        unit->aiFlags &= ~UNIT_SPECIAL_DANCE;
         unit->state &=
             US_DEAD | US_NOT_DEPLOYED | US_GROWTH_BOOST |
             US_SOLOANIM_1 | US_SOLOANIM_2 | US_BIT16 |

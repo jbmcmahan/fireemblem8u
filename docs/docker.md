@@ -161,6 +161,7 @@ docker compose run --rm -e SKILL_TEST_HACK=self-healing fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=smash-plus fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=sol fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=soulblade fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=special-dance fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1136,6 +1137,20 @@ excluded.
 Difficult Prologue RAM check. Give Eirika 15 Attack with an Iron Sword
 against a Soldier with 10 Defense and 3 Resistance on plains. Expect 9
 damage with the skill and 5 without it.
+
+#### Special Dance
+
+`special-dance` grants skill 64 to Dancer for testing. Dance refreshes its
+target and grants +3 Skill, Speed and Luck until the start of the
+recipient's next faction phase. Repeated Dance refreshes the effect. It
+never changes base stats. The marker is bit 7 of Unit.aiFlags at 0x0A,
+preserved by suspend byte 0x11. A regular load, chapter cleanup, death or
+allegiance change clears it. AI bits 0 through 6 are unchanged. No save
+layout changes.
+
+Difficult Prologue RAM check. Set Seth's class to Dancer and have Eirika
+Wait beside him. Dance for Eirika and check 8/9/5 Skill, Speed and Luck
+become 11/12/8. A Bard or the default catalog gives only the refresh.
 
 ### Packed Meal and Seconds?
 

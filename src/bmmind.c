@@ -382,6 +382,7 @@ s8 ActionArena(ProcPtr proc) {
 
 //! FE8U = 0x08032358
 s8 ActionDance(ProcPtr proc) {
+    SkillApplySpecialDance(GetUnit(gActionData.subjectIndex), GetUnit(gActionData.targetIndex));
     GetUnit(gActionData.targetIndex)->state &= ~( US_UNSELECTABLE | US_HAS_MOVED | US_HAS_MOVED_AI );
 
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex), -1);

@@ -412,6 +412,7 @@ void LoadSavedUnit(const void *sram_src, struct Unit *unit)
         unit->exp = -1;
 
     unit->state = 0;
+    unit->aiFlags &= ~UNIT_SPECIAL_DANCE;
 
     if (PACKED_US_DEAD & unitp.flag)
         unit->state  = US_HIDDEN | US_DEAD;

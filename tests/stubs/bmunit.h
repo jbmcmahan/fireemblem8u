@@ -21,6 +21,7 @@ struct Unit
 {
     const struct CharacterData * pCharacterData;
     const struct ClassData * pClassData;
+    u8 aiFlags;
     s8 index;
     u32 state;
     s8 xPos;
@@ -40,6 +41,8 @@ struct Unit
 #define UNIT_CLASS_ID(aUnit) ((aUnit)->pClassData->number)
 #define UNIT_FACTION(aUnit) ((aUnit)->index & 0xC0)
 #define UNIT_CATTRIBUTES(aUnit) ((aUnit)->pCharacterData->attributes | (aUnit)->pClassData->attributes)
+
+enum { UNIT_SPECIAL_DANCE = (1 << 7), CA_DANCE = (1 << 4) };
 
 enum { CA_FEMALE = (1 << 14) };
 enum { CA_BOSS = (1 << 15) };

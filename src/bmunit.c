@@ -301,18 +301,18 @@ inline int GetUnitSkill(struct Unit* unit) {
     u16 item = GetUnitEquippedWeapon(unit);
 
     if (unit->state & US_RESCUING)
-        return unit->skl / 2 + GetItemSklBonus(item);
+        return unit->skl / 2 + GetItemSklBonus(item) + SkillSpecialDanceBonus(unit);
 
-    return unit->skl + GetItemSklBonus(item);
+    return unit->skl + GetItemSklBonus(item) + SkillSpecialDanceBonus(unit);
 }
 
 inline int GetUnitSpeed(struct Unit* unit) {
     u16 item = GetUnitEquippedWeapon(unit);
 
     if (unit->state & US_RESCUING)
-        return unit->spd / 2 + GetItemSpdBonus(item);
+        return unit->spd / 2 + GetItemSpdBonus(item) + SkillSpecialDanceBonus(unit);
 
-    return unit->spd + GetItemSpdBonus(item);
+    return unit->spd + GetItemSpdBonus(item) + SkillSpecialDanceBonus(unit);
 }
 
 inline int GetUnitDefense(struct Unit* unit) {
@@ -345,7 +345,7 @@ int GetUnitMapResistance(struct Unit * unit)
 }
 
 inline int GetUnitLuck(struct Unit* unit) {
-    return unit->lck + GetItemLckBonus((u16) GetUnitEquippedWeapon(unit));
+    return unit->lck + GetItemLckBonus((u16) GetUnitEquippedWeapon(unit)) + SkillSpecialDanceBonus(unit);
 }
 
 inline int GetUnitPortraitId(struct Unit* unit) {
@@ -993,6 +993,7 @@ inline char* GetUnitRescueName(struct Unit* unit) {
 void UnitKill(struct Unit* unit) {
     SkillExpireHobble(unit);
     unit->state &= ~US_BROKEN;
+    unit->aiFlags &= ~UNIT_SPECIAL_DANCE;
     if (GetUnit((u8)unit->index) == unit)
     {
         SkillHistoryForget((u8)unit->index);
@@ -1031,6 +1032,7 @@ void UnitChangeFaction(struct Unit* unit, int faction) {
     newUnit->state = newUnit->state &~ US_DROP_ITEM;
     SkillExpireHobble(newUnit);
     newUnit->state &= ~US_BROKEN;
+    newUnit->aiFlags &= ~UNIT_SPECIAL_DANCE;
 
     if (newUnit->rescue)
         GetUnit(newUnit->rescue)->rescue = newUnit->index;
@@ -1200,6 +1202,7 @@ void TickActiveFactionTurn(void) {
         unit->state &= ~US_BROKEN;
         SkillExpireWaitDefense(unit);
         SkillExpireEnergized(unit);
+        unit->aiFlags &= ~UNIT_SPECIAL_DANCE;
 
         if (unit->state & (US_UNAVAILABLE | US_RESCUED))
             continue;

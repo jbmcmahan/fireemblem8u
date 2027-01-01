@@ -1246,6 +1246,7 @@ void ChapterChangeUnitCleanup(void) {
 
             unit->torchDuration = 0;
             unit->barrierDuration = 0;
+            unit->aiFlags &= ~UNIT_SPECIAL_DANCE;
 
             if (unit->state & US_NOT_DEPLOYED)
                 unit->state = unit->state | US_BIT21;

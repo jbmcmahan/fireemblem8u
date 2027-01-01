@@ -4,6 +4,8 @@
 #include "gba/types.h"
 #include "engine_mechanics/skill_phase.h"
 
+#define SKILL_SPECIAL_DANCE_BONUS 3
+
 enum
 {
     SKILL_GRANT_CHARACTER,
@@ -88,6 +90,7 @@ enum
     SKILL_EFFECT_SMASH_PLUS,
     SKILL_EFFECT_SOL,
     SKILL_EFFECT_SOULBLADE,
+    SKILL_EFFECT_SPECIAL_DANCE,
     SKILL_EFFECT_COUNT,
 };
 
