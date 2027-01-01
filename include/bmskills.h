@@ -113,5 +113,6 @@ enum SkillRosterResult SkillRosterBuildForFaction(int faction, u16 skillId, stru
 s8 SkillUnitHasBigPersonality(struct Unit *unit);
 s32 SkillStaffRangeBonus(struct Unit *unit, u16 item);
 s32 SkillStaffEffectiveMaxRange(struct Unit *unit, u16 item);
+void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target);
 
 #endif

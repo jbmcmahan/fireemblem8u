@@ -287,6 +287,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillDisarmingSigh(&gBattleActor, &gBattleTarget);
             ApplySkillStunningSmile(&gBattleActor, &gBattleTarget);
             ApplySkillNotQuite(&gBattleActor, &gBattleTarget);
+            ApplySkillNoDistractions(&gBattleActor, &gBattleTarget);
             ApplySkillRacketOfSolm(&gBattleActor, &gBattleTarget);
             ApplySkillDivinelyInspiring(&gBattleActor, &gBattleTarget);
             ApplySkillAlliedDefense(&gBattleActor, &gBattleTarget);

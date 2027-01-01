@@ -53,5 +53,6 @@
 #define SKILL_IGNIS 50
 #define SKILL_LUNA 51
 #define SKILL_MERCILESS 52
+#define SKILL_NO_DISTRACTIONS 53
 
 #endif

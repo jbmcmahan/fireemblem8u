@@ -286,6 +286,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
     {
     case SKILL_EFFECT_MERCILESS:
         return value > 0 && value <= 100;
+    case SKILL_EFFECT_NO_DISTRACTIONS:
+        return value > 0 && value <= 30;
     default:
         return 1;
     }

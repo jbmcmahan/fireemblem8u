@@ -150,6 +150,7 @@ docker compose run --rm -e SKILL_TEST_HACK=hobble fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=ignis fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=luna fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=merciless fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=no-distractions fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -983,6 +984,18 @@ Fighter at (5,5) an Iron Axe. Use plains, 60 HP, 10 Power, 16 Skill, 20
 Speed, 5 Defense and 6 Luck on both units. Give Eirika 26 Speed for a
 follow-up. With two hits, she deals 11 then 16 damage without a counter.
 With the grant off, she deals 11 twice and the Fighter can counter.
+
+#### No Distractions
+
+`no-distractions` grants skill 53 to Eirika Lord for testing. Add 10 raw
+Crit when the opponent cannot counter at the start of combat. Check actual
+counter availability after range and weapon restrictions. A fresh Break
+inflicted during a strike does not retroactively modify its Crit.
+
+Difficult Prologue RAM check. Have Eirika use Fire from two tiles against an
+Iron Sword user. With 16 Skill versus 6 Luck, expect Crit 12 instead of 2.
+Give the foe Fire and a usable rank to restore the counter and remove the
+bonus.
 
 ### Packed Meal and Seconds?
 

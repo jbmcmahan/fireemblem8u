@@ -118,6 +118,8 @@
 #include "skill_grants_catalog_luna.h"
 #elif defined(MERCILESS_TEST_HACK)
 #include "skill_grants_catalog_merciless.h"
+#elif defined(NO_DISTRACTIONS_TEST_HACK)
+#include "skill_grants_catalog_no_distractions.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3202,4 +3204,14 @@ void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * ta
     if (bonus > BATTLE_MAX_DAMAGE - damage)
         bonus = BATTLE_MAX_DAMAGE - damage;
     actor->battleAttack += bonus;
+}
+
+void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_NO_DISTRACTIONS)
+        || !actor->weapon || SkillEquippedWeaponStyle(actor) == SKILL_STYLE_NONE
+        || (target->canCounter && target->weapon))
+        return;
+
+    actor->battleCritRate += SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_NO_DISTRACTIONS);
 }
