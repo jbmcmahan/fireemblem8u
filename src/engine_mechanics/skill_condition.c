@@ -535,6 +535,21 @@ s8 SkillHasConvoy(
         charId, classId, SKILL_EFFECT_CONVOY_ACCESS) == 1;
 }
 
+s32 SkillDiffuseHealerAmount(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 hpGain)
+{
+    s32 percent;
+
+    if (hpGain <= 0 || hpGain > 127)
+        return 0;
+
+    percent = SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_STAFF_HEAL_SHARE);
+    return hpGain * percent / 100;
+}
+
 s32 SkillBraveAssistBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -615,6 +630,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_CONVOY_ACCESS
             && defs[j].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[j].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
+            && defs[j].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -648,6 +664,7 @@ static s8 SkillGrantedBonusesValid(
             continue;
         if (defs[i].skillId == 0 || defs[i].bonus < minimum
             || (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
+            || (kind == SKILL_EFFECT_STAFF_HEAL_SHARE && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_CONVOY_ACCESS && defs[i].bonus != 1)
@@ -1438,12 +1455,15 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_CONVOY_ACCESS
             && defs[i].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[i].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
+            && defs[i].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
             return SKILL_CATALOG_BAD_KIND;
 
         if (defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
+            return SKILL_CATALOG_BAD_CONFIG;
+        if (defs[i].effectKind == SKILL_EFFECT_STAFF_HEAL_SHARE && defs[i].bonus > 100)
             return SKILL_CATALOG_BAD_CONFIG;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
@@ -1490,6 +1510,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_STATIONARY_HIT
             || defs[i].effectKind == SKILL_EFFECT_OPPOSITE_STYLE_SPEED
+            || defs[i].effectKind == SKILL_EFFECT_STAFF_HEAL_SHARE
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1563,6 +1584,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_STATIONARY_HIT
             || defs[i].effectKind == SKILL_EFFECT_OPPOSITE_STYLE_SPEED
+            || defs[i].effectKind == SKILL_EFFECT_STAFF_HEAL_SHARE
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

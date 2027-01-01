@@ -101,6 +101,8 @@
 #include "skill_grants_catalog_clear_the_way.h"
 #elif defined(CONVOY_TEST_HACK)
 #include "skill_grants_catalog_convoy.h"
+#elif defined(DIFFUSE_HEALER_TEST_HACK)
+#include "skill_grants_catalog_diffuse_healer.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1517,6 +1519,100 @@ static s8 SkillAllyOnMap(const struct Unit * ally, int id)
     // Fog removes the deployment ID from the visible map but leaves a unit marker.
     return gPlaySt.chapterVisionRange && (ally->state & US_BIT9)
         && gBmMapHidden && gBmMapHidden[y] && (gBmMapHidden[y][x] & HIDDEN_BIT_UNIT);
+}
+
+static void SkillShareStaffHeal(struct Unit * holder, struct Unit * caster, s32 share)
+{
+    int first;
+    s32 slots;
+    int id;
+
+    if (!SkillRosterFactionSlots(UNIT_FACTION(holder), &first, &slots))
+        return;
+
+    for (id = first; id < first + slots; id++)
+    {
+        struct Unit * ally = GetUnit(id);
+        s32 dx;
+        s32 dy;
+        s32 missing;
+
+        // The active staff user can be hidden while the action is running.
+        if (ally == caster)
+        {
+            if (id != (u8)caster->index)
+                continue;
+        }
+        else if (!SkillAllyOnMap(ally, id))
+            continue;
+
+        dx = holder->xPos - ally->xPos;
+        dy = holder->yPos - ally->yPos;
+        if (!((dx == 0 && (dy == 1 || dy == -1)) || (dy == 0 && (dx == 1 || dx == -1))))
+            continue;
+
+        missing = GetUnitMaxHp(ally) - ally->curHP;
+        if (missing > 0)
+            AddUnitHp(ally, share < missing ? share : missing);
+    }
+}
+
+void SkillApplyDiffuseHealer(struct BattleUnit * caster, const u8 gains[0x100])
+{
+    struct Unit * live;
+    int slot;
+    int id;
+    int item;
+
+    if (!caster || !gains || SKILL_CATALOG_DEFS_COUNT == 0
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillMapDeploymentValid((u8)caster->unit.index) || !SkillValidBattleUnit(caster))
+        return;
+
+    item = GetItemIndex(caster->weaponBefore);
+    if (item != ITEM_STAFF_HEAL && item != ITEM_STAFF_MEND && item != ITEM_STAFF_RECOVER
+        && item != ITEM_STAFF_PHYSIC && item != ITEM_STAFF_FORTIFY && item != ITEM_STAFF_LATONA)
+        return;
+
+    id = (u8)caster->unit.index;
+    live = GetUnit(id);
+    slot = caster->weaponSlotIndex;
+    if (!SkillValidMapUnit(live) || (u8)live->index != id
+        || live->pCharacterData != caster->unit.pCharacterData || live->pClassData != caster->unit.pClassData
+        || live->curHP <= 0 || live->curHP != caster->unit.curHP
+        || live->xPos != caster->unit.xPos || live->yPos != caster->unit.yPos
+        || !SkillPositionOnMap(live) || !gBmMapUnit || !gBmMapUnit[live->yPos]
+        || (gBmMapUnit[live->yPos][live->xPos] && gBmMapUnit[live->yPos][live->xPos] != id)
+        || (!SkillAllyOnMap(live, id) && !SkillGetBehindMeSelectedUnit(live, id))
+        || slot >= (int)ARRAY_COUNT(live->items) || !(caster->weaponBefore >> 8)
+        || caster->weapon != caster->weaponBefore || live->items[slot] != caster->weaponBefore
+        || !SkillPairCatalogValid())
+        return;
+
+    // Freeze the direct healing for every recipient before any area shares.
+    // Another holder's share cannot enlarge this holder's contribution.
+    for (id = 1; id < 0x100; id++)
+    {
+        struct Unit * holder;
+        s32 share;
+
+        if (!gains[id] || !SkillMapDeploymentValid(id) || id == (u8)live->index
+            || !SkillGetBehindMeUnitsAllied(id, live->index))
+            continue;
+
+        holder = GetUnit(id);
+        if (!SkillAllyOnMap(holder, id) || gains[id] >= holder->curHP || holder->curHP > GetUnitMaxHp(holder))
+            continue;
+
+        share = SkillDiffuseHealerAmount(
+            sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+            UNIT_CHAR_ID(holder), UNIT_CLASS_ID(holder), gains[id]);
+        if (share > 0)
+            SkillShareStaffHeal(holder, live, share);
+    }
+
+    // UpdateActorFromBattle writes the battle copy back after staff animations.
+    caster->unit.curHP = live->curHP;
 }
 
 static s32 SkillCollectPairAllies(const struct Unit * owner, const struct Unit * foe,

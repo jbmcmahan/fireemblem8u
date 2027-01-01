@@ -142,6 +142,7 @@ docker compose run --rm -e SKILL_TEST_HACK=careful-aim fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=chaos-style fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=clear-the-way fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=convoy fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=diffuse-healer fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -750,6 +751,26 @@ Both builds hide Supply. For a controlled RAM check on the same map,
 set `gPlaySt.chapterIndex` to 2 before selecting Seth. Repeat the move.
 Only the enabled build adds Supply between Item and Wait. Leave Seth
 at (4,4) next to Eirika at (4,5) for the native access control.
+
+#### Diffuse Healer
+
+`diffuse-healer` grants skill 45 to Eirika Lord as the Martial Master
+stand-in. When Heal, Mend, Recover, Physic, Fortify or Latona restores
+HP to a holder, each living same-faction ally one tile north, south,
+east or west recovers half the actual gain, rounded down and capped
+at maximum HP. An adjacent caster can benefit. Resolve all direct
+healing first. Each directly healed holder shares once. Shared HP,
+status recovery, items and previews never trigger the skill. There
+is no extra animation. Default grants and save formats are unchanged.
+
+For a controlled Difficult Prologue RAM test, keep Seth at (4,4) with
+22/60 HP and Eirika at (4,5) with 35/60 HP. Set Seth's Strength to 10
+and staff experience to 251. Give him only a Heal staff with four uses.
+Choose Staff, target Eirika, cancel, reopen and confirm. Eirika reaches
+55 HP in both builds. Seth ends at 32 HP with the skill and 22 HP on
+default. Both spend one use. Start Eirika at 51 HP to give Seth 4 HP
+instead. At 59 HP she gains one and Seth stays at 22 in both builds.
+Changing Eirika's class to Paladin also disables the effect.
 
 ### Packed Meal and Seconds?
 

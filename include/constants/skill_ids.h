@@ -45,5 +45,6 @@
 #define SKILL_CHAOS_STYLE 42
 #define SKILL_CLEAR_THE_WAY 43
 #define SKILL_CONVOY 44
+#define SKILL_DIFFUSE_HEALER 45
 
 #endif

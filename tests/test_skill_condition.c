@@ -3612,11 +3612,57 @@ static void test_convoy_rejects_invalid_definitions_and_references(void)
     TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 2, 1, 2));
 }
 
+static void test_diffuse_healer_uses_best_grant_and_actual_hp(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_STAFF_HEAL_SHARE, 50 },
+        { 52, SKILL_EFFECT_STAFF_HEAL_SHARE, 60 },
+    };
+    const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 7, 51 },
+        { SKILL_GRANT_CLASS, 2, 51 },
+        { SKILL_GRANT_CLASS, 2, 52 },
+    };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 1, 9));
+    TEST_ASSERT_EQUAL_INT(5, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, 9));
+    TEST_ASSERT_EQUAL_INT(6, SkillDiffuseHealerAmount(grants, 3, defs, 2, 9, 2, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(grants, 3, defs, 2, 9, 1, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, 128));
+    defs[0].bonus = 100;
+    TEST_ASSERT_EQUAL_INT(127, SkillDiffuseHealerAmount(grants, 3, defs, 2, 7, 2, 127));
+}
+
+static void test_diffuse_healer_rejects_invalid_catalogs(void)
+{
+    struct SkillDef def = { 45, SKILL_EFFECT_STAFF_HEAL_SHARE, 101 };
+    struct SkillGrant grant = { SKILL_GRANT_CLASS, 2, 45 };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(&grant, 1, &def, 1, 1, 2, 10));
+    def.bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    def.bonus = 1;
+    TEST_ASSERT_EQUAL_INT(1, SkillDiffuseHealerAmount(&grant, 1, &def, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(NULL, 1, &def, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(&grant, 1, NULL, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(&grant, 1, &def, 1, 1, 0, 100));
+    grant.skillId = 46;
+    TEST_ASSERT_EQUAL_INT(0, SkillDiffuseHealerAmount(&grant, 1, &def, 1, 1, 2, 100));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_clear_the_way_only_reduces_passable_costs_at_distance_zero_or_one);
     RUN_TEST(test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts);
+    RUN_TEST(test_diffuse_healer_uses_best_grant_and_actual_hp);
+    RUN_TEST(test_diffuse_healer_rejects_invalid_catalogs);
     RUN_TEST(test_brave_assist_full_hp_boundary_and_grants);
     RUN_TEST(test_brave_assist_invalid_catalog_fails_closed);
     RUN_TEST(test_careful_aim_uses_strongest_bonus_when_stationary);

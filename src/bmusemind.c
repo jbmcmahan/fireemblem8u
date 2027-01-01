@@ -61,6 +61,7 @@ void StartLightRuneAnim2(ProcPtr, int, int);
 void StartMineAnim(ProcPtr, int, int);
 
 void ExecStandardHeal(ProcPtr proc) {
+    u8 gains[0x100] = {0};
     int amount;
 
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex),
@@ -78,6 +79,8 @@ void ExecStandardHeal(ProcPtr proc) {
     gBattleHitIterator->hpChange = gBattleTarget.unit.curHP - GetUnitCurrentHp(GetUnit(gActionData.targetIndex));
 
     gBattleTarget.unit.curHP = GetUnitCurrentHp(GetUnit(gActionData.targetIndex));
+    gains[gActionData.targetIndex] = gBattleTarget.unit.curHP - gBattleTarget.hpInitial;
+    SkillApplyDiffuseHealer(&gBattleActor, gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();
@@ -342,6 +345,7 @@ void ExecFortify(ProcPtr proc) {
     int maxRange;
     struct Unit * caster;
     u16 recipients[0x100];
+    u8 gains[0x100] = {0};
 
     BattleInitItemEffect(GetUnit(gActionData.subjectIndex),
         gActionData.itemSlotIndex);
@@ -388,8 +392,14 @@ void ExecFortify(ProcPtr proc) {
     }
 
     for (i = 0; i < recipientCount; i++) {
-        AddUnitHp(GetUnit(recipients[i]), amount);
+        struct Unit * target = GetUnit(recipients[i]);
+        int before = target->curHP;
+
+        AddUnitHp(target, amount);
+        gains[(u8)target->index] = target->curHP - before;
     }
+
+    SkillApplyDiffuseHealer(&gBattleActor, gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();
@@ -470,6 +480,7 @@ void ExecHammerne(ProcPtr proc) {
 }
 
 void ExecLatona(ProcPtr proc) {
+    u8 gains[0x100] = {0};
     int i;
     int targetCount;
 
@@ -487,9 +498,14 @@ void ExecLatona(ProcPtr proc) {
     for (i = 0; i < targetCount; i++) {
         struct Unit* target = GetUnit(GetTarget(i)->uid);
 
+        int before = target->curHP;
+
         SetUnitHp(target, GetUnitMaxHp(target));
         SetUnitStatus(target, UNIT_STATUS_NONE);
+        gains[(u8)target->index] = target->curHP - before;
     }
+
+    SkillApplyDiffuseHealer(&gBattleActor, gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();
