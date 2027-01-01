@@ -1141,6 +1141,35 @@ Difficult Prologue RAM check. Give Eirika 15 Attack with an Iron Sword
 against a Soldier with 10 Defense and 3 Resistance on plains. Expect 9
 damage with the skill and 5 without it.
 
+##### Prologue checks for Sol and Soulblade
+
+In the Pi development container, run these commands from `/work` with a
+fresh output directory. The test uses the image's `fe8_playtest` module
+and matching ROMs and linker maps. It uses controller input only.
+
+```bash
+fe8-build --out /tmp/check-prologue default sol soulblade
+python3 tests/mgba/sol_soulblade.py /tmp/check-prologue
+```
+
+The generic `fe8-playtest` enemy trial ends turn 1 on the starting tiles
+and expects turn 2 without further input. For these two selectors use the
+command above. It keeps the Eirika and Seth forecast, cancel, reopen and
+combat checks. It compares each enemy's AI forecast with combat and checks
+the strikes, RNG state and outcome on two Difficult Prologue routes.
+
+- **Control.** Move Seth to (3,4) and Wait. Move Eirika to (4,4) and Wait.
+  Only one enemy can attack. All three builds reach a playable turn 2 with
+  Eirika at 7 HP.
+- **Starting tiles.** Choose End Turn immediately. In the default build,
+  Eirika reaches turn 2 at 7 HP and the second enemy survives at 1 HP.
+  With Sol, two failed healing rolls change later strikes. Both enemies
+  fall. Advance Seth's one-enemy-left dialogue to reach turn 2 at 7 HP.
+  With Soulblade the first foe's effective Defense falls from 5 to 2.
+  Eirika's critical counter kills him in one hit, skipping her follow-up
+  and its rolls. The next attack takes her last 7 HP. Expect her defeat
+  quote and the Game Over screen on this route only.
+
 #### Special Dance
 
 `special-dance` grants skill 64 to Dancer for testing. Dance refreshes its
