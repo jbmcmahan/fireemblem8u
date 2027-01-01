@@ -146,6 +146,8 @@
 #include "skill_grants_catalog_spell_harmony.h"
 #elif defined(SWAP_TEST_HACK)
 #include "skill_grants_catalog_swap.h"
+#elif defined(WORLD_TREE_TEST_HACK)
+#include "skill_grants_catalog_world_tree.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3648,4 +3650,31 @@ s32 SkillSpecialDanceBonus(const struct Unit * unit)
         return 0;
 
     return SKILL_SPECIAL_DANCE_BONUS;
+}
+
+s8 SkillWorldTreeSavesUse(const struct BattleUnit * caster, s8 (*roll)(int))
+{
+    struct Unit * live;
+    int slot;
+    int chance;
+
+    if (!caster || !roll || !caster->canCounter || !(caster->weaponAttributes & IA_STAFF)
+        || (caster->weaponAttributes & IA_UNBREAKABLE) || !(caster->weapon >> 8)
+        || caster->weaponBefore != caster->weapon || caster->unit.skl <= 0
+        || !SkillUnitClassBonus(&caster->unit, SKILL_EFFECT_WORLD_TREE)
+        || !SkillMapDeploymentValid((u8)caster->unit.index))
+        return FALSE;
+
+    live = GetUnit((u8)caster->unit.index);
+    slot = caster->weaponSlotIndex;
+
+    if (!SkillValidSupportUnit(live) || live->index != caster->unit.index
+        || live->pCharacterData != caster->unit.pCharacterData || live->pClassData != caster->unit.pClassData
+        || live->xPos != caster->unit.xPos || live->yPos != caster->unit.yPos
+        || slot >= (int)ARRAY_COUNT(live->items) || live->items[slot] != caster->weapon
+        || caster->unit.items[slot] != caster->weapon)
+        return FALSE;
+
+    chance = caster->unit.skl;
+    return roll(chance > 100 ? 100 : chance);
 }

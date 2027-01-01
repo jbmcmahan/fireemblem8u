@@ -145,4 +145,6 @@ s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
 void SkillApplySpecialDance(struct Unit * user, struct Unit * target);
 s32 SkillSpecialDanceBonus(const struct Unit * unit);
 
+s8 SkillWorldTreeSavesUse(const struct BattleUnit * caster, s8 (*roll)(int));
+
 #endif

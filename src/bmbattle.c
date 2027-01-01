@@ -2453,7 +2453,7 @@ void BattleApplyItemEffect(struct Proc* proc) {
 
     BattleApplyItemExpGains();
 
-    if (gBattleActor.canCounter) {
+    if (gBattleActor.canCounter && !SkillWorldTreeSavesUse(&gBattleActor, Roll1RN)) {
         if (GetItemAttributes(gBattleActor.weapon) & IA_STAFF)
             gBattleActor.weaponBroke = TRUE;
 

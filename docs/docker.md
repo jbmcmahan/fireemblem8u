@@ -164,6 +164,7 @@ docker compose run --rm -e SKILL_TEST_HACK=soulblade fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=special-dance fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=spell-harmony fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=swap fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=world-tree fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1175,6 +1176,18 @@ action state. Action ID 0x25 uses the existing suspend data.
 Difficult Prologue RAM check. Have Eirika at (4,5) Swap with Seth at (4,4).
 Expect their positions to reverse. Seth should still be available. A wall on
 the ally's tile prevents the exchange.
+
+#### World Tree
+
+`world-tree` grants skill 67 to Eirika Lord for testing. At actual staff
+use, roll the caster's Skill percent once to keep the current use. This
+includes a staff's last use. Preserve normal healing, target effects and
+staff experience. Opening a menu or cancelling takes no roll.
+
+Difficult Prologue RAM check. Give Eirika Skill 15, Power 10, staff rank 198
+and one Heal use. Heal Seth at 17/60 HP. With RNG halfwords 0, 0, 4770 the
+roll of 14 retains the staff. With 0, 0, 4916 the roll of 15 consumes it.
+Seth reaches 37 HP either way.
 
 ### Packed Meal and Seconds?
 
