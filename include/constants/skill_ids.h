@@ -50,5 +50,6 @@
 #define SKILL_GOLDEN_LOTUS 47
 #define SKILL_GRASPING_VOID 48
 #define SKILL_HOBBLE 49
+#define SKILL_IGNIS 50
 
 #endif

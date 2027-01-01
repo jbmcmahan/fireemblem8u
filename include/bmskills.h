@@ -68,6 +68,8 @@ s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct Bat
     const struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 s32 SkillGraspingVoidDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
     const struct BattleHit * hit, s32 damage, s8 (*roll)(int));
+s32 SkillIgnisDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 s8 SkillUnitHasConvoy(const struct Unit * unit);
 s32 SkillUnitBraveAssistBonus(struct Unit * helper);
 enum { SKILL_ROSTER_MAX_SLOTS = 62 };

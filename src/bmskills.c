@@ -112,6 +112,8 @@
 #include "skill_grants_catalog_grasping_void.h"
 #elif defined(HOBBLE_TEST_HACK)
 #include "skill_grants_catalog_hobble.h"
+#elif defined(IGNIS_TEST_HACK)
+#include "skill_grants_catalog_ignis.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1835,6 +1837,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
     // During hit resolution only the battle copies have taken damage.
     if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
         || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
+        || kind == SKILL_EFFECT_OWN_POWER_PERCENT
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -1912,35 +1915,44 @@ static s8 SkillUsesTome(const struct BattleUnit * attacker)
     return FALSE;
 }
 
-s32 SkillGraspingVoidDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
-    const struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+static s8 SkillPowerStrikeReady(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, u8 kind)
 {
     s8 counter;
-    s32 bonus;
-    int chance;
 
-    if (!roll || !hit || damage < 0 || damage >= BATTLE_MAX_DAMAGE
+    if (!hit || damage < 0 || damage >= BATTLE_MAX_DAMAGE
         || (hit->info & (BATTLE_HIT_INFO_END | BATTLE_HIT_INFO_FINISHES))
         || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_GREATSHLD
             | BATTLE_HIT_ATTR_SILENCER | BATTLE_HIT_ATTR_CHAIN | BATTLE_HIT_ATTR_DEVIL
             | BATTLE_HIT_ATTR_HPHALVE | BATTLE_HIT_ATTR_PETRIFY)))
-        return damage;
+        return FALSE;
 
     counter = (hit->info & BATTLE_HIT_INFO_RETALIATION) != 0;
-    if (!SkillCombatRateReady(counter ? defender : attacker, counter ? attacker : defender,
-            SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
-        || (counter && !attacker->canCounter) || attacker->unit.skl <= 0
+    return SkillCombatRateReady(counter ? defender : attacker, counter ? attacker : defender, kind)
+        && (!counter || attacker->canCounter) && attacker->unit.skl > 0;
+}
+
+static s32 SkillRollPowerBonus(s32 damage, s32 bonus, int chance, s8 (*roll)(int))
+{
+    if (bonus > 0 && roll(chance > 100 ? 100 : chance))
+        damage += bonus;
+
+    return damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
+}
+
+s32 SkillGraspingVoidDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+{
+    s32 bonus;
+
+    if (!roll || !SkillPowerStrikeReady(attacker, defender, hit, damage, SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         || !SkillUsesTome(attacker) || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
         return damage;
 
     bonus = SkillGraspingVoidBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
         sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
         UNIT_CHAR_ID(&attacker->unit), UNIT_CLASS_ID(&attacker->unit), defender->unit.pow);
-    chance = attacker->unit.skl;
-    if (bonus > 0 && roll(chance > 100 ? 100 : chance))
-        damage += bonus;
-
-    return damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
+    return SkillRollPowerBonus(damage, bonus, attacker->unit.skl, roll);
 }
 
 void ApplySkillCarefulAim(struct BattleUnit * actor, struct BattleUnit * target, s8 moved)
@@ -1988,6 +2000,24 @@ static int SkillEquippedWeaponStyle(const struct BattleUnit * bu)
         return SKILL_STYLE_NONE;
 
     return bu->weaponAttributes & (IA_MAGIC | IA_MAGICDAMAGE) ? SKILL_STYLE_MAGIC : SKILL_STYLE_PHYSICAL;
+}
+
+s32 SkillIgnisDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+{
+    s32 bonus;
+
+    if (!roll || !SkillPowerStrikeReady(attacker, defender, hit, damage, SKILL_EFFECT_OWN_POWER_PERCENT)
+        || SkillEquippedWeaponStyle(attacker) == SKILL_STYLE_NONE
+        || GetItemIndex(attacker->weapon) != GetItemIndex(attacker->weaponBefore)
+        || (!(attacker->weapon >> 8) && !(attacker->weaponAttributes & IA_UNBREAKABLE))
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
+        return damage;
+
+    bonus = SkillIgnisBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&attacker->unit), UNIT_CLASS_ID(&attacker->unit), attacker->unit.pow);
+    return SkillRollPowerBonus(damage, bonus, attacker->unit.skl, roll);
 }
 
 s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct BattleUnit * defender,

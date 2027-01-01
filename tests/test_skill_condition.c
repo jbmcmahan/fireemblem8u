@@ -3849,6 +3849,50 @@ static void test_grasping_void_rejects_invalid_catalogs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillGraspingVoidBonus(&grant, 1, &def, 1, 1, 2, 100));
 }
 
+static void test_ignis_uses_best_grant_and_own_power(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_OWN_POWER_PERCENT, 50 },
+        { 52, SKILL_EFFECT_OWN_POWER_PERCENT, 60 },
+    };
+    const struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 7, 51 },
+        { SKILL_GRANT_CLASS, 2, 51 },
+        { SKILL_GRANT_CLASS, 2, 52 },
+    };
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillIgnisBonus(grants, 3, defs, 2, 7, 1, 9));
+    TEST_ASSERT_EQUAL_INT(5, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, 9));
+    TEST_ASSERT_EQUAL_INT(6, SkillIgnisBonus(grants, 3, defs, 2, 9, 2, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(grants, 3, defs, 2, 9, 1, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, -1));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, 128));
+    defs[0].bonus = 100;
+    TEST_ASSERT_EQUAL_INT(127, SkillIgnisBonus(grants, 3, defs, 2, 7, 2, 127));
+}
+
+static void test_ignis_rejects_invalid_catalogs(void)
+{
+    struct SkillDef def = { 50, SKILL_EFFECT_OWN_POWER_PERCENT, 101 };
+    struct SkillGrant grant = { SKILL_GRANT_CLASS, 2, 50 };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(&grant, 1, &def, 1, 1, 2, 10));
+    def.bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    def.bonus = 1;
+    TEST_ASSERT_EQUAL_INT(1, SkillIgnisBonus(&grant, 1, &def, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(NULL, 1, &def, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(&grant, 1, NULL, 1, 1, 2, 100));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(&grant, 1, &def, 1, 1, 0, 100));
+    grant.skillId = 46;
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(&grant, 1, &def, 1, 1, 2, 100));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3864,6 +3908,8 @@ int main(void)
     RUN_TEST(test_hobble_rejects_malformed_definitions_and_grants);
     RUN_TEST(test_grasping_void_uses_best_grant_and_foe_power);
     RUN_TEST(test_grasping_void_rejects_invalid_catalogs);
+    RUN_TEST(test_ignis_uses_best_grant_and_own_power);
+    RUN_TEST(test_ignis_rejects_invalid_catalogs);
     RUN_TEST(test_brave_assist_full_hp_boundary_and_grants);
     RUN_TEST(test_brave_assist_invalid_catalog_fails_closed);
     RUN_TEST(test_careful_aim_uses_strongest_bonus_when_stationary);

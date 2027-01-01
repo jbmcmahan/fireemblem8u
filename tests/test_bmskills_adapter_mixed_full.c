@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(49, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(50, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(86, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(88, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(49, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(86, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(50, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(88, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2185,6 +2185,62 @@ static void test_mixed_grasping_void_uses_one_percentage(void)
         CHARACTER_SETH, CLASS_PALADIN, 10));
 }
 
+static int sIgnisCalls;
+
+static s8 MixedIgnisRoll(int chance)
+{
+    sIgnisCalls++;
+    return chance == 16;
+}
+
+static void test_mixed_ignis_combines_with_grasping_void_using_distinct_stats(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+    struct BattleHit hit = {0};
+    u16 saved = sMixedFullGrants[0].ownerId;
+    s32 damage;
+
+    ResetWorld();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    SetupUnit(130, CHARACTER_ONEILL, CLASS_BRIGAND, 5, 5, 30, 30, 0);
+    actor.unit = sUnits[2];
+    target.unit = sUnits[130];
+    actor.hpInitial = target.hpInitial = 30;
+    actor.unit.skl = 16;
+    actor.unit.pow = 11;
+    target.unit.pow = 8;
+    actor.weapon = actor.weaponBefore = 0x1400 | ITEM_ANIMA_FIRE;
+    actor.weaponType = ITYPE_ANIMA;
+    actor.weaponAttributes = IA_WEAPON | IA_MAGIC;
+    sIgnisCalls = 0;
+    damage = SkillGraspingVoidDamage(&actor, &target, &hit, 10, MixedIgnisRoll);
+    TEST_ASSERT_EQUAL_INT(14, damage);
+    TEST_ASSERT_EQUAL_INT(20, SkillIgnisDamage(&actor, &target, &hit, damage, MixedIgnisRoll));
+    TEST_ASSERT_EQUAL_INT(2, sIgnisCalls);
+    sMixedFullGrants[0].ownerId = 0;
+    damage = SkillIgnisDamage(&actor, &target, &hit, 10, MixedIgnisRoll);
+    sMixedFullGrants[0].ownerId = saved;
+    TEST_ASSERT_EQUAL_INT(10, damage);
+    TEST_ASSERT_EQUAL_INT(2, sIgnisCalls);
+}
+
+static void test_mixed_ignis_uses_one_percentage(void)
+{
+    TEST_ASSERT_EQUAL_INT(6, SkillIgnisBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 10));
+    TEST_ASSERT_EQUAL_INT(6, SkillIgnisBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, 10));
+    TEST_ASSERT_EQUAL_INT(6, SkillIgnisBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, 10));
+    TEST_ASSERT_EQUAL_INT(0, SkillIgnisBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_PALADIN, 10));
+}
+
 static void test_mixed_back_at_you_uses_one_percentage(void)
 {
     TEST_ASSERT_EQUAL_INT(6, SkillBackAtYouBonus(
@@ -2360,6 +2416,8 @@ int main(void)
     RUN_TEST(test_mixed_golden_lotus_uses_one_percentage);
     RUN_TEST(test_mixed_hobble_is_a_single_penalty);
     RUN_TEST(test_mixed_grasping_void_uses_one_percentage);
+    RUN_TEST(test_mixed_ignis_uses_one_percentage);
+    RUN_TEST(test_mixed_ignis_combines_with_grasping_void_using_distinct_stats);
     RUN_TEST(test_mixed_back_at_you_uses_one_percentage);
     RUN_TEST(test_mixed_verdant_faith_and_crimson_cheer);
     RUN_TEST(test_fair_fight_mixed_uses_catalog_amount);

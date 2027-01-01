@@ -147,6 +147,7 @@ docker compose run --rm -e SKILL_TEST_HACK=divine-spirit fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=golden-lotus fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=grasping-void fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=hobble fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=ignis fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -903,6 +904,31 @@ Each takes 10 damage. Inspect the Fighter. With Hobble, Mov is 3
 and the eastward range ends at (8,5). With the default build or
 an Iron Sword on Eirika, Mov is 5 and the range ends at (10,5).
 Let the Fighter’s phase finish to restore full movement.
+
+#### Ignis
+
+`ignis` gives the Vidame skill to the Eirika Lord class for testing.
+A physical or magical hit has a raw Skill percent chance to add half
+the striker’s raw Power, rounded down. FE8 uses one Power stat for
+Strength and Magic. Each strike, including counters and repeat attacks,
+rolls independently after critical damage and Grasping Void, before
+HP clamping and drain. Misses, chain assists, Great Shield, Silencer,
+Devil recoil, Stone, Eclipse and zero bonuses skip the roll. Forecasts
+and AI predictions preserve RNG. Default grants and saves are unchanged.
+
+For a controlled Difficult Prologue RAM check, leave Eirika at (4,5)
+and move the red Soldier from (8,6) to (5,5). Correct map occupancy.
+Set both units to 60 maximum HP, 10 Power, 16 Skill, 20 Speed, 5 Defense,
+5 Resistance, 6 Luck and 12 bonus Constitution. Give each an Iron Sword
+with five uses and sword rank 181. Start Eirika at 30 HP and the Soldier
+at full HP. Set the three RNG halfwords to 11514, 24051, 26066 before
+selecting Eirika. Attack the Soldier, cancel the forecast, reopen and
+confirm. Both forecasts show 10 damage each. A roll of 15 adds 5 to
+Eirika’s strike, leaving the Soldier at 45 HP and Eirika at 20. With
+the default build the Soldier has 50 HP. Repeat with Fire and Anima
+rank 181 on Eirika for the same result. With Fire and seed 35203,
+30905, 27933 the roll of 16 fails and the Soldier keeps 50 HP in both
+builds.
 
 ### Packed Meal and Seconds?
 
