@@ -295,6 +295,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillRacketOfSolm(&gBattleActor, &gBattleTarget);
             ApplySkillDivinelyInspiring(&gBattleActor, &gBattleTarget);
             ApplySkillAlliedDefense(&gBattleActor, &gBattleTarget);
+            ApplySkillSpellHarmony(&gBattleActor, &gBattleTarget);
             SkillOnAllyAttacked(&gBattleActor, &gBattleTarget,
                 (gBattleStats.config & (BATTLE_CONFIG_REAL | BATTLE_CONFIG_SIMULATE)) == BATTLE_CONFIG_REAL);
         }

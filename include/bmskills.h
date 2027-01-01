@@ -138,6 +138,7 @@ void SkillResolveSol(struct BattleUnit * attacker, const struct BattleUnit * def
     struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 s32 SkillSoulbladeDefense(const struct BattleUnit * attacker, const struct BattleUnit * defender,
     s8 counter, int itemType, s32 base);
+void ApplySkillSpellHarmony(struct BattleUnit * actor, const struct BattleUnit * target);
 
 s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
 

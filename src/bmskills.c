@@ -142,6 +142,8 @@
 #include "skill_grants_catalog_soulblade.h"
 #elif defined(SPECIAL_DANCE_TEST_HACK)
 #include "skill_grants_catalog_special_dance.h"
+#elif defined(SPELL_HARMONY_TEST_HACK)
+#include "skill_grants_catalog_spell_harmony.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3542,6 +3544,47 @@ s32 SkillSoulbladeDefense(const struct BattleUnit * attacker, const struct Battl
         return base;
 
     return (defender->unit.def + defender->unit.res) / 2;
+}
+
+void ApplySkillSpellHarmony(struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    static const s8 offsets[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+    int i;
+    int slot;
+    int bonus;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_SPELL_HARMONY) || !SkillUsesTome(actor))
+        return;
+
+    bonus = SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_SPELL_HARMONY);
+    if (bonus <= 0)
+        return;
+
+    for (i = 0; i < (int)ARRAY_COUNT(offsets); i++)
+    {
+        const struct Unit * ally = SkillCombatNeighborAt(&actor->unit, &target->unit,
+            actor->unit.xPos + offsets[i][0], actor->unit.yPos + offsets[i][1]);
+
+        if (!ally || ally == &target->unit || UNIT_FACTION(ally) != UNIT_FACTION(&actor->unit))
+            continue;
+
+        // Count each adjacent ally carrying a tome once, regardless of slot.
+        for (slot = 0; slot < (int)ARRAY_COUNT(ally->items); slot++)
+        {
+            int item = GetItemIndex(ally->items[slot]);
+
+            if (!(ally->items[slot] >> 8))
+                continue;
+            if ((item >= ITEM_ANIMA_FIRE && item <= ITEM_ANIMA_EXCALIBUR)
+                || (item >= ITEM_LIGHT_LIGHTNING && item <= ITEM_LIGHT_LUCE)
+                || (item >= ITEM_DARK_FLUX && item <= ITEM_DARK_GLEIPNIR)
+                || item == ITEM_ANIMA_AIRCALIBUR || item == ITEM_LIGHT_IVALDI || item == ITEM_DARK_NAGLFAR)
+            {
+                actor->battleAttack += bonus;
+                break;
+            }
+        }
+    }
 }
 
 static s8 SkillValidSupportUnit(struct Unit * unit)

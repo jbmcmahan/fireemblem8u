@@ -310,6 +310,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value == 1;
     case SKILL_EFFECT_SPECIAL_DANCE:
         return value == SKILL_SPECIAL_DANCE_BONUS;
+    case SKILL_EFFECT_SPELL_HARMONY:
+        return value > 0 && value <= 30;
     default:
         return 1;
     }

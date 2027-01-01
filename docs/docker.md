@@ -162,6 +162,7 @@ docker compose run --rm -e SKILL_TEST_HACK=smash-plus fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=sol fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=soulblade fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=special-dance fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=spell-harmony fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1151,6 +1152,17 @@ layout changes.
 Difficult Prologue RAM check. Set Seth's class to Dancer and have Eirika
 Wait beside him. Dance for Eirika and check 8/9/5 Skill, Speed and Luck
 become 11/12/8. A Bard or the default catalog gives only the refresh.
+
+#### Spell Harmony
+
+`spell-harmony` grants skill 65 to Eirika Lord for testing. When initiating
+with a tome, gain one Attack per orthogonally adjacent same-faction unit
+carrying a tome. Count each ally once, even if several inventory slots
+contain tomes. A counter does not gain the bonus.
+
+Difficult Prologue RAM check. Attack with Fire as Eirika at (4,5). Give Seth
+at (4,4) a Fire tome. Expect Attack 16 versus 15 with no tome. A second tome
+on Seth gives no additional bonus.
 
 ### Packed Meal and Seconds?
 
