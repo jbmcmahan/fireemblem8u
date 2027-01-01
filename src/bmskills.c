@@ -136,6 +136,8 @@
 #include "skill_grants_catalog_self_healing.h"
 #elif defined(SMASH_PLUS_TEST_HACK)
 #include "skill_grants_catalog_smash_plus.h"
+#elif defined(SOL_TEST_HACK)
+#include "skill_grants_catalog_sol.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1895,6 +1897,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         || kind == SKILL_EFFECT_MERCILESS
         || kind == SKILL_EFFECT_PINCER_ATTACK
         || kind == SKILL_EFFECT_SANDSTORM
+        || kind == SKILL_EFFECT_SOL
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -3488,6 +3491,39 @@ s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct Battle
         return upgraded;
 
     return attack;
+}
+
+s32 SkillSolHealing(const struct Unit * unit, s32 damage)
+{
+    if (damage <= 0 || damage > BATTLE_MAX_DAMAGE)
+        return 0;
+    return damage * SkillUnitClassBonus(unit, SKILL_EFFECT_SOL) / 100;
+}
+
+void SkillResolveSol(struct BattleUnit * attacker, const struct BattleUnit * defender,
+    struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+{
+    s32 heal;
+    s32 missing;
+    int chance;
+
+    if (!roll || damage <= 0 || damage > BATTLE_MAX_DAMAGE
+        || !SkillPowerStrikeReady(attacker, defender, hit, 0, SKILL_EFFECT_SOL)
+        || damage > defender->unit.curHP || (hit->attributes & (BATTLE_HIT_ATTR_SOL | BATTLE_HIT_ATTR_HPSTEAL))
+        || SkillEquippedWeaponStyle(attacker) == SKILL_STYLE_NONE
+        || GetItemIndex(attacker->weapon) != GetItemIndex(attacker->weaponBefore)
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPDRAIN
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
+        return;
+
+    missing = attacker->unit.maxHP - attacker->unit.curHP;
+    heal = SkillSolHealing(&attacker->unit, damage);
+    chance = attacker->unit.skl;
+    if (missing > 0 && heal > 0 && roll(chance > 100 ? 100 : chance))
+    {
+        attacker->unit.curHP += heal > missing ? missing : heal;
+        hit->attributes |= BATTLE_HIT_ATTR_SOL;
+    }
 }
 
 static s8 SkillValidSupportUnit(struct Unit * unit)

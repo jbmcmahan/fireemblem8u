@@ -133,6 +133,9 @@ void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit
 void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit * target);
 s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct BattleUnit * defender,
     const struct BattleHit * hit, s32 attack, s32 defense, s8 (*roll)(int));
+s32 SkillSolHealing(const struct Unit * unit, s32 damage);
+void SkillResolveSol(struct BattleUnit * attacker, const struct BattleUnit * defender,
+    struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 
 s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
 

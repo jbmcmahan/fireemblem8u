@@ -49,6 +49,7 @@ enum
     BATTLE_HIT_ATTR_HPHALVE = (1 << 9),
     BATTLE_HIT_ATTR_PETRIFY = (1 << 13),
     BATTLE_HIT_ATTR_CHAIN = (1 << 17),
+    BATTLE_HIT_ATTR_SOL = (1 << 18),
 };
 
 enum

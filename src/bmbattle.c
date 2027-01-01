@@ -1347,6 +1347,13 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
             if (gBattleStats.damage > defender->unit.curHP)
                 gBattleStats.damage = defender->unit.curHP;
 
+            // Resolve Sol from HP actually removed, while both combatants are alive.
+            if ((gBattleStats.config & (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL
+                | BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))
+                == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
+                && !gActionData.scriptedBattleHits)
+                SkillResolveSol(attacker, defender, gBattleHitIterator, gBattleStats.damage, Roll1RN);
+
             defender->unit.curHP -= gBattleStats.damage;
 
             // Break is inflicted by a damaging initiation, never by a counter or chain hit.
@@ -2274,18 +2281,20 @@ void UpdateObstacleFromBattle(struct BattleUnit* bu) {
     }
 }
 
-static s8 BattleHasChainAttackHits(void) {
+static s8 BattleNeedsMapAnimations(void) {
     int i;
 
     if (!(gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT)
-        || (gActionData.scriptedBattleHits != NULL)
-        || EventEngineExists())
+        || (gActionData.scriptedBattleHits != NULL))
         return FALSE;
 
     for (i = 0; i < BATTLE_HIT_MAX; i++) {
         if (gBattleHitArray[i].info & BATTLE_HIT_INFO_END)
             break;
-        if (gBattleHitArray[i].attributes & BATTLE_HIT_ATTR_CHAIN)
+        // Full battle animations only support draining the entire damage.
+        if (gBattleHitArray[i].attributes & BATTLE_HIT_ATTR_SOL)
+            return TRUE;
+        if ((gBattleHitArray[i].attributes & BATTLE_HIT_ATTR_CHAIN) && !EventEngineExists())
             return TRUE;
     }
     return FALSE;
@@ -2307,7 +2316,7 @@ void BeginBattleAnimations(void) {
     RenderBmMap();
 
     // Sword classes lack a throwing animation for ranged knives.
-    if (!BattleIsSelfHeal() && sub_8055BC4() && !BattleHasChainAttackHits()
+    if (!BattleIsSelfHeal() && sub_8055BC4() && !BattleNeedsMapAnimations()
         && !(gBattleActor.weaponAttributes & IA_SMASH)
         && !(gBattleStats.range > 1 && ((gBattleActor.weaponAttributes | gBattleTarget.weaponAttributes) & IA_KNIFE))) {
         SetBanimLinkArenaFlag(0);

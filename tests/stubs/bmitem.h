@@ -28,6 +28,7 @@ enum
 
 enum
 {
+    WPN_EFFECT_HPDRAIN = 2,
     WPN_EFFECT_HPHALVE = 3,
 };
 

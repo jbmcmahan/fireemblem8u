@@ -62,5 +62,6 @@
 #define SKILL_SANDSTORM 59
 #define SKILL_SELF_HEALING 60
 #define SKILL_SMASH_PLUS 61
+#define SKILL_SOL 62
 
 #endif

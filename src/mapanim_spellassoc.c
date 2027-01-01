@@ -4,6 +4,7 @@
 #include "mu.h"
 #include "bm.h"
 #include "bmbattle.h"
+#include "bmskills.h"
 #include "mapanim.h"
 #include "bmmap.h"
 #include "bmio.h"
@@ -230,6 +231,10 @@ void MapAnim_BeginRoundSpecificAnims(ProcPtr proc)
 
     if (gManimSt.hitAttributes & BATTLE_HIT_ATTR_HPSTEAL)
         RegisterMapHpChangeAnim(map_actor, -gManimSt.hitDamage);
+    // AdvanceBattleRound already advanced the pointer and kept only 16 attribute bits.
+    else if (gManimSt.pCurrentRound[-1].attributes & BATTLE_HIT_ATTR_SOL)
+        RegisterMapHpChangeAnim(map_actor,
+            -SkillSolHealing(&gManimSt.actor[map_actor].bu->unit, gManimSt.hitDamage));
 
     if (gManimSt.hitDamage < 0)
         return;

@@ -159,6 +159,7 @@ docker compose run --rm -e SKILL_TEST_HACK=run-through fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=sandstorm fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=self-healing fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=smash-plus fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=sol fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1111,6 +1112,17 @@ Difficult Prologue RAM check. Place Eirika at (4,5) with the Heavy Blade,
 attacking an Iron Sword user at (5,5). Give both 60 HP. On a hit with open
 plains the foe lands at (7,5) or (6,5) without the skill. A blocker at (6,5)
 prevents movement and can cause Break.
+
+#### Sol
+
+`sol` grants skill 62 to Eirika Lord for testing. A successful Skill percent
+roll heals half the HP actually removed, rounded down and capped at the
+user's maximum. Skip full HP, zero healing, HP-halving and drain weapons.
+Use map animations for partial healing and keep the forecast free of rolls.
+
+Difficult Prologue RAM check. Start Eirika at 30/60 HP with Skill 16. Use an
+Iron Sword for 9 damage against a Soldier who counters for 10. Use the
+Sandstorm success seed for 24 HP after combat and the failure seed for 20.
 
 ### Packed Meal and Seconds?
 
