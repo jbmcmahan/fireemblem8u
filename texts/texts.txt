@@ -40281,3 +40281,11 @@ Pivot[.][X]
 ## MSG_PIVOT_HELP
 Move to the far side[LF]
 of an adjacent ally.[.][X]
+
+## MSG_RUN_THROUGH
+Run Thru[.][X]
+
+## MSG_RUN_THROUGH_HELP
+Run Through[LF]
+Attack an adjacent foe,[LF]
+then move past them.[.][X]

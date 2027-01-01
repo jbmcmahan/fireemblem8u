@@ -628,8 +628,9 @@ u8 StartUnitBallistaSelect(struct MenuProc* menu, struct MenuItemProc* menuItem)
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
 }
 
-u8 StartUnitWeaponSelect(struct MenuProc* menu, struct MenuItemProc* menuItem) {
-    ProcPtr proc = StartOrphanMenu(&gWeaponSelectMenuDef);
+static u8 StartWeaponMenu(const struct MenuDef * def)
+{
+    ProcPtr proc = StartOrphanMenu(def);
 
     if (gActiveUnit->pClassData->number != CLASS_PHANTOM) {
         StartFace(0, GetUnitPortraitId(gActiveUnit), 0xB0, 0xC, 2);
@@ -641,6 +642,139 @@ u8 StartUnitWeaponSelect(struct MenuProc* menu, struct MenuItemProc* menuItem) {
     sub_80832C4();
 
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
+}
+
+u8 StartUnitWeaponSelect(struct MenuProc* menu, struct MenuItemProc* menuItem) {
+    return StartWeaponMenu(&gWeaponSelectMenuDef);
+}
+
+static s8 CanRunThroughWith(int slot)
+{
+    int item = gActiveUnit->items[slot];
+
+    return CanUnitUseWeaponNow(gActiveUnit, item) && IsItemCoveringRange(item, 1)
+        && GetItemIndex(item) != ITEM_NIGHTMARE;
+}
+
+u8 RunThroughUsability(const struct MenuItemDef * def, int number)
+{
+    int i;
+
+    if (!MakeRepositionTargets(SKILL_EFFECT_RUN_THROUGH))
+        return MENU_NOTSHOWN;
+    for (i = 0; i < UNIT_ITEM_COUNT; i++)
+        if (CanRunThroughWith(i))
+            return MENU_ENABLED;
+    return MENU_NOTSHOWN;
+}
+
+static u8 RunThroughWeaponUsability(const struct MenuItemDef * def, int number)
+{
+    return CanRunThroughWith(number) ? MENU_ENABLED : MENU_NOTSHOWN;
+}
+
+static int RunThroughWeaponSwitchIn(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    int i, count;
+
+    UpdateMenuItemPanel(item->itemNumber);
+    BmMapFill(gBmMapMovement, -1);
+    BmMapFill(gBmMapRange, 0);
+    count = MakeRepositionTargets(SKILL_EFFECT_RUN_THROUGH);
+    for (i = 0; i < count; i++)
+        gBmMapRange[GetTarget(i)->y][GetTarget(i)->x] = 1;
+    DisplayMoveRangeGraphics(2);
+    return 0;
+}
+
+static u8 RunThroughPreview(ProcPtr proc, struct SelectTarget * target)
+{
+    // InitBattleUnit reads stat bonuses from the equipped item before
+    // SetBattleUnitWeapon sees the chosen slot. Preserve the live inventory.
+    struct Unit preview = *gActiveUnit;
+
+    EquipUnitItemSlot(&preview, gActionData.itemSlotIndex);
+    ChangeActiveUnitFacing(target->x, target->y);
+    BattleGenerateMapSimulation(&preview, GetUnit((u8)target->uid), -1, -1, 0);
+    UpdateBattleForecastContents();
+    return 0;
+}
+
+static u8 RunThroughSelect(ProcPtr proc, struct SelectTarget * target)
+{
+    struct Vec2 dest;
+
+    if (EventEngineExists() || !CanRunThroughWith(gActionData.itemSlotIndex)
+        || !SkillMoveDestination(gActiveUnit, GetUnit((u8)target->uid),
+            SKILL_EFFECT_RUN_THROUGH, gBmMapTerrain, &dest))
+        return 0;
+
+    EquipUnitItemSlot(gActiveUnit, gActionData.itemSlotIndex);
+    gActionData.itemSlotIndex = 0;
+    gActionData.targetIndex = target->uid;
+    gActionData.unitActionType = UNIT_ACTION_RUN_THROUGH;
+    // Remember the intended landing tile across action suspend and deaths.
+    gActionData.xOther = dest.x;
+    gActionData.yOther = dest.y;
+    Proc_EndEach(gProcScr_BKSEL);
+    return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
+}
+
+static u8 RunThroughCancel(ProcPtr proc, struct SelectTarget * target)
+{
+    gActionData.itemSlotIndex = 0;
+    return GenericSelection_BackToUM_CamWait(proc, target);
+}
+
+static struct SelectInfo CONST_DATA sRunThroughSelection =
+{
+    .onInit = MISMATCHED_SIGNATURE(NewBattleForecast),
+    .onEnd = MISMATCHED_SIGNATURE(AttackMapSelect_End),
+    .onSwitchIn = RunThroughPreview,
+    .onSelect = RunThroughSelect,
+    .onCancel = RunThroughCancel,
+    .onHelp = StartBattleForecastHelpBox,
+};
+
+static u8 RunThroughWeaponSelect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    if (!CanRunThroughWith(item->itemNumber) || !MakeRepositionTargets(SKILL_EFFECT_RUN_THROUGH))
+        return MENU_ACT_SND6B;
+
+    // Forecast the selected slot without reordering inventory on cancel.
+    gActionData.itemSlotIndex = item->itemNumber;
+    ClearBg0Bg1();
+    NewTargetSelection(&sRunThroughSelection);
+    sub_80832C8();
+    return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_ENDFACE;
+}
+
+#define RUN_THROUGH_WEAPON { "", 0, 0, 0, 0, RunThroughWeaponUsability, WeaponSelectMenu_Draw, \
+    RunThroughWeaponSelect, 0, RunThroughWeaponSwitchIn, BallistaRangeMenu_SwitchOut }
+
+static struct MenuItemDef CONST_DATA sRunThroughWeapons[] =
+{
+    RUN_THROUGH_WEAPON,
+    RUN_THROUGH_WEAPON,
+    RUN_THROUGH_WEAPON,
+    RUN_THROUGH_WEAPON,
+    RUN_THROUGH_WEAPON,
+    MenuItemsEnd
+};
+
+#undef RUN_THROUGH_WEAPON
+
+static struct MenuDef CONST_DATA sRunThroughMenu =
+{
+    { 1, 1, 14, 0 }, 0, sRunThroughWeapons, 0, 0, 0,
+    ItemMenu_ButtonBPressed, MenuAutoHelpBoxSelect, ConvoyMenu_HelpBox
+};
+
+u8 RunThroughEffect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    ResetIconGraphics();
+    LoadIconPalettes(4);
+    return StartWeaponMenu(&sRunThroughMenu);
 }
 
 int DisplayUnitStandingAttackRange(struct MenuProc* menu, struct MenuItemProc* menuItem) {

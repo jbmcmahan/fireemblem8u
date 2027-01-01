@@ -128,6 +128,8 @@
 #include "skill_grants_catalog_pivot.h"
 #elif defined(REFORGE_TEST_HACK)
 #include "skill_grants_catalog_reforge.h"
+#elif defined(RUN_THROUGH_TEST_HACK)
+#include "skill_grants_catalog_run_through.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3317,7 +3319,12 @@ s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 *
     if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) != 1)
         return FALSE;
 
-    if (kind != SKILL_EFFECT_PIVOT || UNIT_FACTION(target) != UNIT_FACTION(actor))
+    if (kind == SKILL_EFFECT_RUN_THROUGH)
+    {
+        if (UNIT_FACTION(target) != FACTION_RED)
+            return FALSE;
+    }
+    else if (kind != SKILL_EFFECT_PIVOT || UNIT_FACTION(target) != UNIT_FACTION(actor))
         return FALSE;
 
     x = target->xPos + dx;
@@ -3328,6 +3335,20 @@ s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 *
     dest->x = x;
     dest->y = y;
     return TRUE;
+}
+
+s8 SkillRunThroughCanFinish(struct Unit * actor, u8 ** terrain, int x, int y)
+{
+    int dx, dy;
+
+    if (!SkillIsMapMover(actor) || UNIT_FACTION(actor) != FACTION_BLUE
+        || !SkillUnitClassBonus(actor, SKILL_EFFECT_RUN_THROUGH)
+        || !SkillCanStandAt(actor, terrain, x, y) || gBmMapUnit[y][x])
+        return FALSE;
+
+    dx = x - actor->xPos;
+    dy = y - actor->yPos;
+    return (dx == 0 && (dy == -2 || dy == 2)) || (dy == 0 && (dx == -2 || dx == 2));
 }
 
 void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target)

@@ -151,6 +151,29 @@ static s8 ActionReposition(ProcPtr proc, u8 kind)
     return FALSE;
 }
 
+static void FinishRunThroughAction(ProcPtr proc)
+{
+    int x = gActionData.xOther;
+    int y = gActionData.yOther;
+
+    if (gActionData.unitActionType != UNIT_ACTION_COMBAT || GetUnit(gActionData.subjectIndex) != gActiveUnit
+        || !SkillRunThroughCanFinish(gActiveUnit, gBmMapTerrain, x, y))
+        return;
+
+    EndAllMus();
+    MoveWithSkill(gActiveUnit, x, y);
+    gActionData.xMove = x;
+    gActionData.yMove = y;
+    Proc_StartBlocking(sRepositionProc, proc);
+}
+
+static struct ProcCmd CONST_DATA sRunThroughAction[] =
+{
+    PROC_CALL_2(ActionCombat),
+    PROC_CALL(FinishRunThroughAction),
+    PROC_END,
+};
+
 //! FE8U = 0x0803200C
 u32 ApplyUnitAction(ProcPtr proc) {
     gActiveUnit = GetUnit(gActionData.subjectIndex);
@@ -184,6 +207,13 @@ u32 ApplyUnitAction(ProcPtr proc) {
         case UNIT_ACTION_VISIT:
         case UNIT_ACTION_SEIZE:
             return ActionVisitAndSeize(proc);
+
+        case UNIT_ACTION_RUN_THROUGH:
+            // The action suspend preserves the command. During combat the
+            // normal action type is required for battle quotes and events.
+            gActionData.unitActionType = UNIT_ACTION_COMBAT;
+            Proc_StartBlocking(sRunThroughAction, proc);
+            return FALSE;
 
         case UNIT_ACTION_COMBAT:
             return ActionCombat(proc);

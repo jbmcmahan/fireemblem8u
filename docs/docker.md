@@ -155,6 +155,7 @@ docker compose run --rm -e SKILL_TEST_HACK=pass fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pincer-attack fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pivot fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=reforge fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=run-through fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1047,6 +1048,20 @@ Difficult Prologue RAM check. Use the Merciless setup with equal Speed and
 give a second enemy at (6,5) the test class and 11 HP. After the Fighter is
 broken that helper has 1 HP and the Fighter can counter next combat. At 10
 HP the helper pays nothing and the Fighter remains broken.
+
+#### Run Through
+
+`run-through` grants skill 58 to Eirika Lord for testing. Choose Run Thru, a
+usable weapon and an adjacent foe with a legal landing tile behind it.
+Resolve ordinary combat with that weapon, including quotes and death events.
+Move the surviving user to the intended tile only if it is still free and
+traversable. The forecast uses a copy with the selected weapon equipped.
+Action ID 0x24 and existing xOther and yOther fields preserve the selection
+on resume.
+
+Difficult Prologue RAM check. Put a Soldier at (5,5) on plains next to
+Eirika at (4,5). Attack with an Iron Sword using Run Thru. Eirika should
+finish at (6,5). Ordinary Attack leaves her at (4,5).
 
 ### Packed Meal and Seconds?
 

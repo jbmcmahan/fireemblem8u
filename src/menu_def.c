@@ -179,6 +179,7 @@ CONST_DATA struct MenuItemDef gUnitActionMenuItems[] = {
     {"　待機", 0x695, 0x6BF, 0, 0x6B, MenuAlwaysEnabled, 0, EffectWait, 0, 0, 0}, // Wait > 
     { "Engage", 0, MSG_ENGAGE_HELP, 0, 0x6A, EngageCommandUsability, EngageCommandDraw, EngageCommandEffect, 0, 0, 0 },
     { "Pivot", MSG_PIVOT, MSG_PIVOT_HELP, 0, 0, PivotUsability, 0, PivotEffect, 0, 0, 0 },
+    { "Run Through", MSG_RUN_THROUGH, MSG_RUN_THROUGH_HELP, 0, 0, RunThroughUsability, 0, RunThroughEffect, 0, 0, 0 },
     MenuItemsEnd
 };
 

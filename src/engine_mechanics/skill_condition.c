@@ -296,6 +296,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value == 1;
     case SKILL_EFFECT_REFORGE:
         return value == 10;
+    case SKILL_EFFECT_RUN_THROUGH:
+        return value == 1;
     default:
         return 1;
     }
