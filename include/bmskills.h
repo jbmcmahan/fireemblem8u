@@ -61,6 +61,9 @@ int SkillEngageTurns(const struct Unit * unit);
 s8 SkillTryEngage(struct Unit * unit);
 void SkillEngageStartPlayerPhase(void);
 void SkillEngageAfterCombat(const struct BattleUnit * actor, const struct BattleUnit * target);
+void SkillApplyHobble(const struct BattleUnit * actor, struct BattleUnit * target,
+    const struct BattleHit * hits, s32 count);
+void SkillExpireHobble(struct Unit * unit);
 s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct BattleUnit * defender,
     const struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 s32 SkillGraspingVoidDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,

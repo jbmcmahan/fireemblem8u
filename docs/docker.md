@@ -146,6 +146,7 @@ docker compose run --rm -e SKILL_TEST_HACK=diffuse-healer fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divine-spirit fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=golden-lotus fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=grasping-void fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=hobble fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -866,6 +867,42 @@ and confirm. Both forecasts show 10 damage each. The skill roll of 15
 raises Fire damage to 15, leaving the Soldier at 45 HP instead of 50.
 Eirika ends at 20 HP in both games. With seed 35203, 30905, 27933
 the roll of 16 fails. Both builds leave the Soldier at 50 HP.
+
+#### Hobble
+
+`hobble` grants the Wolf Knight skill to Eirika Lord. Initiating real
+map combat with a knife reduces the surviving foe’s movement by two
+through the end of that foe’s next phase. The attempt counts even on
+a miss, on the last use, or for zero damage. Counters, chain assists
+alone, scripted battles, arena combat, ballista combat and forecasts
+cannot apply it. It cannot stack. The movement floor is zero. AI,
+player ranges, path arrows, Canto and stat displays use the reduced
+movement. Status and permanent movement bonuses remain intact.
+
+`ITEM_KNIFE_IRON` (0xCF) is available to hacks in every build. It uses
+sword rank and experience, has the `IA_KNIFE` attribute (item flags
+bit 22), and deals physical damage at range 1–2. Ranged knife combat
+uses map animations. No class receives a new item by default. Keep
+the item definition in builds that load inventories containing 0xCF.
+
+Hobble uses bit 31 of Unit.state at 0x0C. The attack marks the target
+battle copy and the ordinary battle update transfers the bit. It
+starts clear. The end of that unit’s faction phase, death, allegiance
+change and chapter cleanup clear it. The existing suspend state at
+0x04 preserves it. Ordinary saves discard it like other temporary
+combat flags. Unit size remains 0x48 and packed sizes remain 0x24
+and 0x34. No migration is needed. Check other hacks for use of bit 31.
+
+For a controlled Difficult Prologue RAM check, make row 5 plains.
+Put the Fighter (slot 130) at (5,5) beside Eirika at (4,5), updating
+occupancy. Set both to 60 HP, 10 Power, 16 Skill, 20 Speed, 5 Defense,
+6 Luck and sword rank 121. Give Eirika an Iron Knife and the Fighter
+an Iron Sword, both with 25 uses. Seed the three RNG halfwords with
+31132, 63065, 7326. Attack, cancel the forecast, reopen and confirm.
+Each takes 10 damage. Inspect the Fighter. With Hobble, Mov is 3
+and the eastward range ends at (8,5). With the default build or
+an Iron Sword on Eirika, Mov is 5 and the range ends at (10,5).
+Let the Fighter’s phase finish to restore full movement.
 
 ### Packed Meal and Seconds?
 

@@ -110,6 +110,8 @@
 #include "skill_grants_catalog_golden_lotus.h"
 #elif defined(GRASPING_VOID_TEST_HACK)
 #include "skill_grants_catalog_grasping_void.h"
+#elif defined(HOBBLE_TEST_HACK)
+#include "skill_grants_catalog_hobble.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -2483,6 +2485,68 @@ static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
         || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
         return FALSE;
     return TRUE;
+}
+
+// The suspend format preserves all 32 state bits. One marker is sufficient
+// because the penalty is fixed and repeated attacks only refresh the effect.
+int SkillAdjustedMovement(int movement, u32 state)
+{
+    s32 i;
+
+    if (!(state & US_HOBBLED))
+        return movement;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY)
+            return movement > SKILL_HOBBLE_PENALTY ? movement - SKILL_HOBBLE_PENALTY : 0;
+
+    return movement;
+}
+
+void SkillExpireHobble(struct Unit * unit)
+{
+    if (unit)
+        unit->state &= ~US_HOBBLED;
+}
+
+void SkillApplyHobble(const struct BattleUnit * actor, struct BattleUnit * target,
+    const struct BattleHit * hits, s32 count)
+{
+    s32 i;
+    int item;
+
+    // BattleGenerateMapReal supplies completed, unscripted combat only.
+    // Use weaponBefore so the last use of a knife still qualifies.
+    if (!actor || !target || !hits || count <= 0 || count >= BATTLE_HIT_MAX
+        || (actor->weaponAttributes & (IA_WEAPON | IA_KNIFE | IA_MAGIC | IA_STAFF)) != (IA_WEAPON | IA_KNIFE)
+        || (!(actor->weaponBefore >> 8) && !(actor->weaponAttributes & IA_UNBREAKABLE)))
+        return;
+
+    item = GetItemIndex(actor->weaponBefore);
+    if (item <= ITEM_NONE || item >= ITEM_COUNT || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || !SkillValidBattleUnit(actor) || !SkillValidBattleUnit(target)
+        || actor->hpInitial <= 0 || target->hpInitial <= 0 || target->unit.curHP <= 0
+        || !SkillMapDeploymentValid((u8)actor->unit.index) || !SkillMapDeploymentValid((u8)target->unit.index)
+        || SkillGetBehindMeUnitsAllied(actor->unit.index, target->unit.index)
+        || !gBmMapUnit || !SkillPositionOnMap(&actor->unit) || !SkillPositionOnMap(&target->unit)
+        || !SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
+        || !SkillCombatantPresent(&target->unit, FALSE, target->hpInitial)
+        || !SkillPairCatalogValid()
+        || !SkillHobblePenalty(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+            UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit)))
+        return;
+
+    // An attempt counts even on a miss. A helper alone cannot inflict it.
+    for (i = 0; i < count; i++)
+    {
+        if (hits[i].info & BATTLE_HIT_INFO_END)
+            break;
+        if (!(hits[i].attributes & BATTLE_HIT_ATTR_CHAIN) && !(hits[i].info & BATTLE_HIT_INFO_RETALIATION))
+        {
+            target->unit.state |= US_HOBBLED;
+            return;
+        }
+    }
 }
 
 s8 SkillEngageMeterEnabled(void)

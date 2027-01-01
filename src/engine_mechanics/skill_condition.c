@@ -536,6 +536,15 @@ s32 SkillDivineSpiritCapacity(
         charId, classId, SKILL_EFFECT_ENGAGE_METER_REDUCTION);
 }
 
+s32 SkillHobblePenalty(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId)
+{
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY);
+}
+
 s32 SkillGraspingVoidBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -671,6 +680,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[j].effectKind != SKILL_EFFECT_CONVOY_ACCESS
             && defs[j].effectKind != SKILL_EFFECT_ENGAGE_METER_REDUCTION
+            && defs[j].effectKind != SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY
             && defs[j].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[j].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[j].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
@@ -716,6 +726,7 @@ static s8 SkillGrantedBonusesValid(
             || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_CONVOY_ACCESS && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_ENGAGE_METER_REDUCTION && defs[i].bonus != 1)
+            || (kind == SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY && defs[i].bonus != SKILL_HOBBLE_PENALTY)
             || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
                 && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
             || (kind == SKILL_EFFECT_ITEM_HEAL_AURA
@@ -1502,6 +1513,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_ALLY_MOVEMENT_COST
             && defs[i].effectKind != SKILL_EFFECT_CONVOY_ACCESS
             && defs[i].effectKind != SKILL_EFFECT_ENGAGE_METER_REDUCTION
+            && defs[i].effectKind != SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY
             && defs[i].effectKind != SKILL_EFFECT_STATIONARY_HIT
             && defs[i].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[i].effectKind != SKILL_EFFECT_STAFF_HEAL_SHARE
@@ -1531,6 +1543,11 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         {
             if (defs[i].bonus < SKILL_SHARED_ITEM_HEAL_MIN_BONUS
                 || defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
+                return SKILL_CATALOG_BAD_CONFIG;
+        }
+        else if (defs[i].effectKind == SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY)
+        {
+            if (defs[i].bonus != SKILL_HOBBLE_PENALTY)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
         else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
@@ -1629,6 +1646,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
             || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
             || defs[i].effectKind == SKILL_EFFECT_CONVOY_ACCESS
+            || defs[i].effectKind == SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY
             || defs[i].effectKind == SKILL_EFFECT_ENGAGE_METER_REDUCTION
             || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             || defs[i].effectKind == SKILL_EFFECT_ALLY_MOVEMENT_COST

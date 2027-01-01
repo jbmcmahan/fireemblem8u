@@ -3763,6 +3763,48 @@ static void test_golden_lotus_preserves_damage_on_bad_input(void)
     TEST_ASSERT_EQUAL_INT(100, SkillGoldenLotusDamage(&grant, 1, &def, 1, 1, 2, 100));
 }
 
+static void test_hobble_checks_both_grant_sources_once(void)
+{
+    struct SkillDef def = { 49, SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY, 2 };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CLASS, 7, 49 },
+        { SKILL_GRANT_CHARACTER, 1, 49 },
+        { SKILL_GRANT_CHARACTER, 1, 49 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, &def, 1, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(2, SkillHobblePenalty(grants, 3, &def, 1, 1, 7));
+    TEST_ASSERT_EQUAL_INT(2, SkillHobblePenalty(grants, 3, &def, 1, 2, 7));
+    TEST_ASSERT_EQUAL_INT(2, SkillHobblePenalty(grants, 3, &def, 1, 1, 8));
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(grants, 3, &def, 1, 2, 8));
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(NULL, 3, &def, 1, 1, 7));
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(grants, 3, NULL, 1, 1, 7));
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(grants, 3, &def, 1, 1, 0));
+}
+
+static void test_hobble_rejects_malformed_definitions_and_grants(void)
+{
+    struct SkillDef def = { 49, SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY, 2 };
+    struct SkillGrant grant = { SKILL_GRANT_CLASS, 1, 49 };
+    int i;
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(NULL, 0, &def, 1, NULL, 0));
+    for (i = -1; i <= 3; i++)
+    {
+        def.bonus = i;
+        TEST_ASSERT_EQUAL_INT(i == 2 ? 2 : 0, SkillHobblePenalty(&grant, 1, &def, 1, 1, 1));
+        TEST_ASSERT_EQUAL_INT(i == 2 ? SKILL_CATALOG_OK : SKILL_CATALOG_BAD_CONFIG,
+            SkillValidateCatalog(&grant, 1, &def, 1, NULL, 0));
+    }
+    def.bonus = 2;
+    grant.ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(&grant, 1, &def, 1, 1, 1));
+    grant.ownerId = 1;
+    grant.skillId = 50;
+    TEST_ASSERT_EQUAL_INT(0, SkillHobblePenalty(&grant, 1, &def, 1, 1, 1));
+}
+
 static void test_grasping_void_uses_best_grant_and_foe_power(void)
 {
     struct SkillDef defs[] =
@@ -3818,6 +3860,8 @@ int main(void)
     RUN_TEST(test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts);
     RUN_TEST(test_diffuse_healer_uses_best_grant_and_actual_hp);
     RUN_TEST(test_diffuse_healer_rejects_invalid_catalogs);
+    RUN_TEST(test_hobble_checks_both_grant_sources_once);
+    RUN_TEST(test_hobble_rejects_malformed_definitions_and_grants);
     RUN_TEST(test_grasping_void_uses_best_grant_and_foe_power);
     RUN_TEST(test_grasping_void_rejects_invalid_catalogs);
     RUN_TEST(test_brave_assist_full_hp_boundary_and_grants);

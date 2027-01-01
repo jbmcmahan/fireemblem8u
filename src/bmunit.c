@@ -991,6 +991,7 @@ inline char* GetUnitRescueName(struct Unit* unit) {
 }
 
 void UnitKill(struct Unit* unit) {
+    SkillExpireHobble(unit);
     if (GetUnit((u8)unit->index) == unit)
     {
         SkillHistoryForget((u8)unit->index);
@@ -1027,6 +1028,7 @@ void UnitChangeFaction(struct Unit* unit, int faction) {
     }
 
     newUnit->state = newUnit->state &~ US_DROP_ITEM;
+    SkillExpireHobble(newUnit);
 
     if (newUnit->rescue)
         GetUnit(newUnit->rescue)->rescue = newUnit->index;
@@ -1177,6 +1179,7 @@ void ClearActiveFactionGrayedStates(void) {
         {
             unit->state = unit->state &~ (US_UNSELECTABLE | US_HAS_MOVED | US_HAS_MOVED_AI);
             SkillExpireGetBehindMe(unit);
+            SkillExpireHobble(unit);
         }
     }
 }

@@ -73,6 +73,7 @@ enum
     SKILL_EFFECT_ENGAGE_METER_REDUCTION,
     SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION,
     SKILL_EFFECT_TOME_FOE_POWER_PERCENT,
+    SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY,
     SKILL_EFFECT_COUNT,
 };
 
@@ -338,6 +339,13 @@ s32 SkillBackAtYouBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 damageTaken);
+
+enum { SKILL_HOBBLE_PENALTY = 2 };
+
+s32 SkillHobblePenalty(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId);
 
 s32 SkillGraspingVoidBonus(
     const struct SkillGrant * grants, s32 grantCount,

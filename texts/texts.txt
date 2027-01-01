@@ -40267,3 +40267,10 @@ Restores up to 20 HP.[.][X]
 ## MSG_ENGAGE_HELP
 Engage for 3 turns.[LF]
 Refill by fighting.[.][X]
+
+## MSG_IRON_KNIFE
+Iron Knife[.][X]
+
+## MSG_IRON_KNIFE_DESC
+A throwing knife.[LF]
+Uses sword skill.[.][X]

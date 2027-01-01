@@ -209,6 +209,7 @@ void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
         || !(gBattleHitArray[hitIndex].info & BATTLE_HIT_INFO_END))
         return;
 
+    SkillApplyHobble(&gBattleActor, &gBattleTarget, gBattleHitArray, hitIndex);
     SkillEngageAfterCombat(&gBattleActor, &gBattleTarget);
     reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
         &gBattleHitArray[hitIndex - 1], Roll1RN);
@@ -2192,7 +2193,9 @@ void BeginBattleAnimations(void) {
 
     RenderBmMap();
 
-    if (sub_8055BC4() && !BattleHasChainAttackHits()) {
+    // Sword classes lack a throwing animation for ranged knives.
+    if (sub_8055BC4() && !BattleHasChainAttackHits()
+        && !(gBattleStats.range > 1 && ((gBattleActor.weaponAttributes | gBattleTarget.weaponAttributes) & IA_KNIFE))) {
         SetBanimLinkArenaFlag(0);
         BeginAnimsOnBattleAnimations();
     } else {

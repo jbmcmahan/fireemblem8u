@@ -180,7 +180,7 @@ void PathArrowDisp_Init(u8 a) {
     ApplyPalette(gUnknown_08A0328C, 0x13);
     if (a == 0) {
         gpPathArrowProc->maxMov =
-            gActiveUnit->movBonus + gActiveUnit->pClassData->baseMov - gActionData.moveCount;
+            UNIT_MOV(gActiveUnit) - gActionData.moveCount;
         CutOffPathLength(0);
         AddPointToPathArrowProc(gActiveUnit->xPos, gActiveUnit->yPos);
         gpPathArrowProc->pathCosts[0] = gpPathArrowProc->maxMov;

@@ -257,7 +257,7 @@ enum
     US_WAIT_DEFENSE = (1 << 28),
     US_ENERGIZED = (1 << 29),
     US_GET_BEHIND_ME = (1u << 30),
-    // = (1 << 31),
+    US_HOBBLED = (1u << 31),
 
     // Helpers
     US_UNAVAILABLE = (US_DEAD | US_NOT_DEPLOYED | US_BIT16),
@@ -497,7 +497,8 @@ void UnitRemoveItem(struct Unit* unit, int slot);
 #define UNIT_MOV_BASE(aUnit) ((aUnit)->pClassData->baseMov)
 
 #define UNIT_CON(aUnit) (UNIT_CON_BASE(aUnit) + (aUnit)->conBonus)
-#define UNIT_MOV(aUnit) ((aUnit)->movBonus + UNIT_MOV_BASE(aUnit))
+int SkillAdjustedMovement(int movement, u32 state);
+#define UNIT_MOV(aUnit) SkillAdjustedMovement((aUnit)->movBonus + UNIT_MOV_BASE(aUnit), (aUnit)->state)
 
 #define UNIT_IS_GORGON_EGG(aUnit) (((aUnit)->pClassData->number == CLASS_GORGONEGG) || ((aUnit)->pClassData->number == CLASS_GORGONEGG2))
 #define UNIT_IS_PHANTOM(aUnit) ((aUnit)->pClassData->number == CLASS_PHANTOM)

@@ -613,11 +613,16 @@ void DisplayPage0(void)
         GetUnitMapResistance(gStatScreen.unit),
         UNIT_RES_MAX(gStatScreen.unit));
 
-    // displaying mov stat value
-    DrawStatWithBar(6, 13, 1,
-        UNIT_MOV_BASE(gStatScreen.unit),
-        UNIT_MOV(gStatScreen.unit),
-        UNIT_MOV_MAX(gStatScreen.unit));
+    // The bonus glyph can only show a positive delta. Show effective
+    // movement directly when a temporary penalty is in force.
+    {
+        int movement = UNIT_MOV(gStatScreen.unit);
+        int base = UNIT_MOV_BASE(gStatScreen.unit);
+
+        if (movement < base + gStatScreen.unit->movBonus)
+            base = movement;
+        DrawStatWithBar(6, 13, 1, base, movement, UNIT_MOV_MAX(gStatScreen.unit));
+    }
 
     // displaying con stat value
     DrawStatWithBar(7, 13, 3,
