@@ -264,6 +264,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillWillToWin(&gBattleActor, &gBattleTarget);
             ApplySkillCarefulAim(&gBattleActor, &gBattleTarget, BattleInitiatorMoved(actor));
             ApplySkillAirRaid(&gBattleActor, &gBattleTarget);
+            ApplySkillChaosStyle(&gBattleActor, &gBattleTarget);
             ApplySkillTrainedToKill(&gBattleActor, &gBattleTarget);
             ApplySkillWeaponInsight(&gBattleActor, &gBattleTarget);
             ApplySkillShareSpoils(&gBattleActor, &gBattleTarget);

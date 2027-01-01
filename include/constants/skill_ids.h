@@ -42,5 +42,6 @@
 #define SKILL_BACK_AT_YOU 39
 #define SKILL_BRAVE_ASSIST 40
 #define SKILL_CAREFUL_AIM 41
+#define SKILL_CHAOS_STYLE 42
 
 #endif

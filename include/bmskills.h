@@ -50,6 +50,7 @@ void ApplySkillWeaponInsight(struct BattleUnit * actor, struct BattleUnit * targ
 void ApplySkillWillToWin(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillCarefulAim(struct BattleUnit * actor, struct BattleUnit * target, s8 moved);
 void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target);
+void ApplySkillChaosStyle(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * target);
 s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUnit * target,
     const struct BattleHit * hits, s32 current, s32 damage, s8 (*roll)(int));

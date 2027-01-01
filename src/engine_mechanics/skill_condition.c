@@ -497,6 +497,19 @@ s32 SkillAlliedDefenseBonus(
         charId, classId, SKILL_EFFECT_ALLIED_LINE_DEFENSE);
 }
 
+s32 SkillChaosStyleBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 actorStyle, s32 targetStyle)
+{
+    if (!((actorStyle == SKILL_STYLE_PHYSICAL && targetStyle == SKILL_STYLE_MAGIC)
+        || (actorStyle == SKILL_STYLE_MAGIC && targetStyle == SKILL_STYLE_PHYSICAL)))
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_OPPOSITE_STYLE_SPEED);
+}
+
 s32 SkillBackAtYouBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -569,6 +582,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[j].effectKind != SKILL_EFFECT_STATIONARY_HIT
+            && defs[j].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -1387,6 +1401,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[i].effectKind != SKILL_EFFECT_STATIONARY_HIT
+            && defs[i].effectKind != SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1436,6 +1451,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_ALLIED_LINE_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_STATIONARY_HIT
+            || defs[i].effectKind == SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1506,6 +1522,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_ALLIED_LINE_DEFENSE
             || defs[i].effectKind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_STATIONARY_HIT
+            || defs[i].effectKind == SKILL_EFFECT_OPPOSITE_STYLE_SPEED
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

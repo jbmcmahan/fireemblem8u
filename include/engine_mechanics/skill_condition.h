@@ -66,6 +66,7 @@ enum
     SKILL_EFFECT_COUNTER_DAMAGE_PERCENT,
     SKILL_EFFECT_FULL_HP_CHAIN_STRIKE,
     SKILL_EFFECT_STATIONARY_HIT,
+    SKILL_EFFECT_OPPOSITE_STYLE_SPEED,
     SKILL_EFFECT_COUNT,
 };
 
@@ -341,6 +342,18 @@ s32 SkillCarefulAimBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s8 moved);
+
+enum
+{
+    SKILL_STYLE_NONE,
+    SKILL_STYLE_PHYSICAL,
+    SKILL_STYLE_MAGIC,
+};
+
+s32 SkillChaosStyleBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 actorStyle, s32 targetStyle);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

@@ -3435,6 +3435,73 @@ static void test_careful_aim_rejects_invalid_catalogs(void)
     TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 8, 7, 0));
 }
 
+static void test_chaos_style_restricts_both_styles_and_uses_strongest_grant(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_OPPOSITE_STYLE_SPEED, 3 },
+        { 52, SKILL_EFFECT_OPPOSITE_STYLE_SPEED, 5 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CLASS, 7, 52 },
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    int actor;
+    int target;
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 3, defs, 2, NULL, 0));
+    for (actor = -1; actor <= 3; actor++)
+    {
+        for (target = -1; target <= 3; target++)
+        {
+            int active = (actor == SKILL_STYLE_MAGIC && target == SKILL_STYLE_PHYSICAL)
+                || (actor == SKILL_STYLE_PHYSICAL && target == SKILL_STYLE_MAGIC);
+
+            TEST_ASSERT_EQUAL_INT(active ? 5 : 0, SkillChaosStyleBonus(grants, 3, defs, 2, 8, 7, actor, target));
+            TEST_ASSERT_EQUAL_INT(active ? 3 : 0, SkillChaosStyleBonus(grants, 3, defs, 2, 8, 1, actor, target));
+            TEST_ASSERT_EQUAL_INT(active ? 5 : 0, SkillChaosStyleBonus(grants, 3, defs, 2, 1, 7, actor, target));
+            TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 3, defs, 2, 1, 1, actor, target));
+        }
+    }
+}
+
+static void test_chaos_style_invalid_inputs(void)
+{
+    struct SkillDef defs[] =
+    {
+        { 51, SKILL_EFFECT_OPPOSITE_STYLE_SPEED, 3 },
+        { 52, SKILL_EFFECT_OPPOSITE_STYLE_SPEED, 127 },
+    };
+    struct SkillGrant grants[] =
+    {
+        { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CLASS, 7, 52 },
+    };
+    int a = SKILL_STYLE_PHYSICAL;
+    int b = SKILL_STYLE_MAGIC;
+
+    TEST_ASSERT_EQUAL_INT(127, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(NULL, 2, defs, 2, 8, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, NULL, 2, 8, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, -1, defs, 2, 8, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 0, 8, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 0, 7, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 256, a, b));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 1, defs, 2, 8, 7, a, b));
+    grants[1].source = 99;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 7, a, b));
+    grants[1].source = SKILL_GRANT_CLASS;
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 7, a, b));
+    defs[1].bonus = 5;
+    defs[1].skillId = grants[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillChaosStyleBonus(grants, 2, defs, 2, 8, 7, a, b));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3442,6 +3509,8 @@ int main(void)
     RUN_TEST(test_brave_assist_invalid_catalog_fails_closed);
     RUN_TEST(test_careful_aim_uses_strongest_bonus_when_stationary);
     RUN_TEST(test_careful_aim_rejects_invalid_catalogs);
+    RUN_TEST(test_chaos_style_restricts_both_styles_and_uses_strongest_grant);
+    RUN_TEST(test_chaos_style_invalid_inputs);
     RUN_TEST(test_air_raid_uses_strongest_passability_bonus);
     RUN_TEST(test_air_raid_rejects_invalid_catalogs);
     RUN_TEST(test_back_at_you_percentage_and_rounding);

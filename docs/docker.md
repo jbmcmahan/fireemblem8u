@@ -139,6 +139,7 @@ docker compose run --rm -e SKILL_TEST_HACK=allied-defense fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=back-at-you fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=brave-assist fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=careful-aim fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=chaos-style fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -684,6 +685,28 @@ Attack without moving, cancel and reopen the forecast, then confirm.
 Eirika's displayed Hit rises from 56 to 96 and her opening miss becomes
 a 10-damage hit. The soldier's Hit stays at 60. Repeat from (4,5) and
 move to (5,5) before attacking. Both builds give 56 Hit and a miss.
+
+#### Chaos Style
+
+`chaos-style` grants skill 42 to Eirika Lord as the Mage Knight
+stand-in. When the holder initiates a physical attack against a foe
+armed with magic, or vice versa, the holder gains 3 combat Speed and
+6 Avoid. The equipped weapon counts even outside counter range.
+Use FE8's prepared attack attributes. Light Brand and Wind Sword are
+physical at range 1 and magical at range 2. Runesword stays magical.
+An unarmed foe, a staff or Stone cannot qualify. The default catalog,
+unit layouts and saves are unchanged.
+
+For a controlled Difficult Prologue RAM test, keep Eirika at (4,5)
+with an Iron Sword and move soldier 130 to (5,5) with Fire. Give each
+181 sword and anima experience, 60 HP, 10 Strength, 5 Defense and
+5 Resistance. Set Eirika to 21 Speed, 11 Skill and 6 Luck. Set the
+soldier to 20 Speed, 8 Skill and 1 Luck. Use RNG halfwords 36133,
+12068 and 40953 before selecting Eirika. Attack, cancel and reopen
+the forecast, then fight. Compared with default, Eirika's battle
+Speed rises from 21 to 24 and Avoid from 48 to 54. The counter's
+Hit falls from 58 to 52. The follow-up leaves the foe at 40 HP
+instead of 50. Give both fighters Iron Swords for an unchanged result.
 
 ### Packed Meal and Seconds?
 

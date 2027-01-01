@@ -95,6 +95,8 @@
 #include "skill_grants_catalog_brave_assist.h"
 #elif defined(CAREFUL_AIM_TEST_HACK)
 #include "skill_grants_catalog_careful_aim.h"
+#elif defined(CHAOS_STYLE_TEST_HACK)
+#include "skill_grants_catalog_chaos_style.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1801,6 +1803,36 @@ void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target)
         UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), costs[actor->terrainId] > 0);
 
     // Preserve support, rank and other Avoid modifiers already in the battle copy.
+    actor->battleSpeed += bonus;
+    actor->battleAvoidRate += 2 * bonus;
+}
+
+static int SkillEquippedWeaponStyle(const struct BattleUnit * bu)
+{
+    // SetBattleUnitWeapon adjusts magic swords for range before disabling counters.
+    int item = bu->weaponBefore;
+    int index = GetItemIndex(item);
+
+    if (index <= ITEM_NONE || index >= ITEM_COUNT || index == ITEM_MONSTER_STONE
+        || !(bu->weaponAttributes & IA_WEAPON) || (bu->weaponAttributes & IA_STAFF)
+        || (!(item >> 8) && !(bu->weaponAttributes & IA_UNBREAKABLE)))
+        return SKILL_STYLE_NONE;
+
+    return bu->weaponAttributes & (IA_MAGIC | IA_MAGICDAMAGE) ? SKILL_STYLE_MAGIC : SKILL_STYLE_PHYSICAL;
+}
+
+void ApplySkillChaosStyle(struct BattleUnit * actor, struct BattleUnit * target)
+{
+    s32 bonus;
+
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_OPPOSITE_STYLE_SPEED) || !actor->weapon)
+        return;
+
+    bonus = SkillChaosStyleBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit),
+        SkillEquippedWeaponStyle(actor), SkillEquippedWeaponStyle(target));
+
     actor->battleSpeed += bonus;
     actor->battleAvoidRate += 2 * bonus;
 }
