@@ -65,6 +65,7 @@ enum
     SKILL_EFFECT_ALLIED_LINE_DEFENSE,
     SKILL_EFFECT_COUNTER_DAMAGE_PERCENT,
     SKILL_EFFECT_FULL_HP_CHAIN_STRIKE,
+    SKILL_EFFECT_STATIONARY_HIT,
     SKILL_EFFECT_COUNT,
 };
 
@@ -335,6 +336,11 @@ s32 SkillBraveAssistBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 curHp, s32 maxHp);
+
+s32 SkillCarefulAimBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s8 moved);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

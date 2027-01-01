@@ -93,6 +93,8 @@
 #include "skill_grants_catalog_back_at_you.h"
 #elif defined(BRAVE_ASSIST_TEST_HACK)
 #include "skill_grants_catalog_brave_assist.h"
+#elif defined(CAREFUL_AIM_TEST_HACK)
+#include "skill_grants_catalog_careful_aim.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1768,6 +1770,16 @@ s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUni
         damage += bonus;
 
     return damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
+}
+
+void ApplySkillCarefulAim(struct BattleUnit * actor, struct BattleUnit * target, s8 moved)
+{
+    if (!SkillCombatRateReady(actor, target, SKILL_EFFECT_STATIONARY_HIT))
+        return;
+
+    actor->battleHitRate += SkillCarefulAimBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&actor->unit), UNIT_CLASS_ID(&actor->unit), moved);
 }
 
 void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target)

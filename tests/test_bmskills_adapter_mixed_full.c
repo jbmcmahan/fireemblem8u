@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(41, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(68, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(70, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(68, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(41, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(70, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2160,10 +2160,45 @@ static void test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bon
     TEST_ASSERT_EQUAL_INT(19, actor.battleAttack);
 }
 
+static void test_mixed_careful_aim_stacks_with_will_to_win_once(void)
+{
+    struct BattleUnit actor = {0};
+    struct BattleUnit target = {0};
+    u16 saved = sMixedFullCritEffects[0].skillId;
+
+    ResetWorld();
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 8, 16, 0);
+    SetupUnit(130, CHARACTER_ONEILL, CLASS_SOLDIER, 5, 5, 20, 20, 0);
+    actor.unit = sUnits[2];
+    target.unit = sUnits[130];
+    actor.hpInitial = 8;
+    actor.battleHitRate = 90;
+
+    sMixedFullCritEffects[0].skillId = 0;
+    ApplySkillCarefulAim(&actor, &target, FALSE);
+    sMixedFullCritEffects[0].skillId = saved;
+    TEST_ASSERT_EQUAL_INT(90, actor.battleHitRate);
+
+    ApplySkillWillToWin(&actor, &target);
+    ApplySkillCarefulAim(&actor, &target, TRUE);
+    TEST_ASSERT_EQUAL_INT(90 + 24, actor.battleHitRate);
+    ApplySkillCarefulAim(&actor, &target, FALSE);
+    TEST_ASSERT_EQUAL_INT(90 + 24 + 50, actor.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(24, actor.battleAvoidRate);
+    TEST_ASSERT_EQUAL_INT(0, target.battleHitRate);
+    TEST_ASSERT_EQUAL_INT(50, SkillCarefulAimBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_SETH, CLASS_EIRIKA_LORD, FALSE));
+    TEST_ASSERT_EQUAL_INT(50, SkillCarefulAimBonus(
+        sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+        CHARACTER_EIRIKA, CLASS_PALADIN, FALSE));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bonus);
+    RUN_TEST(test_mixed_careful_aim_stacks_with_will_to_win_once);
     RUN_TEST(test_mixed_air_raid_uses_one_grant_and_stacks_with_will_to_win);
     RUN_TEST(test_mixed_back_at_you_uses_one_percentage);
     RUN_TEST(test_mixed_verdant_faith_and_crimson_cheer);

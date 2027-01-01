@@ -225,6 +225,26 @@ void BattleGenerateBallistaReal(struct Unit* actor, struct Unit* target) {
     BattleGenerateRealInternal(actor, target);
 }
 
+static s8 BattleInitiatorMoved(const struct Unit * actor)
+{
+    if (!actor || actor->xPos != gBattleActor.unit.xPos || actor->yPos != gBattleActor.unit.yPos)
+        return TRUE;
+
+    // AI scoring projects the attack tile before UnitBeginAction sets an origin.
+    if ((gBattleStats.config & BATTLE_CONFIG_SIMULATE) && !(actor->state & US_HIDDEN))
+        return FALSE;
+
+    if (gActionData.subjectIndex != (u8)actor->index || gActionData.moveCount)
+        return TRUE;
+
+    // Only moveCount survives a player action suspend. AI execution instead
+    // starts with zero moveCount even after moving, so compare the origin.
+    if (gBmSt.just_resumed && gActionData.suspendPointType == SUSPEND_POINT_DURINGACTION)
+        return FALSE;
+
+    return actor->xPos != gActiveUnitMoveOrigin.x || actor->yPos != gActiveUnitMoveOrigin.y;
+}
+
 void BattleGenerate(struct Unit* actor, struct Unit* target) {
     struct ChainAttackPlan chainPlan;
 
@@ -242,6 +262,7 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
             ApplySkillPartyAnimal(&gBattleActor, &gBattleTarget);
             ApplySkillVerdantFaith(&gBattleActor, &gBattleTarget);
             ApplySkillWillToWin(&gBattleActor, &gBattleTarget);
+            ApplySkillCarefulAim(&gBattleActor, &gBattleTarget, BattleInitiatorMoved(actor));
             ApplySkillAirRaid(&gBattleActor, &gBattleTarget);
             ApplySkillTrainedToKill(&gBattleActor, &gBattleTarget);
             ApplySkillWeaponInsight(&gBattleActor, &gBattleTarget);

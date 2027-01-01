@@ -3385,11 +3385,63 @@ static void test_brave_assist_invalid_catalog_fails_closed(void)
     TEST_ASSERT_EQUAL_INT(0, SkillBraveAssistBonus(grants, 2, defs, 2, 2, 6, 30, 30));
 }
 
+static void test_careful_aim_uses_strongest_bonus_when_stationary(void)
+{
+    struct SkillDef defs[] = {
+        { 51, SKILL_EFFECT_STATIONARY_HIT, 4 },
+        { 52, SKILL_EFFECT_STATIONARY_HIT, 7 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CLASS, 7, 52 }, { SKILL_GRANT_CHARACTER, 8, 51 },
+        { SKILL_GRANT_CHARACTER, 8, 51 }, { SKILL_GRANT_CLASS, 7, 51 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 2, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(7, SkillCarefulAimBonus(grants, 4, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 4, defs, 2, 8, 7, 1));
+    TEST_ASSERT_EQUAL_INT(7, SkillCarefulAimBonus(grants, 4, defs, 2, 1, 7, 0));
+    TEST_ASSERT_EQUAL_INT(4, SkillCarefulAimBonus(grants, 4, defs, 2, 8, 1, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 4, defs, 2, 1, 1, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 4, defs, 2, 8, 7, -1));
+    defs[0].bonus = 127;
+    TEST_ASSERT_EQUAL_INT(127, SkillCarefulAimBonus(grants, 4, defs, 2, 8, 7, 0));
+}
+
+static void test_careful_aim_rejects_invalid_catalogs(void)
+{
+    struct SkillDef defs[] = {
+        { 51, SKILL_EFFECT_STATIONARY_HIT, 5 },
+        { 52, SKILL_EFFECT_STATIONARY_HIT, 3 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CLASS, 7, 51 }, { SKILL_GRANT_CHARACTER, 8, 52 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(NULL, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, NULL, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 0, 7, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 8, 256, 0));
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 1, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_REF, SkillValidateCatalog(grants, 1, defs, 2, NULL, 0));
+    defs[1].bonus = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    defs[1].bonus = 1;
+    grants[1].source = 254;
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 8, 7, 0));
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_BAD_CONFIG, SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    grants[1].source = SKILL_GRANT_CHARACTER;
+    grants[1].skillId = defs[1].skillId = 51;
+    TEST_ASSERT_EQUAL_INT(0, SkillCarefulAimBonus(grants, 2, defs, 2, 8, 7, 0));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_brave_assist_full_hp_boundary_and_grants);
     RUN_TEST(test_brave_assist_invalid_catalog_fails_closed);
+    RUN_TEST(test_careful_aim_uses_strongest_bonus_when_stationary);
+    RUN_TEST(test_careful_aim_rejects_invalid_catalogs);
     RUN_TEST(test_air_raid_uses_strongest_passability_bonus);
     RUN_TEST(test_air_raid_rejects_invalid_catalogs);
     RUN_TEST(test_back_at_you_percentage_and_rounding);

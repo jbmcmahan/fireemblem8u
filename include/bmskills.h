@@ -48,6 +48,7 @@ void ApplySkillTrainedToKill(struct BattleUnit * actor, struct BattleUnit * targ
 void ApplySkillVerdantFaith(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillWeaponInsight(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillWillToWin(struct BattleUnit * actor, struct BattleUnit * target);
+void ApplySkillCarefulAim(struct BattleUnit * actor, struct BattleUnit * target, s8 moved);
 void ApplySkillAirRaid(struct BattleUnit * actor, struct BattleUnit * target);
 void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * target);
 s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUnit * target,

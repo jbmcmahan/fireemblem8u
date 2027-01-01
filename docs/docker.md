@@ -138,6 +138,7 @@ docker compose run --rm -e SKILL_TEST_HACK=air-raid fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=allied-defense fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=back-at-you fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=brave-assist fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=careful-aim fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -663,6 +664,26 @@ confirm. The forecast shows two assists at 5 damage and 80% Hit each.
 Both roll 79. The soldier drops from 59 to 54 to 49 before Eirika deals
 10, ending at 39 HP. Repeat with Seth at 29/30. Expect one assist and
 44 HP, as in `chain-attack`. The default build leaves 49 HP.
+
+#### Careful Aim
+
+`careful-aim` grants skill 41 to the Eirika Lord class as a Bow Knight
+stand-in. Initiating combat without moving grants 40 raw Hit before
+Avoid and the ordinary 100 Hit cap. The holder can use any weapon.
+Counterattacks receive no bonus. AI previews compare the planned tile
+with the live unit. Selected units use the current action's origin and
+movement cost. When resuming a player attack, the saved cost suffices.
+The default catalog stays empty. No unit or save layout changes.
+
+For a controlled Difficult Prologue test in RAM, put Eirika at (5,5)
+and soldier 130 at (6,5). Give both Iron Swords, 121 sword experience,
+60 HP, 10 Strength, 20 Speed, 5 Defense and 1 Resistance. Set Eirika
+to 2 Skill and 6 Luck and the soldier to 8 Skill and 1 Luck. Set the
+RNG halfwords to 64995, 60494 and 3055 before selecting Eirika.
+Attack without moving, cancel and reopen the forecast, then confirm.
+Eirika's displayed Hit rises from 56 to 96 and her opening miss becomes
+a 10-damage hit. The soldier's Hit stays at 60. Repeat from (4,5) and
+move to (5,5) before attacking. Both builds give 56 Hit and a miss.
 
 ### Packed Meal and Seconds?
 
