@@ -1203,9 +1203,6 @@ void BattleGenerateHitAttributes(struct BattleUnit* attacker, struct BattleUnit*
         gBattleStats.damage = 0;
 
     BattleCheckPetrify(attacker, defender);
-
-    if (gBattleStats.damage != 0)
-        attacker->nonZeroDamage = TRUE;
 }
 
 void BattleGenerateHitTriangleAttack(struct BattleUnit* attacker, struct BattleUnit* defender) {
@@ -1267,16 +1264,17 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
             if (attacker->unit.curHP < 0)
                 attacker->unit.curHP = 0;
         } else {
-            if (attacker == &gBattleTarget && defender == &gBattleActor
-                && (gBattleStats.config & (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL
-                    | BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))
-                    == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
+            if ((gBattleStats.config & (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL
+                | BATTLE_CONFIG_SIMULATE | BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA))
+                == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
                 && !gActionData.scriptedBattleHits)
             {
-                gBattleStats.damage = SkillBackAtYouDamage(defender, attacker, gBattleHitArray,
-                    gBattleHitIterator - gBattleHitArray, gBattleStats.damage, Roll1RN);
-                if (gBattleStats.damage > 0)
-                    attacker->nonZeroDamage = TRUE;
+                if (attacker == &gBattleTarget && defender == &gBattleActor)
+                    gBattleStats.damage = SkillBackAtYouDamage(defender, attacker, gBattleHitArray,
+                        gBattleHitIterator - gBattleHitArray, gBattleStats.damage, Roll1RN);
+
+                gBattleStats.damage = SkillResolveGoldenLotus(attacker, defender,
+                    gBattleHitIterator, gBattleStats.damage, Roll1RN);
             }
 
             if (gBattleStats.damage > defender->unit.curHP)
@@ -1351,6 +1349,9 @@ s8 BattleGenerateHit(struct BattleUnit* attacker, struct BattleUnit* defender) {
     BattleGenerateHitTriangleAttack(attacker, defender);
     BattleGenerateHitAttributes(attacker, defender);
     BattleGenerateHitEffects(attacker, defender);
+
+    if (gBattleStats.damage != 0)
+        attacker->nonZeroDamage = TRUE;
 
     if (attacker->unit.curHP == 0 || defender->unit.curHP == 0) {
         attacker->wexpMultiplier++;

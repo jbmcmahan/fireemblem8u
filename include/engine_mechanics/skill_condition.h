@@ -71,6 +71,7 @@ enum
     SKILL_EFFECT_CONVOY_ACCESS,
     SKILL_EFFECT_STAFF_HEAL_SHARE,
     SKILL_EFFECT_ENGAGE_METER_REDUCTION,
+    SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION,
     SKILL_EFFECT_COUNT,
 };
 
@@ -379,6 +380,11 @@ s32 SkillDiffuseHealerAmount(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 hpGain);
+
+s32 SkillGoldenLotusDamage(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 damage);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

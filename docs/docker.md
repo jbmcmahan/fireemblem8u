@@ -144,6 +144,7 @@ docker compose run --rm -e SKILL_TEST_HACK=clear-the-way fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=convoy fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=diffuse-healer fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=divine-spirit fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=golden-lotus fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -816,6 +817,30 @@ suspend slot with a tag, saved time and block checksum. It stores the
 with missing, stale or invalid records starts with full meters. The
 disabled catalog leaves the records untouched. Ordinary saves need no
 migration. Check allocation before combining with another SRAM hack.
+
+#### Golden Lotus
+
+`golden-lotus` grants skill 47 to Eirika Lord as the Avenir stand-in.
+Each damaging physical strike against a holder has a Skill% chance to
+halve its damage, rounded down. Make one roll per eligible strike in
+real map combat, including counters, follow-ups and Brave strikes.
+Apply it after critical damage and Back at You, before the HP cap.
+Misses, blocked hits, Devil recoil, chain attacks, Silencer, magic,
+Stone and HP-halving effects never roll. Forecasts and AI simulations
+keep ordinary damage. Default grants and save formats are unchanged.
+
+For a controlled Difficult Prologue RAM check, move red unit 130
+to (5,5), updating the unit map too. Give it Eirika Lord and change
+Eirika at (4,5) to Ephraim Lord. Set both units to 60/60 HP, 10
+Strength, 16 Skill, 20 Speed, 5 Defense, 5 Resistance, 6 Luck and
+a Constitution bonus of 16. Give each one Iron Sword with 20 uses
+and 121 sword experience. Before selection set the three RNG words
+to (27334, 2300, 47669). Attack, cancel the forecast and reopen it.
+Both forecasts show 10 damage each. On confirmation the holder rolls
+15 and takes 5 instead of 10, ending at 55 HP. Eirika ends at 50 HP
+in both builds. With RNG (41579, 34821, 34971) the holder rolls 16
+and both units end at 50 HP. Restore the red unit’s original class
+to remove the roll entirely.
 
 ### Packed Meal and Seconds?
 

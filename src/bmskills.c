@@ -106,6 +106,8 @@
 #include "skill_grants_catalog_diffuse_healer.h"
 #elif defined(DIVINE_SPIRIT_TEST_HACK)
 #include "skill_grants_catalog_divine_spirit.h"
+#elif defined(GOLDEN_LOTUS_TEST_HACK)
+#include "skill_grants_catalog_golden_lotus.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1827,7 +1829,8 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         return FALSE;
 
     // During hit resolution only the battle copies have taken damage.
-    if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT)
+    if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
+        || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
 
@@ -1924,6 +1927,40 @@ static int SkillEquippedWeaponStyle(const struct BattleUnit * bu)
         return SKILL_STYLE_NONE;
 
     return bu->weaponAttributes & (IA_MAGIC | IA_MAGICDAMAGE) ? SKILL_STYLE_MAGIC : SKILL_STYLE_PHYSICAL;
+}
+
+s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int))
+{
+    s8 counter;
+    s32 reduced;
+    int chance;
+
+    if (!hit || !roll || damage <= 0 || damage > BATTLE_MAX_DAMAGE
+        || (hit->info & BATTLE_HIT_INFO_END)
+        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_GREATSHLD
+            | BATTLE_HIT_ATTR_SILENCER | BATTLE_HIT_ATTR_CHAIN | BATTLE_HIT_ATTR_DEVIL
+            | BATTLE_HIT_ATTR_HPHALVE | BATTLE_HIT_ATTR_PETRIFY)))
+        return damage;
+
+    // Validate map identities in their original roles, even on a counter.
+    counter = (hit->info & BATTLE_HIT_INFO_RETALIATION) != 0;
+    if (!SkillCombatRateReady(counter ? defender : attacker, counter ? attacker : defender,
+            SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION)
+        || (counter && !attacker->canCounter) || defender->unit.skl <= 0
+        || !attacker->weapon || SkillEquippedWeaponStyle(attacker) != SKILL_STYLE_PHYSICAL
+        || GetItemIndex(attacker->weapon) != GetItemIndex(attacker->weaponBefore)
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
+        return damage;
+
+    reduced = SkillGoldenLotusDamage(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&defender->unit), UNIT_CLASS_ID(&defender->unit), damage);
+    chance = defender->unit.skl;
+    if (reduced < damage && roll(chance > 100 ? 100 : chance))
+        return reduced;
+
+    return damage;
 }
 
 void ApplySkillChaosStyle(struct BattleUnit * actor, struct BattleUnit * target)

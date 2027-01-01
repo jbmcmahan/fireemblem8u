@@ -61,6 +61,8 @@ int SkillEngageTurns(const struct Unit * unit);
 s8 SkillTryEngage(struct Unit * unit);
 void SkillEngageStartPlayerPhase(void);
 void SkillEngageAfterCombat(const struct BattleUnit * actor, const struct BattleUnit * target);
+s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s8 (*roll)(int));
 s8 SkillUnitHasConvoy(const struct Unit * unit);
 s32 SkillUnitBraveAssistBonus(struct Unit * helper);
 enum { SKILL_ROSTER_MAX_SLOTS = 62 };
