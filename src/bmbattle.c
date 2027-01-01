@@ -1298,8 +1298,26 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
                 == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
                 && !gActionData.scriptedBattleHits)
             {
+                int defense = (gBattleHitIterator->attributes & BATTLE_HIT_ATTR_PIERCE)
+                    ? 0 : gBattleStats.defense;
+                int attack = gBattleStats.attack;
+
+                if (gBattleStats.damage < BATTLE_MAX_DAMAGE)
+                {
+                    attack = SkillSandstormAttack(attacker, defender, gBattleHitIterator,
+                        attack, defense, Roll1RN);
+                    if (attack > gBattleStats.attack)
+                    {
+                        int damage = attack - defense;
+
+                        if (gBattleHitIterator->attributes & BATTLE_HIT_ATTR_CRIT)
+                            damage *= 3;
+                        gBattleStats.damage = damage > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : damage;
+                    }
+                }
+
                 gBattleStats.damage = SkillLunaDamage(attacker, defender, gBattleHitIterator,
-                    gBattleStats.damage, gBattleStats.attack, gBattleStats.defense, Roll1RN);
+                    gBattleStats.damage, attack, defense, Roll1RN);
 
                 if (attacker == &gBattleTarget && defender == &gBattleActor)
                     gBattleStats.damage = SkillBackAtYouDamage(defender, attacker, gBattleHitArray,

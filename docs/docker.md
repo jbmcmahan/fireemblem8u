@@ -156,6 +156,7 @@ docker compose run --rm -e SKILL_TEST_HACK=pincer-attack fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pivot fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=reforge fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=run-through fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=sandstorm fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1062,6 +1063,19 @@ on resume.
 Difficult Prologue RAM check. Put a Soldier at (5,5) on plains next to
 Eirika at (4,5). Attack with an Iron Sword using Run Thru. Eirika should
 finish at (6,5). Ordinary Attack leaves her at (4,5).
+
+#### Sandstorm
+
+`sandstorm` grants skill 59 to Eirika Lord for testing. On a physical
+strike, roll the attacker's Skill percent to replace the Power contribution
+with 150 percent of Defense, rounded down. Keep weapon and terrain effects.
+Roll only when the substitution can increase damage. Resolve before Luna.
+Forecasting does not roll.
+
+Difficult Prologue RAM check. Give Eirika an Iron Sword, 10 Power, 11
+Defense and 16 Skill against a Soldier with 6 Defense. With the initial RNG
+halfwords 11514, 24051, 26066 expect 15 damage. With 35203, 30905, 27933
+expect 9.
 
 ### Packed Meal and Seconds?
 

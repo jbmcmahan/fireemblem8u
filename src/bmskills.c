@@ -130,6 +130,8 @@
 #include "skill_grants_catalog_reforge.h"
 #elif defined(RUN_THROUGH_TEST_HACK)
 #include "skill_grants_catalog_run_through.h"
+#elif defined(SANDSTORM_TEST_HACK)
+#include "skill_grants_catalog_sandstorm.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1877,6 +1879,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         || kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
         || kind == SKILL_EFFECT_MERCILESS
         || kind == SKILL_EFFECT_PINCER_ATTACK
+        || kind == SKILL_EFFECT_SANDSTORM
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -3384,4 +3387,34 @@ void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit *
 
     if (ally && UNIT_FACTION(ally) == UNIT_FACTION(&actor->unit))
         actor->weaponAttributes |= BATTLE_WEAPON_PINCER;
+}
+
+s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 attack, s32 defense, s8 (*roll)(int))
+{
+    s32 percent;
+    s32 upgraded;
+    int chance;
+
+    if (!roll || attack < 0 || attack > 0x7FFF || defense < 0 || defense > 0x7FFF
+        || !SkillPowerStrikeReady(attacker, defender, hit, 0, SKILL_EFFECT_SANDSTORM)
+        || SkillEquippedWeaponStyle(attacker) != SKILL_STYLE_PHYSICAL
+        || GetItemIndex(attacker->weapon) != GetItemIndex(attacker->weaponBefore)
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE
+        || attacker->unit.pow < 0 || attacker->unit.def <= 0)
+        return attack;
+
+    percent = SkillUnitClassBonus(&attacker->unit, SKILL_EFFECT_SANDSTORM);
+    if (percent <= 0)
+        return attack;
+
+    // Keep weapon might, triangle, effectiveness and other attack modifiers.
+    // Neither a weaker substitution nor a hit still blocked takes a roll.
+    upgraded = attack - attacker->unit.pow + attacker->unit.def * (100 + percent) / 100;
+    chance = attacker->unit.skl;
+    if (upgraded > attack && upgraded > defense && upgraded <= 0x7FFF
+        && roll(chance > 100 ? 100 : chance))
+        return upgraded;
+
+    return attack;
 }

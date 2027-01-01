@@ -128,5 +128,7 @@ s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 *
 
 void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target);
 void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit * target);
+s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 attack, s32 defense, s8 (*roll)(int));
 
 #endif

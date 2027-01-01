@@ -59,5 +59,6 @@
 #define SKILL_PIVOT 56
 #define SKILL_REFORGE 57
 #define SKILL_RUN_THROUGH 58
+#define SKILL_SANDSTORM 59
 
 #endif

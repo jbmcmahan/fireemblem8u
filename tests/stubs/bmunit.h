@@ -28,6 +28,8 @@ struct Unit
     s8 maxHP;
     s8 curHP;
     s8 pow;
+    s8 def;
+    s8 res;
     s8 skl;
     s8 lck;
     u16 items[5];
