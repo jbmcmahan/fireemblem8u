@@ -1659,7 +1659,7 @@ u8 SupplyUsability(const struct MenuItemDef * def, int number)
             break;
     }
 
-    if (gActiveUnit->pCharacterData->number == pid)
+    if (gActiveUnit->pCharacterData->number == pid || SkillUnitHasConvoy(gActiveUnit))
     {
         return MENU_ENABLED;
     }

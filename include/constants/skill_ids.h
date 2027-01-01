@@ -44,5 +44,6 @@
 #define SKILL_CAREFUL_AIM 41
 #define SKILL_CHAOS_STYLE 42
 #define SKILL_CLEAR_THE_WAY 43
+#define SKILL_CONVOY 44
 
 #endif

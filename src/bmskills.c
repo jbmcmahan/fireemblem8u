@@ -99,6 +99,8 @@
 #include "skill_grants_catalog_chaos_style.h"
 #elif defined(CLEAR_THE_WAY_TEST_HACK)
 #include "skill_grants_catalog_clear_the_way.h"
+#elif defined(CONVOY_TEST_HACK)
+#include "skill_grants_catalog_convoy.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -2282,6 +2284,23 @@ static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
         || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
         return FALSE;
     return TRUE;
+}
+
+s8 SkillUnitHasConvoy(const struct Unit * unit)
+{
+    // A selected unit may be hidden while its menu is open after moving.
+    if (SKILL_CATALOG_DEFS_COUNT == 0 || !unit || unit != gActiveUnit
+        || gActiveUnitId != (u8)unit->index || gPlaySt.faction != FACTION_BLUE
+        || (gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        || UNIT_FACTION(unit) != FACTION_BLUE || !SkillMapDeploymentValid((u8)unit->index)
+        || GetUnit((u8)unit->index) != unit || !SkillValidMapUnit(unit)
+        || unit->curHP <= 0 || (unit->state & US_UNSELECTABLE)
+        || UNIT_CLASS_ID(unit) == CLASS_PHANTOM || !SkillPositionOnMap(unit)
+        || !SkillPairCatalogValid())
+        return FALSE;
+
+    return SkillHasConvoy(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit));
 }
 
 s32 SkillUnitBraveAssistBonus(struct Unit * helper)

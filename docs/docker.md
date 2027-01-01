@@ -141,6 +141,7 @@ docker compose run --rm -e SKILL_TEST_HACK=brave-assist fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=careful-aim fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=chaos-style fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=clear-the-way fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=convoy fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -728,6 +729,27 @@ entering (5,5) spends all 5 movement points. With Clear the Way, the
 path passes through Seth and reaches (7,5) with 2 points left.
 Cancel, reselect and Wait at (7,5) for a total cost of 3.
 Repeat with Seth at his original (4,4). Both builds now stop at (5,5).
+
+#### Convoy
+
+`convoy` gives skill 44 to the male Paladin class (`CLASS_PALADIN`)
+as the Enchanter stand-in. Seth can open Supply on his own, even
+after moving. Adjacent allies gain no access from the holder.
+The route lord and nearby allies keep their ordinary access.
+The native chapter and Phantom restrictions, Give and Take commands,
+five inventory slots, 100 convoy slots and trading rules still apply.
+The default catalog, unit layouts and save formats are unchanged.
+
+In Chapter 2, move Seth at least two tiles away from Eirika. Only the
+enabled build should offer Supply. Give his Steel Sword, take it back
+and check the remaining uses. Repeat with a Vulnerary. Next to Eirika,
+both builds should offer Supply.
+
+In an unmodified Difficult Prologue, walk Seth from (4,4) to (3,4).
+Both builds hide Supply. For a controlled RAM check on the same map,
+set `gPlaySt.chapterIndex` to 2 before selecting Seth. Repeat the move.
+Only the enabled build adds Supply between Item and Wait. Leave Seth
+at (4,4) next to Eirika at (4,5) for the native access control.
 
 ### Packed Meal and Seconds?
 

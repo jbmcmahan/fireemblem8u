@@ -3552,6 +3552,66 @@ static void test_clear_the_way_preserves_cost_for_invalid_grants_and_amounts(voi
     }
 }
 
+static void test_convoy_grants_access_once_to_its_holder(void)
+{
+    const struct SkillDef defs[] = {
+        { 91, SKILL_EFFECT_CONVOY_ACCESS, 1 },
+        { 92, SKILL_EFFECT_CONVOY_ACCESS, 1 },
+        { 93, SKILL_EFFECT_FULL_HP_CHAIN_STRIKE, 1 },
+    };
+    const struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, 1, 91 },
+        { SKILL_GRANT_CLASS, 2, 91 },
+        { SKILL_GRANT_CHARACTER, 1, 92 },
+        { SKILL_GRANT_CHARACTER, 3, 93 },
+    };
+
+    TEST_ASSERT_EQUAL_INT(44, SKILL_CONVOY);
+    TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateCatalog(grants, 4, defs, 3, NULL, 0));
+    TEST_ASSERT_EQUAL_INT(1, SkillHasConvoy(grants, 4, defs, 3, 1, 2));
+    TEST_ASSERT_EQUAL_INT(1, SkillHasConvoy(grants, 4, defs, 3, 1, 1));
+    TEST_ASSERT_EQUAL_INT(1, SkillHasConvoy(grants, 4, defs, 3, 2, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 4, defs, 3, 3, 1));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 4, defs, 3, 0, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 4, defs, 3, 1, 256));
+}
+
+static void test_convoy_rejects_invalid_definitions_and_references(void)
+{
+    struct SkillDef defs[] = {
+        { 91, SKILL_EFFECT_CONVOY_ACCESS, 1 },
+        { 92, SKILL_EFFECT_CONVOY_ACCESS, 1 },
+    };
+    struct SkillGrant grants[] = {
+        { SKILL_GRANT_CHARACTER, 1, 91 },
+        { SKILL_GRANT_CLASS, 2, 92 },
+    };
+    int i;
+
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(NULL, 2, defs, 2, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, NULL, 2, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 1, defs, 2, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 1, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, -1, defs, 2, 1, 2));
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 0, 1, 2));
+    for (i = -1; i <= 2; ++i)
+    {
+        defs[1].bonus = i;
+        TEST_ASSERT_EQUAL_INT(i == 1, SkillHasConvoy(grants, 2, defs, 2, 1, 2));
+        TEST_ASSERT_EQUAL_INT(i == 1 ? SKILL_CATALOG_OK : SKILL_CATALOG_BAD_CONFIG,
+            SkillValidateCatalog(grants, 2, defs, 2, NULL, 0));
+    }
+    defs[1].bonus = 1;
+    grants[1].source = 99;
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 2, 1, 2));
+    grants[1].source = SKILL_GRANT_CLASS;
+    grants[1].ownerId = 0;
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 2, 1, 2));
+    grants[1].ownerId = 2;
+    defs[1].skillId = grants[1].skillId = 91;
+    TEST_ASSERT_EQUAL_INT(0, SkillHasConvoy(grants, 2, defs, 2, 1, 2));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -3563,6 +3623,8 @@ int main(void)
     RUN_TEST(test_careful_aim_rejects_invalid_catalogs);
     RUN_TEST(test_chaos_style_restricts_both_styles_and_uses_strongest_grant);
     RUN_TEST(test_chaos_style_invalid_inputs);
+    RUN_TEST(test_convoy_grants_access_once_to_its_holder);
+    RUN_TEST(test_convoy_rejects_invalid_definitions_and_references);
     RUN_TEST(test_air_raid_uses_strongest_passability_bonus);
     RUN_TEST(test_air_raid_rejects_invalid_catalogs);
     RUN_TEST(test_back_at_you_percentage_and_rounding);

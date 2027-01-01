@@ -54,6 +54,7 @@ void ApplySkillChaosStyle(struct BattleUnit * actor, struct BattleUnit * target)
 void ApplySkillAlliedDefense(struct BattleUnit * actor, struct BattleUnit * target);
 s32 SkillBackAtYouDamage(const struct BattleUnit * actor, const struct BattleUnit * target,
     const struct BattleHit * hits, s32 current, s32 damage, s8 (*roll)(int));
+s8 SkillUnitHasConvoy(const struct Unit * unit);
 s32 SkillUnitBraveAssistBonus(struct Unit * helper);
 enum { SKILL_ROSTER_MAX_SLOTS = 62 };
 s32 SkillCollectClearTheWayHolders(const struct Unit * mover, u8 * ids, s32 capacity);

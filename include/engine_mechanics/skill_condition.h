@@ -68,6 +68,7 @@ enum
     SKILL_EFFECT_STATIONARY_HIT,
     SKILL_EFFECT_OPPOSITE_STYLE_SPEED,
     SKILL_EFFECT_ALLY_MOVEMENT_COST,
+    SKILL_EFFECT_CONVOY_ACCESS,
     SKILL_EFFECT_COUNT,
 };
 
@@ -361,6 +362,11 @@ s32 SkillClearTheWayCost(
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 distance, s32 baseCost);
 s32 SkillClearTheWayTerrainCost(s32 distance, s32 baseCost);
+
+s8 SkillHasConvoy(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId);
 
 s32 SkillOpponentCrit(
     const struct SkillGrant * grants, s32 grantCount,

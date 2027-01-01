@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(43, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(44, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(74, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(76, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(43, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(74, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(44, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(76, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2246,6 +2246,27 @@ static void test_mixed_clear_the_way_character_and_class_grants_do_not_stack(voi
     TEST_ASSERT_EQUAL_INT(1, SkillMovementCostAt(&sUnits[2], 5, 5, 5));
 }
 
+static void test_mixed_convoy_is_personal_and_checks_the_whole_catalog(void)
+{
+    u16 saved = sMixedFullGrants[SKILL_MIXED_FULL_GRANTS_COUNT - 1].ownerId;
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 4, 4, 13, 30, US_HIDDEN);
+    gActiveUnit = &sUnits[1];
+    gActiveUnitId = 1;
+    TEST_ASSERT_TRUE(SkillUnitHasConvoy(gActiveUnit));
+    sCharacterData[1].number = CHARACTER_FRANZ;
+    TEST_ASSERT_TRUE(SkillUnitHasConvoy(gActiveUnit));
+    sClassData[1].number = CLASS_CAVALIER;
+    TEST_ASSERT_FALSE(SkillUnitHasConvoy(gActiveUnit));
+    sCharacterData[1].number = CHARACTER_SETH;
+    TEST_ASSERT_TRUE(SkillUnitHasConvoy(gActiveUnit));
+    sMixedFullGrants[SKILL_MIXED_FULL_GRANTS_COUNT - 1].ownerId = 0;
+    TEST_ASSERT_FALSE(SkillUnitHasConvoy(gActiveUnit));
+    sMixedFullGrants[SKILL_MIXED_FULL_GRANTS_COUNT - 1].ownerId = saved;
+    TEST_ASSERT_TRUE(SkillUnitHasConvoy(gActiveUnit));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2253,6 +2274,7 @@ int main(void)
     RUN_TEST(test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bonus);
     RUN_TEST(test_mixed_careful_aim_stacks_with_will_to_win_once);
     RUN_TEST(test_mixed_chaos_style_stacks_with_air_raid_once);
+    RUN_TEST(test_mixed_convoy_is_personal_and_checks_the_whole_catalog);
     RUN_TEST(test_mixed_air_raid_uses_one_grant_and_stacks_with_will_to_win);
     RUN_TEST(test_mixed_back_at_you_uses_one_percentage);
     RUN_TEST(test_mixed_verdant_faith_and_crimson_cheer);
