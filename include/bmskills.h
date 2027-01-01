@@ -115,6 +115,9 @@ s32 SkillStaffRangeBonus(struct Unit *unit, u16 item);
 s32 SkillStaffEffectiveMaxRange(struct Unit *unit, u16 item);
 
 s8 SkillUnitHasPass(const struct Unit * unit);
+struct Vec2;
+s8 SkillCanUseMoveCommand(struct Unit * actor, u8 kind);
+s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 ** terrain, struct Vec2 * dest);
 
 // Reserved on the battle copy only. Remains valid when the forecast has
 // consumed the last use or simulated a lethal opening hit.

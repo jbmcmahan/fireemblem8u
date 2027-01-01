@@ -153,6 +153,7 @@ docker compose run --rm -e SKILL_TEST_HACK=merciless fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=no-distractions fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pass fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pincer-attack fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=pivot fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1022,6 +1023,16 @@ rounds before generating chain strikes.
 Difficult Prologue RAM check. Put Eirika at (4,5), a Soldier at (5,5) and
 Seth at (6,5). Give the combatants Iron Swords, equal Speed and enough HP to
 survive. Expect two Eirika strikes. Move Seth to (5,4) for one.
+
+#### Pivot
+
+`pivot` grants skill 56 to Eirika Lord for testing. Pivot moves the user two
+tiles through an adjacent same-faction ally. The far tile must be free and
+traversable. The ally keeps its action. The command consumes the user's
+action and uses action ID 0x23.
+
+Difficult Prologue RAM check. Select Eirika at (4,5) and Pivot through Seth
+at (4,4) to (4,3). Occupy (4,3) to disable this target.
 
 ### Packed Meal and Seconds?
 

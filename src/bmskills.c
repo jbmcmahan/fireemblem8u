@@ -124,6 +124,8 @@
 #include "skill_grants_catalog_pass.h"
 #elif defined(PINCER_ATTACK_TEST_HACK)
 #include "skill_grants_catalog_pincer_attack.h"
+#elif defined(PIVOT_TEST_HACK)
+#include "skill_grants_catalog_pivot.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3226,6 +3228,58 @@ s8 SkillUnitHasPass(const struct Unit * unit)
 {
     return SKILL_CATALOG_DEFS_COUNT != 0 && SkillIsMapMover(unit)
         && SkillUnitClassBonus(unit, SKILL_EFFECT_PASS) != 0;
+}
+
+static s8 SkillCanStandAt(struct Unit * unit, u8 ** terrain, int x, int y)
+{
+    const s8 * costs;
+    int tile;
+
+    if (x < 0 || y < 0 || x >= gBmMapSize.x || y >= gBmMapSize.y || !terrain || !terrain[y]
+        || !gBmMapUnit || !gBmMapUnit[y] || !gBmMapHidden || !gBmMapHidden[y]
+        || (gBmMapHidden[y][x] & HIDDEN_BIT_UNIT))
+        return FALSE;
+
+    tile = terrain[y][x];
+    costs = GetUnitMovementCost(unit);
+    return costs && tile > TERRAIN_NONE && tile < TERRAIN_COUNT && costs[tile] > 0;
+}
+
+s8 SkillCanUseMoveCommand(struct Unit * actor, u8 kind)
+{
+    return SKILL_CATALOG_DEFS_COUNT != 0 && SkillIsMapMover(actor)
+        && gActiveUnit == actor && (!gActiveUnitId || gActiveUnitId == (u8)actor->index)
+        && gPlaySt.faction == FACTION_BLUE && UNIT_FACTION(actor) == FACTION_BLUE
+        && !(actor->state & (US_CANTOING | US_UNSELECTABLE | US_IN_BALLISTA))
+        && SkillUnitClassBonus(actor, kind) != 0;
+}
+
+s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 ** terrain, struct Vec2 * dest)
+{
+    int dx, dy, x, y;
+
+    if (!dest || !SkillCanUseMoveCommand(actor, kind)
+        || !target || !SkillMapDeploymentValid((u8)target->index)
+        || GetUnit((u8)target->index) != target || !SkillAllyOnMap(target, (u8)target->index)
+        || (target->state & US_BIT9) || gBmMapUnit[target->yPos][target->xPos] != (u8)target->index)
+        return FALSE;
+
+    dx = target->xPos - actor->xPos;
+    dy = target->yPos - actor->yPos;
+    if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) != 1)
+        return FALSE;
+
+    if (kind != SKILL_EFFECT_PIVOT || UNIT_FACTION(target) != UNIT_FACTION(actor))
+        return FALSE;
+
+    x = target->xPos + dx;
+    y = target->yPos + dy;
+    if (!SkillCanStandAt(actor, terrain, x, y) || gBmMapUnit[y][x])
+        return FALSE;
+
+    dest->x = x;
+    dest->y = y;
+    return TRUE;
 }
 
 void ApplySkillNoDistractions(struct BattleUnit * actor, const struct BattleUnit * target)

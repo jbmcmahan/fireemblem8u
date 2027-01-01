@@ -3413,6 +3413,9 @@
 #define MSG_IRON_KNIFE 0x0D4F
 #define MSG_IRON_KNIFE_DESC 0x0D50
 
-#define MSG_COUNT 0x0D51
+#define MSG_PIVOT 0x0D51
+#define MSG_PIVOT_HELP 0x0D52
+
+#define MSG_COUNT 0x0D53
 
 #endif /* MSG_H */

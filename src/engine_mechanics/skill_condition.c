@@ -292,6 +292,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value == 1;
     case SKILL_EFFECT_PINCER_ATTACK:
         return value == 1;
+    case SKILL_EFFECT_PIVOT:
+        return value == 1;
     default:
         return 1;
     }

@@ -14,6 +14,7 @@
 #include "bmitem.h"
 #include "bmidoten.h"
 #include "bmskills.h"
+#include "engine_mechanics/skill_condition.h"
 #include "uiutils.h"
 #include "bksel.h"
 #include "bmbattle.h"
@@ -193,30 +194,101 @@ u8 sub_8022734(void) {
 // The menu has already drawn its rows by the time onInit runs.
 void UnitActionMenu_Init(struct MenuProc * menu)
 {
+    int i;
     int last = menu->itemCount - 1;
     struct MenuItemProc * wait;
-    struct MenuItemProc * engage;
     u16 * bg;
     int y;
 
-    if (last < 1)
+    for (i = 0; i < last; i++)
+        if (menu->menuItems[i]->def->onSelected == EffectWait)
+            break;
+    if (i >= last)
         return;
 
-    wait = menu->menuItems[last - 1];
-    engage = menu->menuItems[last];
-    if (engage->def->onSelected != EngageCommandEffect || wait->def->onSelected != EffectWait)
-        return;
-
-    menu->menuItems[last - 1] = engage;
-    menu->menuItems[last] = wait;
-    y = wait->yTile;
-    wait->yTile = engage->yTile;
-    engage->yTile = y;
-
+    wait = menu->menuItems[i];
     bg = BG_GetMapBuffer(menu->frontBg);
-    PutText(&engage->text, bg + TILEMAP_INDEX(engage->xTile, engage->yTile));
-    PutText(&wait->text, bg + TILEMAP_INDEX(wait->xTile, wait->yTile));
+    y = wait->yTile;
+    for (; i < last; i++)
+    {
+        struct MenuItemProc * item = menu->menuItems[i + 1];
+        int next = item->yTile;
+
+        menu->menuItems[i] = item;
+        item->yTile = y;
+        PutText(&item->text, bg + TILEMAP_INDEX(item->xTile, y));
+        y = next;
+    }
+
+    menu->menuItems[last] = wait;
+    wait->yTile = y;
+    PutText(&wait->text, bg + TILEMAP_INDEX(wait->xTile, y));
     SyncMenuBgs(menu);
+}
+
+static int MakeRepositionTargets(u8 kind)
+{
+    static const s8 offsets[4][2] = { { 0, -1 }, { -1, 0 }, { 1, 0 }, { 0, 1 } };
+    int i;
+    struct Vec2 dest;
+
+    if (!SkillCanUseMoveCommand(gActiveUnit, kind))
+        return 0;
+
+    InitTargets(gActiveUnit->xPos, gActiveUnit->yPos);
+    for (i = 0; i < 4; i++)
+    {
+        int x = gActiveUnit->xPos + offsets[i][0];
+        int y = gActiveUnit->yPos + offsets[i][1];
+        int id;
+
+        if (x < 0 || y < 0 || x >= gBmMapSize.x || y >= gBmMapSize.y)
+            continue;
+
+        id = gBmMapUnit[y][x];
+        if (id && SkillMoveDestination(gActiveUnit, GetUnit(id), kind, gBmMapTerrain, &dest))
+            AddTarget(x, y, id, kind);
+    }
+
+    return GetSelectTargetCount();
+}
+
+static u8 RepositionSwitchIn(ProcPtr proc, struct SelectTarget * target)
+{
+    ChangeActiveUnitFacing(target->x, target->y);
+    return 0;
+}
+
+static u8 RepositionSelect(ProcPtr proc, struct SelectTarget * target)
+{
+    struct Vec2 dest;
+
+    if (!SkillMoveDestination(gActiveUnit, GetUnit((u8)target->uid), target->extra, gBmMapTerrain, &dest))
+        return 0;
+
+    gActionData.targetIndex = target->uid;
+    gActionData.unitActionType = UNIT_ACTION_PIVOT;
+    return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
+}
+
+static struct SelectInfo CONST_DATA sRepositionSelection =
+{
+    .onSwitchIn = RepositionSwitchIn,
+    .onSelect = RepositionSelect,
+    .onCancel = GenericSelection_BackToUM,
+};
+
+u8 PivotUsability(const struct MenuItemDef * def, int number)
+{
+    return MakeRepositionTargets(SKILL_EFFECT_PIVOT) ? MENU_ENABLED : MENU_NOTSHOWN;
+}
+
+u8 PivotEffect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    if (!MakeRepositionTargets(SKILL_EFFECT_PIVOT))
+        return MENU_ACT_SND6B;
+    NewTargetSelection(&sRepositionSelection);
+    return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
 }
 
 u8 EngageCommandUsability(const struct MenuItemDef * def, int number)

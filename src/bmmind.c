@@ -24,6 +24,8 @@
 #include "mapanim.h"
 
 #include "bmmind.h"
+#include "bmskills.h"
+#include "engine_mechanics/skill_condition.h"
 
 #include "constants/items.h"
 #include "constants/terrains.h"
@@ -103,6 +105,52 @@ void LoadRNStateFromActionStruct(void) {
     return;
 }
 
+static struct ProcCmd CONST_DATA sRepositionProc[] =
+{
+    PROC_WHILE(MuExistsActive),
+    PROC_CALL(EndAllMus),
+    PROC_CALL(RefreshEntityBmMaps),
+    PROC_CALL(RefreshUnitSprites),
+    PROC_END,
+};
+
+static void MoveWithSkill(struct Unit * unit, int x, int y)
+{
+    struct MuProc * mu = StartMu(unit);
+
+    if (mu)
+    {
+        int dir = GetFacingDirection(unit->xPos, unit->yPos, x, y);
+
+        HideUnitSprite(unit);
+        gWorkingMovementScript[0] = MOVE_CMD_MOVE_BASE + dir;
+        gWorkingMovementScript[1] = MOVE_CMD_MOVE_BASE + dir;
+        gWorkingMovementScript[2] = MOVE_CMD_HALT;
+        SetMuMoveScript(mu, gWorkingMovementScript);
+    }
+
+    unit->xPos = x;
+    unit->yPos = y;
+    UnitFinalizeMovement(unit);
+}
+
+static s8 ActionReposition(ProcPtr proc, u8 kind)
+{
+    struct Vec2 dest;
+    struct Unit * target = GetUnit(gActionData.targetIndex);
+
+    if (!SkillMoveDestination(gActiveUnit, target, kind, gBmMapTerrain, &dest))
+        return TRUE;
+
+    EndAllMus();
+    MoveWithSkill(gActiveUnit, dest.x, dest.y);
+    gActionData.xMove = dest.x;
+    gActionData.yMove = dest.y;
+    gActiveUnit->state |= US_HAS_MOVED;
+    Proc_StartBlocking(sRepositionProc, proc);
+    return FALSE;
+}
+
 //! FE8U = 0x0803200C
 u32 ApplyUnitAction(ProcPtr proc) {
     gActiveUnit = GetUnit(gActionData.subjectIndex);
@@ -123,6 +171,9 @@ u32 ApplyUnitAction(ProcPtr proc) {
         case UNIT_ACTION_TRAPPED:
             gActiveUnit->state |= US_HAS_MOVED;
             return 1;
+
+        case UNIT_ACTION_PIVOT:
+            return ActionReposition(proc, SKILL_EFFECT_PIVOT);
 
         case UNIT_ACTION_RESCUE:
             return ActionRescue(proc);

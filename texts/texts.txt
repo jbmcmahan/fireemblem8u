@@ -40274,3 +40274,10 @@ Iron Knife[.][X]
 ## MSG_IRON_KNIFE_DESC
 A throwing knife.[LF]
 Uses sword skill.[.][X]
+
+## MSG_PIVOT
+Pivot[.][X]
+
+## MSG_PIVOT_HELP
+Move to the far side[LF]
+of an adjacent ally.[.][X]

@@ -18,6 +18,8 @@ u8 MapMenu_DangerZone_UnusedEffect(void);
 u8 sub_8022724(void);
 u8 sub_8022734(void);
 void UnitActionMenu_Init(struct MenuProc * menu);
+u8 PivotUsability(const struct MenuItemDef * def, int number);
+u8 PivotEffect(struct MenuProc * menu, struct MenuItemProc * item);
 u8 EngageCommandUsability(const struct MenuItemDef * def, int number);
 int EngageCommandDraw(struct MenuProc * menu, struct MenuItemProc * item);
 u8 EngageCommandEffect(struct MenuProc * menu, struct MenuItemProc * item);
