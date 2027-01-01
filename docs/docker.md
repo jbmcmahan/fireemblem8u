@@ -157,6 +157,7 @@ docker compose run --rm -e SKILL_TEST_HACK=pivot fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=reforge fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=run-through fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=sandstorm fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=self-healing fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1076,6 +1077,19 @@ Difficult Prologue RAM check. Give Eirika an Iron Sword, 10 Power, 11
 Defense and 16 Skill against a Soldier with 6 Defense. With the initial RNG
 halfwords 11514, 24051, 26066 expect 15 damage. With 35203, 30905, 27933
 expect 9.
+
+#### Self-Healing
+
+`self-healing` grants skill 60 to Eirika Lord for testing. Add the caster as
+an eligible recipient of Heal, Mend, Recover and Physic. Fortify and Latona
+can also include the caster. A direct self-heal can trigger Diffuse Healer.
+Calculate shares from the actual direct gains before spreading any HP. A
+self cast uses one map actor. Staff range displays and AI include the
+caster.
+
+Difficult Prologue RAM check. Give Eirika 10/60 HP, 10 Power, staff rank 251
+and a four-use Heal. With Seth at full HP, target herself to reach 30 HP
+with three uses left. With the skill off she cannot select herself.
 
 ### Packed Meal and Seconds?
 

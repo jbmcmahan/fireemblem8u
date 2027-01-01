@@ -204,6 +204,7 @@ void BattleApplyWeaponTriangleEffect(struct BattleUnit* actor, struct BattleUnit
 void BattleInitTargetCanCounter(void);
 void InitObstacleBattleUnit(void);
 void UpdateObstacleFromBattle(struct BattleUnit* bu);
+s8 BattleIsSelfHeal(void);
 void BeginBattleAnimations(void);
 int GetSoloAnimPreconfType(struct Unit* unit);
 int GetBattleAnimPreconfType(void);

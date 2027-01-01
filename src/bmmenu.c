@@ -1608,18 +1608,18 @@ u8 StaffCommandEffect(struct MenuProc* menu, struct MenuItemProc* menuItem) {
 
 int StaffCommandRange(struct MenuProc* menu, struct MenuItemProc* menuItem) {
     int reach = 0;
-    s8 bigPersonality = SkillUnitHasBigPersonality(gActiveUnit);
+    s8 useStaffIntervals = SkillUnitHasBigPersonality(gActiveUnit)
+        || SkillUnitClassBonus(gActiveUnit, SKILL_EFFECT_SELF_HEALING);
 
-    if (!bigPersonality) {
+    if (!useStaffIntervals) {
         reach = GetUnitItemUseReachBits(gActiveUnit, -1);
     }
 
     BmMapFill(gBmMapMovement, -1);
     BmMapFill(gBmMapRange, 0);
 
-    // Big Personality holders show the union of every usable staff's
-    // effective reach; the reach-bit summary cannot tell Heal from Physic.
-    if (bigPersonality) {
+    // The reach bits cannot represent item-specific bonuses or a self cast.
+    if (useStaffIntervals) {
         GenerateUnitStaffReachRange(gActiveUnit, gActiveUnit->xPos, gActiveUnit->yPos, -1, 1);
     } else {
         GenerateUnitStandingReachRange(gActiveUnit, reach);
@@ -1670,9 +1670,10 @@ int StaffItemSelect_TextDraw(struct MenuProc* menu, struct MenuItemProc* menuIte
 
 int StaffItemSelect_OnHover(struct MenuProc* menu, struct MenuItemProc* menuItem) {
     int reach = 0;
-    s8 bigPersonality = SkillUnitHasBigPersonality(gActiveUnit);
+    s8 useStaffIntervals = SkillUnitHasBigPersonality(gActiveUnit)
+        || SkillUnitClassBonus(gActiveUnit, SKILL_EFFECT_SELF_HEALING);
 
-    if (!bigPersonality) {
+    if (!useStaffIntervals) {
         reach = GetUnitItemUseReachBits(gActiveUnit, menuItem->itemNumber);
     }
 
@@ -1681,9 +1682,8 @@ int StaffItemSelect_OnHover(struct MenuProc* menu, struct MenuItemProc* menuItem
     BmMapFill(gBmMapMovement, -1);
     BmMapFill(gBmMapRange, 0);
 
-    // Per-hover staff reach: Big Personality holders use the hovered staff's
-    // effective range; everyone else keeps the vanilla reach bits.
-    if (bigPersonality) {
+    // The hovered staff can have different minimum and maximum ranges.
+    if (useStaffIntervals) {
         GenerateUnitStaffReachRange(gActiveUnit, gActiveUnit->xPos, gActiveUnit->yPos, menuItem->itemNumber, 1);
     } else {
         GenerateUnitStandingReachRange(gActiveUnit, reach);

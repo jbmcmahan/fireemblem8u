@@ -2254,6 +2254,12 @@ static s8 BattleHasChainAttackHits(void) {
     return FALSE;
 }
 
+s8 BattleIsSelfHeal(void)
+{
+    return gBattleActor.hasItemEffectTarget && (gBattleActor.weaponAttributes & IA_STAFF)
+        && gBattleActor.unit.index == gBattleTarget.unit.index && gBattleHitArray[0].hpChange < 0;
+}
+
 void BeginBattleAnimations(void) {
     BG_Fill(gBG2TilemapBuffer, 0);
     BG_EnableSyncByMask(1 << 2);
@@ -2264,7 +2270,7 @@ void BeginBattleAnimations(void) {
     RenderBmMap();
 
     // Sword classes lack a throwing animation for ranged knives.
-    if (sub_8055BC4() && !BattleHasChainAttackHits()
+    if (!BattleIsSelfHeal() && sub_8055BC4() && !BattleHasChainAttackHits()
         && !(gBattleStats.range > 1 && ((gBattleActor.weaponAttributes | gBattleTarget.weaponAttributes) & IA_KNIFE))) {
         SetBanimLinkArenaFlag(0);
         BeginAnimsOnBattleAnimations();

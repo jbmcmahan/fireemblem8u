@@ -60,6 +60,16 @@ void StartLightRuneAnim2(ProcPtr, int, int);
 // minefx.s
 void StartMineAnim(ProcPtr, int, int);
 
+static void FinishStaffHealing(const u8 gains[0x100])
+{
+    // Item resolution writes the battle copy back after animations. Keep the
+    // caster's direct gain before calculating any shares from other allies.
+    if (gains[gActionData.subjectIndex])
+        gBattleActor.unit.curHP = GetUnit(gActionData.subjectIndex)->curHP;
+
+    SkillApplyDiffuseHealer(&gBattleActor, gains);
+}
+
 void ExecStandardHeal(ProcPtr proc) {
     u8 gains[0x100] = {0};
     int amount;
@@ -80,7 +90,7 @@ void ExecStandardHeal(ProcPtr proc) {
 
     gBattleTarget.unit.curHP = GetUnitCurrentHp(GetUnit(gActionData.targetIndex));
     gains[gActionData.targetIndex] = gBattleTarget.unit.curHP - gBattleTarget.hpInitial;
-    SkillApplyDiffuseHealer(&gBattleActor, gains);
+    FinishStaffHealing(gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();
@@ -362,6 +372,9 @@ void ExecFortify(ProcPtr proc) {
 
     maxRange = SkillStaffEffectiveMaxRange(caster, caster->items[gActionData.itemSlotIndex]);
     recipientCount = 0;
+    if (SkillCanSelfHeal(caster, ITEM_STAFF_FORTIFY))
+        recipients[recipientCount++] = (u8)caster->index;
+
     for (iy = gBmMapSize.y - 1; iy >= 0; iy--) {
         for (ix = gBmMapSize.x - 1; ix >= 0; ix--) {
             struct Unit * unit;
@@ -399,7 +412,7 @@ void ExecFortify(ProcPtr proc) {
         gains[(u8)target->index] = target->curHP - before;
     }
 
-    SkillApplyDiffuseHealer(&gBattleActor, gains);
+    FinishStaffHealing(gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();
@@ -505,7 +518,7 @@ void ExecLatona(ProcPtr proc) {
         gains[(u8)target->index] = target->curHP - before;
     }
 
-    SkillApplyDiffuseHealer(&gBattleActor, gains);
+    FinishStaffHealing(gains);
 
     BattleApplyItemEffect(proc);
     BeginBattleAnimations();

@@ -866,6 +866,9 @@ static s32 CollectStaffRangeIntervals(struct Unit* unit, int itemSlot, s8 requir
             (u8)GetItemEncodedRange(item), bonus, GetUnitMagBy2Range(unit),
             &minRange, &maxRange);
 
+        if (SkillCanSelfHeal(unit, item))
+            minRange = 0;
+
         intervalCount = SkillStaffRangeAddInterval(
             intervals, intervalCount, capacity, minRange, maxRange);
     }
@@ -900,7 +903,7 @@ void GenerateUnitCompleteStaffRange(struct Unit* unit)
     struct SkillStaffRangeInterval intervals[UNIT_ITEM_COUNT];
     s32 intervalCount = 0;
 
-    if (SkillUnitHasBigPersonality(unit))
+    if (SkillUnitHasBigPersonality(unit) || SkillUnitClassBonus(unit, SKILL_EFFECT_SELF_HEALING))
         intervalCount = CollectStaffRangeIntervals(unit, -1, 0, intervals, UNIT_ITEM_COUNT);
 
     #define FOR_EACH_IN_MOVEMENT_RANGE(block) \

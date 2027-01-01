@@ -132,6 +132,8 @@
 #include "skill_grants_catalog_run_through.h"
 #elif defined(SANDSTORM_TEST_HACK)
 #include "skill_grants_catalog_sandstorm.h"
+#elif defined(SELF_HEALING_TEST_HACK)
+#include "skill_grants_catalog_self_healing.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1629,12 +1631,23 @@ void SkillApplyDiffuseHealer(struct BattleUnit * caster, const u8 gains[0x100])
         struct Unit * holder;
         s32 share;
 
-        if (!gains[id] || !SkillMapDeploymentValid(id) || id == (u8)live->index
+        if (!gains[id] || !SkillMapDeploymentValid(id)
             || !SkillGetBehindMeUnitsAllied(id, live->index))
             continue;
 
         holder = GetUnit(id);
-        if (!SkillAllyOnMap(holder, id) || gains[id] >= holder->curHP || holder->curHP > GetUnitMaxHp(holder))
+        // An active caster can be hidden. Only a direct self-heal can
+        // supply a gain for the caster, never another holder's share.
+        if (holder == live)
+        {
+            if (!SkillUnitClassBonus(live, SKILL_EFFECT_SELF_HEALING) || caster->hpInitial <= 0
+                || caster->unit.curHP - caster->hpInitial != gains[id])
+                continue;
+        }
+        else if (!SkillAllyOnMap(holder, id))
+            continue;
+
+        if (gains[id] >= holder->curHP || holder->curHP > GetUnitMaxHp(holder))
             continue;
 
         share = SkillDiffuseHealerAmount(
@@ -3417,4 +3430,25 @@ s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct Battle
         return upgraded;
 
     return attack;
+}
+
+static s8 SkillValidSupportUnit(struct Unit * unit)
+{
+    return unit && unit->curHP > 0
+        && !(gBmSt.gameStateBits & (BM_FLAG_LINKARENA | BM_FLAG_PREPSCREEN))
+        && SkillMapDeploymentValid((u8)unit->index) && SkillValidMapUnit(unit)
+        && GetUnit((u8)unit->index) == unit && SkillPositionOnMap(unit) && gBmMapUnit
+        && SkillCombatantPresent(unit, TRUE, unit->curHP);
+}
+
+s8 SkillCanSelfHeal(struct Unit * unit, u16 item)
+{
+    int id = GetItemIndex(item);
+
+    if (id != ITEM_STAFF_HEAL && id != ITEM_STAFF_MEND && id != ITEM_STAFF_RECOVER
+        && id != ITEM_STAFF_PHYSIC && id != ITEM_STAFF_FORTIFY && id != ITEM_STAFF_LATONA)
+        return FALSE;
+
+    return SkillUnitClassBonus(unit, SKILL_EFFECT_SELF_HEALING)
+        && SkillValidSupportUnit(unit) && unit->curHP < GetUnitMaxHp(unit);
 }

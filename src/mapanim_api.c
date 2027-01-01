@@ -67,6 +67,9 @@ void SetBattleAnimFacing(int maActor, int maOpponent, int facing)
 void SetupBattleMOVEUNITs(void)
 {
     int maFacing = GetSpellAssocFacing(gManimSt.actor[0].bu->weaponBefore);
+    if (gManimSt.actorCount == 1 && maFacing == MA_FACING_OPPONENT)
+        maFacing = MA_FACING_DEFAULT;
+
     sub_807B4D0();
 
     switch (gManimSt.actorCount) {
@@ -256,7 +259,7 @@ void BeginBattleMapAnims(void)
 
 void SetupMapAnimSpellData(struct BattleUnit* actor, struct BattleUnit* target, struct BattleHit* hit)
 {
-    gManimSt.actorCount = GetSpellAssocCharCount(actor->weaponBefore);
+    gManimSt.actorCount = BattleIsSelfHeal() ? 1 : GetSpellAssocCharCount(actor->weaponBefore);
     gManimSt.pCurrentRound    = hit;
     gManimSt.specialProcScr   = GetSpellAssocMapAnimProcScript(actor->weaponBefore);
 }

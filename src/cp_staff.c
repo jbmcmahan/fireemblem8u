@@ -172,6 +172,19 @@ s32 AiStaffOriginScoreComponent(s32 x, s32 y, void * context) {
         - (int)gBmMapOther[y][x] / 8;
 }
 
+// A self cast can stay on the current tile. Preserve the normal AI healing
+// threshold and give an equally injured ally priority.
+static s8 AiStaffShouldSelfHeal(int itemIdx, int lowestHpPerc)
+{
+    if (!SkillCanSelfHeal(gActiveUnit, gActiveUnit->items[itemIdx])
+        || (gAiState.flags & AI_FLAG_BERSERKED)
+        || (!gAiState.unk7C && !(gActiveUnit->aiFlags & AI_UNIT_FLAG_0))
+        || gBmMapMovement[gActiveUnit->yPos][gActiveUnit->xPos] >= MAP_MOVEMENT_MAX)
+        return FALSE;
+
+    return Div(gActiveUnit->curHP * 100, GetUnitMaxHp(gActiveUnit)) <= lowestHpPerc;
+}
+
 //! FE8U = 0x0803FBB8
 void AiStaffHealMendRecover(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
     int ix;
@@ -191,6 +204,14 @@ void AiStaffHealMendRecover(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
 
     if (gAiState.unk7C != 0) {
         lowestHpPerc = gAiState.unk7C;
+    }
+
+    if (AiStaffShouldSelfHeal(itemIdx, lowestHpPerc))
+    {
+        xDecision = gActiveUnit->xPos;
+        yDecision = gActiveUnit->yPos;
+        targetId = gActiveUnitId;
+        lowestHpPerc = Div(gActiveUnit->curHP * 100, GetUnitMaxHp(gActiveUnit));
     }
 
     {
@@ -271,6 +292,14 @@ void AiStaffPhysicRescue(int itemIdx, s8 (*isEnemy)(struct Unit* unit)) {
 
     if (gAiState.unk7C != 0) {
         lowestHpPerc = gAiState.unk7C;
+    }
+
+    if (AiStaffShouldSelfHeal(itemIdx, lowestHpPerc))
+    {
+        xDecision = gActiveUnit->xPos;
+        yDecision = gActiveUnit->yPos;
+        targetId = gActiveUnitId;
+        lowestHpPerc = Div(gActiveUnit->curHP * 100, GetUnitMaxHp(gActiveUnit));
     }
 
     for (i = 1; i < 0xC0; i++) {

@@ -131,4 +131,6 @@ void ApplySkillPincerAttack(struct BattleUnit * actor, const struct BattleUnit *
 s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct BattleUnit * defender,
     const struct BattleHit * hit, s32 attack, s32 defense, s8 (*roll)(int));
 
+s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
+
 #endif

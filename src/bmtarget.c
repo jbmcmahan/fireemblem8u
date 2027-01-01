@@ -930,6 +930,13 @@ void TryAddUnitToHealTargetList(struct Unit* unit) {
     return;
 }
 
+// The active caster can be absent from the occupancy map during selection.
+static void AddSelfHealTarget(struct Unit * unit, u16 item)
+{
+    if (GetSelectTargetCount() < MAX_TARGET_LIST_COUNT && SkillCanSelfHeal(unit, item))
+        AddTarget(unit->xPos, unit->yPos, unit->index, 0);
+}
+
 void MakeTargetListForAdjacentHeal(struct Unit* unit) {
     int x = unit->xPos;
     int y = unit->yPos;
@@ -941,14 +948,12 @@ void MakeTargetListForAdjacentHeal(struct Unit* unit) {
 
     BmMapFill(gBmMapRange, 0);
 
+    AddSelfHealTarget(unit, ITEM_STAFF_HEAL);
     range = SkillStaffEffectiveMaxRange(unit, ITEM_STAFF_HEAL);
 
-    if (range <= 1) {
-        ForEachAdjacentUnit(x, y, TryAddUnitToHealTargetList);
-    } else {
-        MapAddInBoundedRange(x, y, 1, range);
-        ForEachUnitInRange(TryAddUnitToHealTargetList);
-    }
+    // ForEachAdjacentUnit would reinitialize the list and lose the caster.
+    MapAddInBoundedRange(x, y, 1, range);
+    ForEachUnitInRange(TryAddUnitToHealTargetList);
 
     return;
 }
@@ -964,6 +969,7 @@ void MakeTargetListForRangedHeal(struct Unit* unit) {
 
     BmMapFill(gBmMapRange, 0);
 
+    AddSelfHealTarget(unit, ITEM_STAFF_PHYSIC);
     range = SkillStaffEffectiveMaxRange(gSubjectUnit, ITEM_STAFF_PHYSIC);
 
     MapAddInRange(x, y, range, 1);
@@ -1255,7 +1261,7 @@ void MakeTargetListForLatona(struct Unit* unit) {
             continue;
         }
 
-        if (other == unit) {
+        if (other == unit && !SkillCanSelfHeal(unit, ITEM_STAFF_LATONA)) {
             continue;
         }
 
