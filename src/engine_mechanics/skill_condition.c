@@ -501,6 +501,18 @@ s32 SkillBackAtYouBonus(
     return damageTaken * percent / 100;
 }
 
+s32 SkillBraveAssistBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 curHp, s32 maxHp)
+{
+    if (curHp <= 0 || curHp > 127 || curHp != maxHp)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_FULL_HP_CHAIN_STRIKE);
+}
+
 static enum SkillCatalogError SkillValidateGrantReferences(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount)
@@ -543,6 +555,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             && defs[j].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
             && defs[j].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
+            && defs[j].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -576,6 +589,7 @@ static s8 SkillGrantedBonusesValid(
             continue;
         if (defs[i].skillId == 0 || defs[i].bonus < minimum
             || (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT && defs[i].bonus > 100)
+            || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_SHARED_ITEM_HEAL
                 && defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
             || (kind == SKILL_EFFECT_ITEM_HEAL_AURA
@@ -1358,6 +1372,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_IMPASSABLE_TERRAIN_SPEED
             && defs[i].effectKind != SKILL_EFFECT_ALLIED_LINE_DEFENSE
             && defs[i].effectKind != SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
+            && defs[i].effectKind != SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1378,7 +1393,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
                 || defs[i].bonus > SKILL_SHARED_ITEM_HEAL_MAX_BONUS)
                 return SKILL_CATALOG_BAD_CONFIG;
         }
-        else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT)
+        else if (defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
+            || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE)
         {
             if (defs[i].bonus != 1)
                 return SKILL_CATALOG_BAD_CONFIG;
@@ -1464,6 +1480,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_NEARBY_HIT_AVOID
             || defs[i].effectKind == SKILL_EFFECT_FOE_CRIT_AURA
             || defs[i].effectKind == SKILL_EFFECT_MEAL_REPLACEMENT
+            || defs[i].effectKind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE
             || defs[i].effectKind == SKILL_EFFECT_ADJACENT_ALLY_TRADEOFF
             || defs[i].effectKind == SKILL_EFFECT_RECENT_OPPONENT_HIT
             || defs[i].effectKind == SKILL_EFFECT_MALE_FOE_AVOID

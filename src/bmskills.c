@@ -91,6 +91,8 @@
 #include "skill_grants_catalog_allied_defense.h"
 #elif defined(BACK_AT_YOU_TEST_HACK)
 #include "skill_grants_catalog_back_at_you.h"
+#elif defined(BRAVE_ASSIST_TEST_HACK)
+#include "skill_grants_catalog_brave_assist.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -2236,6 +2238,19 @@ static s8 SkillPairAttackWeaponEligible(const struct BattleUnit * bu)
         || GetItemWeaponEffect(item) == WPN_EFFECT_HPHALVE)
         return FALSE;
     return TRUE;
+}
+
+s32 SkillUnitBraveAssistBonus(struct Unit * helper)
+{
+    // The chain planner has already checked Backup, reach and availability.
+    if (SKILL_CATALOG_DEFS_COUNT == 0 || !helper || !SkillMapDeploymentValid((u8)helper->index)
+        || GetUnit((u8)helper->index) != helper || !SkillValidMapUnit(helper)
+        || !SkillPairCatalogValid())
+        return 0;
+
+    return SkillBraveAssistBonus(
+        sSkillGrants, SKILL_CATALOG_GRANTS_COUNT, sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(helper), UNIT_CLASS_ID(helper), helper->curHP, GetUnitMaxHp(helper));
 }
 
 void ApplySkillMovedToTears(struct BattleUnit * actor, s32 helperCount)

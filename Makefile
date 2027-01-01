@@ -136,10 +136,12 @@ else ifeq ($(SKILL_TEST_HACK),allied-defense)
 CPPFLAGS += -DALLIED_DEFENSE_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),back-at-you)
 CPPFLAGS += -DBACK_AT_YOU_TEST_HACK
+else ifeq ($(SKILL_TEST_HACK),brave-assist)
+CPPFLAGS += -DBRAVE_ASSIST_TEST_HACK
 else ifeq ($(SKILL_TEST_HACK),)
 else ifeq ($(SKILL_TEST_HACK),0)
 else
-$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, or back-at-you)
+$(error Unsupported SKILL_TEST_HACK value '$(SKILL_TEST_HACK)': expected unset, 0, 1, curious-dance, admiration, alabaster-duty, aspiring-hero, big-personality, blinding-flash, charmer, contemplative, crimson-cheer, disarming-sigh, divinely-inspiring, energized, expertise, fair-fight, fairy-tale-folk, fell-protection, generosity, get-behind-me, gentle-flower, knightly-escort, make-a-killing, meditation, chain-attack, moved-to-tears, not-quite, party-animal, racket-of-solm, packed-meal, seconds, self-improver, share-spoils, single-minded, stunning-smile, trained-to-kill, verdant-faith, weapon-insight, will-to-win, air-raid, allied-defense, back-at-you, or brave-assist)
 endif
 ASFLAGS  := -mcpu=arm7tdmi -mthumb-interwork -I include
 
@@ -445,8 +447,8 @@ FORCE_HOST_TEST:
 $(TEST_BUILD)/%: $(TEST_DIR)/%.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
-$(TEST_BUILD)/test_bmchain: $(TEST_DIR)/test_bmchain.c src/bmchain.c $(UNITY_SRC) FORCE_HOST_TEST | $(TEST_BUILD)
-	$(HOSTCC) $(HOSTCFLAGS) -DCHAIN_ATTACK_TEST_HACK $(TEST_INCLUDES) $< src/bmchain.c $(UNITY_SRC) -o $@
+$(TEST_BUILD)/test_bmchain: $(TEST_DIR)/test_bmchain.c src/bmchain.c src/bmskills.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DCHAIN_ATTACK_TEST_HACK $(TEST_INCLUDES) $< src/bmchain.c src/bmskills.c $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter: $(TEST_DIR)/test_bmskills_adapter.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DCURIOUS_DANCE_TEST_HACK -I $(TEST_DIR)/stubs $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
@@ -543,6 +545,9 @@ $(TEST_BUILD)/test_bmskills_adapter_allied_defense: $(TEST_DIR)/test_bmskills_ad
 
 $(TEST_BUILD)/test_bmskills_adapter_back_at_you: $(TEST_DIR)/test_bmskills_adapter_back_at_you.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DBACK_AT_YOU_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
+
+$(TEST_BUILD)/test_bmskills_adapter_brave_assist: $(TEST_DIR)/test_bmskills_adapter_brave_assist.c src/bmchain.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
+	$(HOSTCC) $(HOSTCFLAGS) -DBRAVE_ASSIST_TEST_HACK $(TEST_INCLUDES) $< src/bmchain.c $(UNITY_SRC) $(MECHANICS_SRCS) -o $@
 
 $(TEST_BUILD)/test_bmskills_adapter_meditation: $(TEST_DIR)/test_bmskills_adapter_meditation.c $(UNITY_SRC) $(MECHANICS_SRCS) FORCE_HOST_TEST | $(TEST_BUILD)
 	$(HOSTCC) $(HOSTCFLAGS) -DMEDITATION_TEST_HACK $(TEST_INCLUDES) $< $(UNITY_SRC) $(MECHANICS_SRCS) -o $@

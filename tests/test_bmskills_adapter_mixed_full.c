@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(39, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(66, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(68, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(39, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(66, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(40, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(68, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2136,9 +2136,34 @@ static void test_mixed_back_at_you_uses_one_percentage(void)
         CHARACTER_SETH, CLASS_PALADIN, 10));
 }
 
+static void test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bonus(void)
+{
+    struct BattleUnit actor = {0};
+
+    ResetWorld();
+    SetupUnit(1, CHARACTER_SETH, CLASS_PALADIN, 6, 5, 30, 30, 0);
+    SetupUnit(2, CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, 4, 5, 30, 30, 0);
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitBraveAssistBonus(&sUnits[1]));
+    TEST_ASSERT_EQUAL_INT(0, SkillUnitBraveAssistBonus(&sUnits[2]));
+    sCharacterData[1].number = CHARACTER_FRANZ;
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitBraveAssistBonus(&sUnits[1]));
+    sCharacterData[1].number = CHARACTER_SETH;
+    sClassData[1].number = CLASS_CAVALIER;
+    TEST_ASSERT_EQUAL_INT(1, SkillUnitBraveAssistBonus(&sUnits[1]));
+
+    actor.unit = sUnits[2];
+    actor.weaponBefore = actor.weapon = 0x1800 | ITEM_SWORD_IRON;
+    actor.weaponAttributes = IA_WEAPON;
+    actor.canCounter = TRUE;
+    actor.battleAttack = 15;
+    ApplySkillMovedToTears(&actor, 2);
+    TEST_ASSERT_EQUAL_INT(19, actor.battleAttack);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_mixed_brave_assist_grants_one_repeat_and_one_moved_to_tears_bonus);
     RUN_TEST(test_mixed_air_raid_uses_one_grant_and_stacks_with_will_to_win);
     RUN_TEST(test_mixed_back_at_you_uses_one_percentage);
     RUN_TEST(test_mixed_verdant_faith_and_crimson_cheer);

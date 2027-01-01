@@ -40,5 +40,6 @@
 #define SKILL_AIR_RAID 37
 #define SKILL_ALLIED_DEFENSE 38
 #define SKILL_BACK_AT_YOU 39
+#define SKILL_BRAVE_ASSIST 40
 
 #endif

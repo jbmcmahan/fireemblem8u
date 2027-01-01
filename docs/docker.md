@@ -137,6 +137,7 @@ docker compose run --rm -e SKILL_TEST_HACK=will-to-win fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=air-raid fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=allied-defense fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=back-at-you fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=brave-assist fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -637,6 +638,32 @@ menu. The defender’s activation roll of 15 adds 5 damage after taking
 46882 for a roll of 16 and 50 HP in both ROMs. Keeping the soldier's
 original class also disables the effect.
 
+#### Brave Assist
+
+`brave-assist` enables the same Paladin Backup table as `chain-attack`
+and grants skill 40 to that class as a stand-in for Hero. It leaves
+Moved to Tears off. A helper at exactly its effective maximum HP makes
+a second chain strike immediately after its first. Each strike gets
+its own 80% roll and map animation. A first miss permits a second roll.
+A lethal strike stops combat. The helper spends no action or weapon uses.
+
+The plan counts strikes, so repeated deployment IDs consume separate
+slots in the existing seven-record hit buffer. Ordinary attacks, counters,
+follow-ups and END take priority. With only one slot left the helper
+still contributes its first strike. In a combined catalog Moved to Tears
+applies once regardless of the strike count. Forecast and AI simulation
+assume chain hits through the first lethal strike and use no rolls.
+Unit and save layouts are unchanged.
+
+For a controlled Difficult Prologue RAM check, use the `hit` setup in
+the chain attack playtest below. Give Seth 30/30 HP and set the three
+16-bit RN seeds to 51221, 45427 and 10619. Have Eirika attack from (4,5)
+against the soldier at (5,5) with Seth at (6,5). Cancel, reopen and
+confirm. The forecast shows two assists at 5 damage and 80% Hit each.
+Both roll 79. The soldier drops from 59 to 54 to 49 before Eirika deals
+10, ending at 39 HP. Repeat with Seth at 29/30. Expect one assist and
+44 HP, as in `chain-attack`. The default build leaves 49 HP.
+
 ### Packed Meal and Seconds?
 
 `ITEM_PACKED_MEAL` (0xCE) is a one-use map recovery item. It heals up
@@ -709,7 +736,7 @@ weapon. Already-acted helpers are allowed. The initiator and target are
 validated against live roster identity and deployment data; a selected or
 projected actor tile is supported for forecast and AI use.
 
-Each admitted helper gets one separate `BattleHit` with an 80% hit check
+Each admitted strike gets one separate `BattleHit` with an 80% hit check
 in real combat and no critical hit. Damage is `max(1, floor(target maxHP /
 10))`, capped to the target's remaining HP. A miss still counts as
 participation. Simulation assumes hits and consumes no rolls. Helpers
@@ -720,7 +747,7 @@ HP-change or MISS presentation before the ordinary swings.
 
 `BATTLE_HIT_MAX` remains 7 including END. Planning reserves ordinary
 attacks, armed counters, Brave strikes, and possible follow-ups before
-admitting at most five helpers; it never enlarges the hit buffer or
+admitting at most five assists; it never enlarges the hit buffer or
 truncates vanilla rounds. If there is no space, there is no assist and no
 Moved to Tears bonus. Forecasts and AI simulations use the same
 deterministic plan, while real combat resolves the helper rolls in order.

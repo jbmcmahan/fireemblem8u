@@ -1,6 +1,7 @@
 #include "global.h"
 
 #include "bmchain.h"
+#include "bmskills.h"
 #include "bmbattle.h"
 #include "bmunit.h"
 #include "bmitem.h"
@@ -9,10 +10,11 @@
 #include "constants/classes.h"
 #include "constants/items.h"
 
-#define CHAIN_MAX_HELPERS 5
+#define CHAIN_MAX_STRIKES 5
 #define CHAIN_ORDINARY_SLOTS (BATTLE_HIT_MAX - 1)
 
-#if defined(CHAIN_ATTACK_TEST_HACK) || defined(MOVED_TO_TEARS_TEST_HACK) || defined(MIXED_FULL_TEST_HACK)
+#if defined(CHAIN_ATTACK_TEST_HACK) || defined(MOVED_TO_TEARS_TEST_HACK) \
+    || defined(BRAVE_ASSIST_TEST_HACK) || defined(MIXED_FULL_TEST_HACK)
 static CONST_DATA u8 sChainBackupClasses[] = { CLASS_PALADIN };
 #define CHAIN_BACKUP_CLASS_COUNT 1
 #else
@@ -232,8 +234,8 @@ static s32 ChainAttackGetCapacity(const struct BattleUnit * actor, const struct 
     reserved = CHAIN_ORDINARY_SLOTS - reserved;
     if (reserved < 0)
         return 0;
-    if (reserved > CHAIN_MAX_HELPERS)
-        return CHAIN_MAX_HELPERS;
+    if (reserved > CHAIN_MAX_STRIKES)
+        return CHAIN_MAX_STRIKES;
     return reserved;
 }
 
@@ -331,7 +333,7 @@ void BuildChainAttackPlan(struct ChainAttackPlan * plan,
 
     plan->count = 0;
     plan->damage = 0;
-    for (i = 0; i < CHAIN_MAX_HELPERS; i++)
+    for (i = 0; i < CHAIN_MAX_STRIKES; i++)
         plan->helpers[i] = 0;
 
     if (CHAIN_BACKUP_CLASS_COUNT == 0 || scripted
@@ -390,6 +392,14 @@ void BuildChainAttackPlan(struct ChainAttackPlan * plan,
         }
         plan->helpers[plan->count] = helperId;
         plan->count++;
+
+        // Reserve the normal assist first. Its repeat needs a separate hit
+        // record and roll, and must never displace an ordinary round or END.
+        if (plan->count < capacity && SkillUnitBraveAssistBonus(helper))
+        {
+            plan->helpers[plan->count] = helperId;
+            plan->count++;
+        }
     }
 }
 
@@ -401,7 +411,7 @@ s32 ResolveChainAttacks(const struct ChainAttackPlan * plan,
     s32 i;
 
     if (plan == NULL || actor == NULL || target == NULL || hits == NULL
-        || plan->count < 1 || plan->count > CHAIN_MAX_HELPERS
+        || plan->count < 1 || plan->count > CHAIN_MAX_STRIKES
         || capacity < plan->count || plan->damage == 0
         || target->unit.curHP <= 0 || (!simulate && roll == NULL)
         || plan->damage > BATTLE_MAX_DAMAGE)

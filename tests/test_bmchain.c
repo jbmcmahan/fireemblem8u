@@ -15,12 +15,10 @@
 #include "constants/items.h"
 
 /* Reuse the artificial world, but replace its default item/range policy. */
-#define GetUnitEquippedWeapon FixtureEquipped
 #define GetItemMaxRange FixtureMaxRange
 #define GetItemEncodedRange FixtureRange
 #define GetItemWeaponEffect FixtureEffect
 #include "fixtures/skill_adapter.h"
-#undef GetUnitEquippedWeapon
 #undef GetItemMaxRange
 #undef GetItemEncodedRange
 #undef GetItemWeaponEffect

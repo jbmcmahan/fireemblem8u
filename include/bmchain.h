@@ -8,7 +8,7 @@ struct BattleHit;
 
 struct ChainAttackPlan
 {
-    u8 count;
+    u8 count; // Number of strikes. A Brave Assist helper can occupy two adjacent slots.
     u8 damage;
     u8 helpers[5];
 };
