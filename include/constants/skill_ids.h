@@ -57,5 +57,6 @@
 #define SKILL_PASS 54
 #define SKILL_PINCER_ATTACK 55
 #define SKILL_PIVOT 56
+#define SKILL_REFORGE 57
 
 #endif

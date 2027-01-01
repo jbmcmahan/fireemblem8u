@@ -154,6 +154,7 @@ docker compose run --rm -e SKILL_TEST_HACK=no-distractions fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pass fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pincer-attack fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=pivot fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=reforge fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1033,6 +1034,19 @@ action and uses action ID 0x23.
 
 Difficult Prologue RAM check. Select Eirika at (4,5) and Pivot through Seth
 at (4,4) to (4,3). Occupy (4,3) to disable this target.
+
+#### Reforge
+
+`reforge` grants skill 57 to Eirika Lord for testing. Including Reforge also
+enables triangle Break. After combat, one adjacent allied holder with at
+least 11 HP spends 10 HP to clear a surviving ally's new Break. Resolve ties
+in ascending deployment order. The payment cannot kill the helper and does
+not restore HP to the broken ally.
+
+Difficult Prologue RAM check. Use the Merciless setup with equal Speed and
+give a second enemy at (6,5) the test class and 11 HP. After the Fighter is
+broken that helper has 1 HP and the Fighter can counter next combat. At 10
+HP the helper pays nothing and the Fighter remains broken.
 
 ### Packed Meal and Seconds?
 

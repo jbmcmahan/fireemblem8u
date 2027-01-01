@@ -14,6 +14,8 @@ s8 SkillBreakEnabled(void);
 s8 SkillTryBreak(const struct BattleUnit * actor, struct BattleUnit * target, int damage, int advantage);
 void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * target);
 
+void SkillApplyReforge(struct BattleUnit * target, int finalX, int finalY);
+
 enum UnitGrowthStat
 {
     UNIT_GROWTH_HP,

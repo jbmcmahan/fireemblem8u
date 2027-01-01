@@ -126,6 +126,8 @@
 #include "skill_grants_catalog_pincer_attack.h"
 #elif defined(PIVOT_TEST_HACK)
 #include "skill_grants_catalog_pivot.h"
+#elif defined(REFORGE_TEST_HACK)
+#include "skill_grants_catalog_reforge.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3160,7 +3162,8 @@ s8 SkillBreakEnabled(void)
     s32 i;
 
     for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
-        if (sSkillDefs[i].effectKind == SKILL_EFFECT_MERCILESS)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_MERCILESS
+            || sSkillDefs[i].effectKind == SKILL_EFFECT_REFORGE)
             return SkillPairCatalogValid();
 
     return FALSE;
@@ -3211,6 +3214,51 @@ void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * ta
     if (bonus > BATTLE_MAX_DAMAGE - damage)
         bonus = BATTLE_MAX_DAMAGE - damage;
     actor->battleAttack += bonus;
+}
+
+void SkillApplyReforge(struct BattleUnit * target, int finalX, int finalY)
+{
+    static const s8 offsets[][2] = { { 0, -1 }, { -1, 0 }, { 1, 0 }, { 0, 1 } };
+    struct Unit * helper = NULL;
+    int i;
+
+    if (!target || !(target->unit.state & US_BROKEN) || target->unit.curHP <= 0
+        || !SkillValidMapUnit(&target->unit) || !SkillPositionOnMap(&target->unit)
+        || finalX < 0 || finalY < 0 || finalX >= gBmMapSize.x || finalY >= gBmMapSize.y
+        || !SkillMapDeploymentValid((u8)target->unit.index) || !gBmMapUnit
+        || !SkillCombatantPresent(&target->unit, FALSE, target->hpInitial))
+        return;
+
+    // A single helper pays the cost. Resolve ties by deployment order.
+    for (i = 0; i < (int)ARRAY_COUNT(offsets); i++)
+    {
+        int x = finalX + offsets[i][0];
+        int y = finalY + offsets[i][1];
+        int id;
+        struct Unit * ally;
+
+        if (x < 0 || y < 0 || x >= gBmMapSize.x || y >= gBmMapSize.y || !gBmMapUnit[y])
+            continue;
+
+        id = gBmMapUnit[y][x];
+        if (id == (u8)target->unit.index || !SkillMapDeploymentValid(id) || (helper && id >= (u8)helper->index)
+            || !SkillGetBehindMeUnitsAllied(id, (u8)target->unit.index))
+            continue;
+
+        ally = GetUnit(id);
+        if (!SkillValidMapUnit(ally) || (u8)ally->index != id || ally->xPos != x || ally->yPos != y
+            || (ally->state & US_HIDDEN) || !SkillUnitClassBonus(ally, SKILL_EFFECT_REFORGE)
+            || ally->curHP <= 10)
+            continue;
+
+        helper = ally;
+    }
+
+    if (helper)
+    {
+        helper->curHP -= 10;
+        target->unit.state &= ~US_BROKEN;
+    }
 }
 
 static s8 SkillIsMapMover(const struct Unit * unit)

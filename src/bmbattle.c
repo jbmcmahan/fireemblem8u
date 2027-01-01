@@ -219,6 +219,7 @@ void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
     // A previously broken target has spent its one additional combat.
     if ((target->state & US_BROKEN) || !gBattleTarget.unit.curHP)
         gBattleTarget.unit.state &= ~US_BROKEN;
+    SkillApplyReforge(&gBattleTarget, target->xPos, target->yPos);
     SkillEngageAfterCombat(&gBattleActor, &gBattleTarget);
     reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
         &gBattleHitArray[hitIndex - 1], Roll1RN);
