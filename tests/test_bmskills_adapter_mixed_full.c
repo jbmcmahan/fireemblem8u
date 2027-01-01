@@ -229,9 +229,9 @@ static void test_mixed_meditation_malformed_companion_disables_resistance(void)
 
 static void test_mixed_full_catalog_validates_with_all_effect_tables(void)
 {
-    TEST_ASSERT_EQUAL_INT(51, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(52, SKILL_MIXED_FULL_DEFS_COUNT);
     TEST_ASSERT_EQUAL_INT(2, SKILL_MIXED_FULL_AURA_COUNT);
-    TEST_ASSERT_EQUAL_INT(90, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(92, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(SKILL_CATALOG_OK, SkillValidateFullCatalogWithPairEffectsAndAura(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -1617,8 +1617,8 @@ static void test_make_a_killing_rejects_missing_companion_grants(void)
 static void test_mixed_moved_to_tears_bonus_and_meditation_coexist(void)
 {
     TEST_ASSERT_EQUAL_INT(24, SKILL_MOVED_TO_TEARS);
-    TEST_ASSERT_EQUAL_INT(51, SKILL_MIXED_FULL_DEFS_COUNT);
-    TEST_ASSERT_EQUAL_INT(90, SKILL_MIXED_FULL_GRANTS_COUNT);
+    TEST_ASSERT_EQUAL_INT(52, SKILL_MIXED_FULL_DEFS_COUNT);
+    TEST_ASSERT_EQUAL_INT(92, SKILL_MIXED_FULL_GRANTS_COUNT);
     TEST_ASSERT_EQUAL_INT(4, SkillMovedToTearsBonus(
         sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT,
         sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
@@ -2418,6 +2418,27 @@ static void test_mixed_divine_spirit_character_and_class_grants_do_not_stack(voi
     TEST_ASSERT_EQUAL_INT(7, SkillEngageCapacity(&sUnits[1]));
 }
 
+static void test_mixed_class_effects_use_one_grant(void)
+{
+    static const int expected[] = { 50 };
+    int i;
+
+    for (i = 0; i < (int)ARRAY_COUNT(expected); i++)
+    {
+        u8 kind = SKILL_EFFECT_MERCILESS + i;
+
+        TEST_ASSERT_EQUAL_INT(expected[i], SkillClassEffectBonus(
+            sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+            CHARACTER_EIRIKA, CLASS_EIRIKA_LORD, kind));
+        TEST_ASSERT_EQUAL_INT(expected[i], SkillClassEffectBonus(
+            sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+            CHARACTER_SETH, CLASS_EIRIKA_LORD, kind));
+        TEST_ASSERT_EQUAL_INT(0, SkillClassEffectBonus(
+            sMixedFullGrants, SKILL_MIXED_FULL_GRANTS_COUNT, sMixedFullDefs, SKILL_MIXED_FULL_DEFS_COUNT,
+            CHARACTER_SETH, CLASS_PALADIN, kind));
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -2434,6 +2455,7 @@ int main(void)
     RUN_TEST(test_mixed_grasping_void_uses_one_percentage);
     RUN_TEST(test_mixed_ignis_uses_one_percentage);
     RUN_TEST(test_mixed_ignis_combines_with_grasping_void_using_distinct_stats);
+    RUN_TEST(test_mixed_class_effects_use_one_grant);
     RUN_TEST(test_mixed_luna_uses_one_percentage);
     RUN_TEST(test_mixed_back_at_you_uses_one_percentage);
     RUN_TEST(test_mixed_verdant_faith_and_crimson_cheer);

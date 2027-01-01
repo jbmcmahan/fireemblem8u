@@ -111,6 +111,12 @@ void BattleGenerateSimulationInternal(struct Unit* actor, struct Unit* target, i
 
     BattleGenerate(actor, target);
 
+    // Match real combat's unavailable counter stats when a simulated hit
+    // inflicted Break, including on the detailed forecast and AI path.
+    if (target && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT)
+        && !gActionData.scriptedBattleHits && (gBattleTarget.unit.state & US_BROKEN))
+        BattleUnitTargetCheckCanCounter(&gBattleTarget);
+
     EnableAllLightRunes();
 }
 
@@ -210,6 +216,9 @@ void BattleGenerateMapReal(struct Unit* actor, struct Unit* target) {
         return;
 
     SkillApplyHobble(&gBattleActor, &gBattleTarget, gBattleHitArray, hitIndex);
+    // A previously broken target has spent its one additional combat.
+    if ((target->state & US_BROKEN) || !gBattleTarget.unit.curHP)
+        gBattleTarget.unit.state &= ~US_BROKEN;
     SkillEngageAfterCombat(&gBattleActor, &gBattleTarget);
     reward = SkillMakeAKillingReward(&gBattleActor, &gBattleTarget,
         &gBattleHitArray[hitIndex - 1], Roll1RN);
@@ -297,6 +306,9 @@ void BattleGenerate(struct Unit* actor, struct Unit* target) {
 
     ComputeBattleUnitEffectiveStats(&gBattleActor, &gBattleTarget);
     ComputeBattleUnitEffectiveStats(&gBattleTarget, &gBattleActor);
+
+    if (target && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits)
+        ApplySkillMerciless(&gBattleActor, &gBattleTarget);
 
     if (target == NULL)
         ComputeBattleObstacleStats();
@@ -944,7 +956,8 @@ s8 BattleGenerateRoundHits(struct BattleUnit* attacker, struct BattleUnit* defen
     int i, count;
     u16 attrs; // NOTE: this is a bug! attrs are 19 bits in FE8 (they're 16 bits in previous games)
 
-    if (!attacker->weapon)
+    if (!attacker->weapon || (attacker == &gBattleTarget && (attacker->unit.state & US_BROKEN)
+        && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits))
         return FALSE;
 
     attrs = gBattleHitIterator->attributes;
@@ -1035,6 +1048,16 @@ s8 BattleCheckTriangleAttack(struct BattleUnit* attacker, struct BattleUnit* def
 
 void BattleUpdateBattleStats(struct BattleUnit* attacker, struct BattleUnit* defender) {
     gBattleStats.attack = attacker->battleAttack;
+    // Merciless also applies to a later strike that follows a fresh Break.
+    if (defender == &gBattleTarget && (defender->unit.state & US_BROKEN)
+        && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits
+        && !(GetUnit((u8)defender->unit.index)->state & US_BROKEN))
+    {
+        short attack = attacker->battleAttack;
+        ApplySkillMerciless(attacker, defender);
+        gBattleStats.attack = attacker->battleAttack;
+        attacker->battleAttack = attack;
+    }
     gBattleStats.defense = defender->battleDefense;
     gBattleStats.hitRate = attacker->battleEffectiveHitRate;
     gBattleStats.critRate = attacker->battleEffectiveCritRate;
@@ -1289,6 +1312,18 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
                 gBattleStats.damage = defender->unit.curHP;
 
             defender->unit.curHP -= gBattleStats.damage;
+
+            // Break is inflicted by a damaging initiation, never by a counter or chain hit.
+            // A counter already made must retain its durability and weapon experience.
+            if (attacker == &gBattleActor && defender == &gBattleTarget
+                && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits
+                && SkillBreakEnabled()
+                && SkillTryBreak(attacker, defender, gBattleStats.damage, attacker->wTriangleHitBonus)
+                && !defender->wexpMultiplier)
+            {
+                defender->weapon = 0;
+                defender->canCounter = FALSE;
+            }
 
             if (defender->unit.curHP < 0)
                 defender->unit.curHP = 0;
@@ -2078,6 +2113,13 @@ void BattleApplyWeaponTriangleEffect(struct BattleUnit* attacker, struct BattleU
 }
 
 void BattleInitTargetCanCounter(void) {
+    if ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && !gActionData.scriptedBattleHits
+        && (gBattleTarget.unit.state & US_BROKEN))
+    {
+        gBattleTarget.weapon = 0;
+        gBattleTarget.canCounter = FALSE;
+    }
+
     // Target cannot counter if it is a gorgon egg
 
     if (UNIT_IS_GORGON_EGG(&gBattleTarget.unit)) {

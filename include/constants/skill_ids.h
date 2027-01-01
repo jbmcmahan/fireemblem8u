@@ -52,5 +52,6 @@
 #define SKILL_HOBBLE 49
 #define SKILL_IGNIS 50
 #define SKILL_LUNA 51
+#define SKILL_MERCILESS 52
 
 #endif

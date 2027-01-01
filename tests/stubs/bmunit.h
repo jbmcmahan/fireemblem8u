@@ -40,6 +40,7 @@ struct Unit
 #define UNIT_CATTRIBUTES(aUnit) ((aUnit)->pCharacterData->attributes | (aUnit)->pClassData->attributes)
 
 enum { CA_FEMALE = (1 << 14) };
+enum { CA_BOSS = (1 << 15) };
 
 enum
 {
@@ -63,6 +64,7 @@ enum
     US_BIT8 = (1 << 8),
     US_BIT9 = (1 << 9),
     US_BIT16 = (1 << 16),
+    US_BROKEN = (1 << 24),
     US_WAIT_DEFENSE = (1 << 28),
     US_ENERGIZED = (1 << 29),
     US_GET_BEHIND_ME = (1u << 30),

@@ -116,6 +116,8 @@
 #include "skill_grants_catalog_ignis.h"
 #elif defined(LUNA_TEST_HACK)
 #include "skill_grants_catalog_luna.h"
+#elif defined(MERCILESS_TEST_HACK)
+#include "skill_grants_catalog_merciless.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1695,6 +1697,21 @@ static s8 SkillPairCatalogValid(void)
         sSkillAuraEffects, SKILL_CATALOG_AURA_COUNT) == SKILL_CATALOG_OK;
 }
 
+s32 SkillUnitClassBonus(const struct Unit * unit, u8 kind)
+{
+    s32 i;
+
+    if (!unit || !unit->pCharacterData || !unit->pClassData)
+        return 0;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == kind && SkillPairCatalogValid())
+            return SkillClassEffectBonus(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+                sSkillDefs, SKILL_CATALOG_DEFS_COUNT, UNIT_CHAR_ID(unit), UNIT_CLASS_ID(unit), kind);
+
+    return 0;
+}
+
 static s8 SkillKnightlyEscortConfigured(void)
 {
     s32 i;
@@ -1819,6 +1836,11 @@ static s8 SkillCombatantPresent(const struct Unit * unit, s8 initiator, int live
         || live->xPos != unit->xPos || live->yPos != unit->yPos);
 }
 
+s8 SkillClassCombatReady(const struct BattleUnit * actor, const struct BattleUnit * target, u8 kind)
+{
+    return SkillCombatRateReady(actor, target, kind);
+}
+
 static s8 SkillCombatRateReady(const struct BattleUnit * actor,
     const struct BattleUnit * target, u8 kind)
 {
@@ -1841,6 +1863,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
         || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
         || kind == SKILL_EFFECT_OWN_POWER_PERCENT
         || kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
+        || kind == SKILL_EFFECT_MERCILESS
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -3121,4 +3144,62 @@ s8 StartPhaseSkillHealDisplay(ProcPtr proc)
     SkillPhaseHealDisplay_Fill(displayProc, &displayQueue);
 
     return FALSE;
+}
+
+s8 SkillBreakEnabled(void)
+{
+    s32 i;
+
+    for (i = 0; i < SKILL_CATALOG_DEFS_COUNT; i++)
+        if (sSkillDefs[i].effectKind == SKILL_EFFECT_MERCILESS)
+            return SkillPairCatalogValid();
+
+    return FALSE;
+}
+
+static s8 SkillInflictBreak(const struct BattleUnit * actor, struct BattleUnit * target)
+{
+    if (!SkillPairCombatantsValid(actor, target)
+        || !SkillMapDeploymentValid((u8)actor->unit.index) || !SkillMapDeploymentValid((u8)target->unit.index)
+        || SkillGetBehindMeUnitsAllied((u8)actor->unit.index, (u8)target->unit.index)
+        || !SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
+        || !SkillCombatantPresent(&target->unit, FALSE, target->hpInitial)
+        || (target->unit.state & US_BROKEN) || (UNIT_CATTRIBUTES(&target->unit) & CA_BOSS))
+        return FALSE;
+
+    switch (UNIT_CLASS_ID(&target->unit))
+    {
+    case CLASS_ARMOR_KNIGHT:
+    case CLASS_ARMOR_KNIGHT_F:
+    case CLASS_GENERAL:
+    case CLASS_GENERAL_F:
+        return FALSE;
+    }
+
+    target->unit.state |= US_BROKEN;
+    return TRUE;
+}
+
+s8 SkillTryBreak(const struct BattleUnit * actor, struct BattleUnit * target, int damage, int advantage)
+{
+    return damage > 0 && advantage > 0 && SkillInflictBreak(actor, target);
+}
+
+void ApplySkillMerciless(struct BattleUnit * actor, const struct BattleUnit * target)
+{
+    int damage, bonus;
+
+    if (!target || !(target->unit.state & US_BROKEN)
+        || !SkillClassCombatReady(actor, target, SKILL_EFFECT_MERCILESS)
+        || !SkillPairAttackWeaponEligible(actor))
+        return;
+
+    damage = actor->battleAttack - target->battleDefense;
+    if (damage <= 0 || damage >= BATTLE_MAX_DAMAGE)
+        return;
+
+    bonus = damage * SkillUnitClassBonus(&actor->unit, SKILL_EFFECT_MERCILESS) / 100;
+    if (bonus > BATTLE_MAX_DAMAGE - damage)
+        bonus = BATTLE_MAX_DAMAGE - damage;
+    actor->battleAttack += bonus;
 }

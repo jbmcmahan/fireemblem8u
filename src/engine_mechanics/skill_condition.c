@@ -280,6 +280,17 @@ s32 SkillWaitStrengthBonus(
         charId, classId, waited, SKILL_EFFECT_WAIT_STRENGTH);
 }
 
+static s8 SkillClassEffectValid(u8 kind, s32 value)
+{
+    switch (kind)
+    {
+    case SKILL_EFFECT_MERCILESS:
+        return value > 0 && value <= 100;
+    default:
+        return 1;
+    }
+}
+
 static s32 SkillStrongestGrantedBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -322,6 +333,17 @@ static s32 SkillStrongestGrantedBonus(
     }
 
     return bonus;
+}
+
+s32 SkillClassEffectBonus(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, u8 kind)
+{
+    if (kind < SKILL_EFFECT_MERCILESS || kind >= SKILL_EFFECT_COUNT)
+        return 0;
+
+    return SkillStrongestGrantedBonus(grants, grantCount, defs, defCount, charId, classId, kind);
 }
 
 s32 SkillMovedToTearsBonus(
@@ -721,6 +743,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_OWN_POWER_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
+            && (defs[j].effectKind < SKILL_EFFECT_MERCILESS || defs[j].effectKind >= SKILL_EFFECT_COUNT)
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -758,6 +781,7 @@ static s8 SkillGrantedBonusesValid(
             || (kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_OWN_POWER_PERCENT && defs[i].bonus > 100)
+            || !SkillClassEffectValid(kind, defs[i].bonus)
             || (kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
@@ -1558,6 +1582,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_OWN_POWER_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
+            && (defs[i].effectKind < SKILL_EFFECT_MERCILESS || defs[i].effectKind >= SKILL_EFFECT_COUNT)
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1572,6 +1597,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         if (defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT && defs[i].bonus > 100)
             return SKILL_CATALOG_BAD_CONFIG;
         if (defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT && defs[i].bonus > 100)
+            return SKILL_CATALOG_BAD_CONFIG;
+        if (!SkillClassEffectValid(defs[i].effectKind, defs[i].bonus))
             return SKILL_CATALOG_BAD_CONFIG;
         if (defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT && defs[i].bonus > 100)
             return SKILL_CATALOG_BAD_CONFIG;
@@ -1631,6 +1658,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
+            || (defs[i].effectKind >= SKILL_EFFECT_MERCILESS && defs[i].effectKind < SKILL_EFFECT_COUNT)
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1711,6 +1739,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
+            || (defs[i].effectKind >= SKILL_EFFECT_MERCILESS && defs[i].effectKind < SKILL_EFFECT_COUNT)
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

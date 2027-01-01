@@ -992,6 +992,7 @@ inline char* GetUnitRescueName(struct Unit* unit) {
 
 void UnitKill(struct Unit* unit) {
     SkillExpireHobble(unit);
+    unit->state &= ~US_BROKEN;
     if (GetUnit((u8)unit->index) == unit)
     {
         SkillHistoryForget((u8)unit->index);
@@ -1029,6 +1030,7 @@ void UnitChangeFaction(struct Unit* unit, int faction) {
 
     newUnit->state = newUnit->state &~ US_DROP_ITEM;
     SkillExpireHobble(newUnit);
+    newUnit->state &= ~US_BROKEN;
 
     if (newUnit->rescue)
         GetUnit(newUnit->rescue)->rescue = newUnit->index;
@@ -1195,6 +1197,7 @@ void TickActiveFactionTurn(void) {
         if (!UNIT_IS_VALID(unit))
             continue;
 
+        unit->state &= ~US_BROKEN;
         SkillExpireWaitDefense(unit);
         SkillExpireEnergized(unit);
 

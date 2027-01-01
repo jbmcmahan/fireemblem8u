@@ -859,7 +859,7 @@ void RefreshUnitSprites(void)
             smsHandle->config += 3;
         }
 
-        if (unit->state & 0x1000000) {
+        if (unit->state & US_BROKEN) {
             smsHandle->config += 0x40;
         }
 

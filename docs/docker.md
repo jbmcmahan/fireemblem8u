@@ -149,6 +149,7 @@ docker compose run --rm -e SKILL_TEST_HACK=grasping-void fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=hobble fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=ignis fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=luna fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=merciless fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -955,6 +956,33 @@ Both builds forecast 9 damage and a 10-damage counter. A roll of 15
 in the enabled build lowers Defense to 3 for one strike. The Soldier
 ends at 48 HP instead of 51 and Eirika at 20 HP in both games. Use
 35203, 30905, 27933 to get a roll of 16. Both Soldiers finish at 51 HP.
+
+#### Merciless
+
+`merciless` grants skill 52 to Eirika Lord for testing. Add half of positive
+damage, rounded down, against a broken foe. The bonus applies to subsequent
+strikes and to the next combat. The strike that first inflicts Break has
+normal damage.
+
+Including Merciless in a catalog enables triangle Break for both sides. In
+unscripted map combat a damaging initiation with positive FE8 triangle
+advantage breaks a surviving foe. The existing triangle table handles
+Reavers and magical matchups. Armor Knights, Generals and bosses are immune.
+A broken unit shakes on the map and cannot counter for the rest of combat or
+the next combat. The marker expires after that next combat or at the start
+of the unit's phase. The forecast assumes hits connect. A miss or zero
+damage can still allow a real counter.
+
+Unit.state bit 24 at 0x0C now names the existing sprite shake flag
+US_BROKEN. It starts clear. The packed suspend state at 0x04 preserves it. A
+regular load, death or faction change clears it. Unit size stays 0x48 and
+packed save sizes stay 0x24 and 0x34. No new save fields are required.
+
+Difficult Prologue RAM check. Give Eirika at (4,5) an Iron Sword and the
+Fighter at (5,5) an Iron Axe. Use plains, 60 HP, 10 Power, 16 Skill, 20
+Speed, 5 Defense and 6 Luck on both units. Give Eirika 26 Speed for a
+follow-up. With two hits, she deals 11 then 16 damage without a counter.
+With the grant off, she deals 11 twice and the Fighter can counter.
 
 ### Packed Meal and Seconds?
 
