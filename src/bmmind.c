@@ -105,9 +105,17 @@ void LoadRNStateFromActionStruct(void) {
     return;
 }
 
+static s8 CheckSwapTrap(ProcPtr proc)
+{
+    if (gActionData.unitActionType == UNIT_ACTION_SWAP && GetPickTrapType(GetUnit(gActionData.targetIndex)))
+        return ExecTrapAfterWarp(proc);
+    return TRUE;
+}
+
 static struct ProcCmd CONST_DATA sRepositionProc[] =
 {
     PROC_WHILE(MuExistsActive),
+    PROC_CALL_2(CheckSwapTrap),
     PROC_CALL(EndAllMus),
     PROC_CALL(RefreshEntityBmMaps),
     PROC_CALL(RefreshUnitSprites),
@@ -124,7 +132,8 @@ static void MoveWithSkill(struct Unit * unit, int x, int y)
 
         HideUnitSprite(unit);
         gWorkingMovementScript[0] = MOVE_CMD_MOVE_BASE + dir;
-        gWorkingMovementScript[1] = MOVE_CMD_MOVE_BASE + dir;
+        gWorkingMovementScript[1] = ABS(x - unit->xPos) + ABS(y - unit->yPos) == 1
+            ? MOVE_CMD_HALT : MOVE_CMD_MOVE_BASE + dir;
         gWorkingMovementScript[2] = MOVE_CMD_HALT;
         SetMuMoveScript(mu, gWorkingMovementScript);
     }
@@ -143,6 +152,8 @@ static s8 ActionReposition(ProcPtr proc, u8 kind)
         return TRUE;
 
     EndAllMus();
+    if (kind == SKILL_EFFECT_SWAP)
+        MoveWithSkill(target, gActiveUnit->xPos, gActiveUnit->yPos);
     MoveWithSkill(gActiveUnit, dest.x, dest.y);
     gActionData.xMove = dest.x;
     gActionData.yMove = dest.y;
@@ -197,6 +208,9 @@ u32 ApplyUnitAction(ProcPtr proc) {
 
         case UNIT_ACTION_PIVOT:
             return ActionReposition(proc, SKILL_EFFECT_PIVOT);
+
+        case UNIT_ACTION_SWAP:
+            return ActionReposition(proc, SKILL_EFFECT_SWAP);
 
         case UNIT_ACTION_RESCUE:
             return ActionRescue(proc);

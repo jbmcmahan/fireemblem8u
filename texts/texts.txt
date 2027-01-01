@@ -40296,3 +40296,10 @@ Heavy Blade[.][X]
 ## MSG_HEAVY_BLADE_DESC
 Strikes last. Pushes[LF]
 foes. No follow-up.[.][X]
+
+## MSG_SWAP
+Swap[.][X]
+
+## MSG_SWAP_HELP
+Trade places with[LF]
+an adjacent ally.[.][X]

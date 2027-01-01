@@ -163,6 +163,7 @@ docker compose run --rm -e SKILL_TEST_HACK=sol fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=soulblade fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=special-dance fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=spell-harmony fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=swap fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -1163,6 +1164,17 @@ contain tomes. A counter does not gain the bonus.
 Difficult Prologue RAM check. Attack with Fire as Eirika at (4,5). Give Seth
 at (4,4) a Fire tome. Expect Attack 16 versus 15 with no tome. A second tome
 on Seth gives no additional bonus.
+
+#### Swap
+
+`swap` grants skill 66 to Eirika Lord for testing. Swap exchanges tiles with
+an adjacent same-faction ally. Each unit must be able to stand on its
+destination. The user spends its action and the ally retains its prior
+action state. Action ID 0x25 uses the existing suspend data.
+
+Difficult Prologue RAM check. Have Eirika at (4,5) Swap with Seth at (4,4).
+Expect their positions to reverse. Seth should still be available. A wall on
+the ally's tile prevents the exchange.
 
 ### Packed Meal and Seconds?
 

@@ -267,7 +267,7 @@ static u8 RepositionSelect(ProcPtr proc, struct SelectTarget * target)
         return 0;
 
     gActionData.targetIndex = target->uid;
-    gActionData.unitActionType = UNIT_ACTION_PIVOT;
+    gActionData.unitActionType = target->extra == SKILL_EFFECT_SWAP ? UNIT_ACTION_SWAP : UNIT_ACTION_PIVOT;
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
 }
 
@@ -283,12 +283,27 @@ u8 PivotUsability(const struct MenuItemDef * def, int number)
     return MakeRepositionTargets(SKILL_EFFECT_PIVOT) ? MENU_ENABLED : MENU_NOTSHOWN;
 }
 
-u8 PivotEffect(struct MenuProc * menu, struct MenuItemProc * item)
+u8 SwapUsability(const struct MenuItemDef * def, int number)
 {
-    if (!MakeRepositionTargets(SKILL_EFFECT_PIVOT))
+    return MakeRepositionTargets(SKILL_EFFECT_SWAP) ? MENU_ENABLED : MENU_NOTSHOWN;
+}
+
+static u8 StartRepositionSelection(u8 kind)
+{
+    if (!MakeRepositionTargets(kind))
         return MENU_ACT_SND6B;
     NewTargetSelection(&sRepositionSelection);
     return MENU_ACT_SKIPCURSOR | MENU_ACT_END | MENU_ACT_SND6A | MENU_ACT_CLEAR;
+}
+
+u8 PivotEffect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    return StartRepositionSelection(SKILL_EFFECT_PIVOT);
+}
+
+u8 SwapEffect(struct MenuProc * menu, struct MenuItemProc * item)
+{
+    return StartRepositionSelection(SKILL_EFFECT_SWAP);
 }
 
 u8 EngageCommandUsability(const struct MenuItemDef * def, int number)

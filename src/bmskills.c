@@ -144,6 +144,8 @@
 #include "skill_grants_catalog_special_dance.h"
 #elif defined(SPELL_HARMONY_TEST_HACK)
 #include "skill_grants_catalog_spell_harmony.h"
+#elif defined(SWAP_TEST_HACK)
+#include "skill_grants_catalog_swap.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3400,6 +3402,19 @@ s8 SkillMoveDestination(struct Unit * actor, struct Unit * target, u8 kind, u8 *
     dy = target->yPos - actor->yPos;
     if ((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy) != 1)
         return FALSE;
+
+    if (kind == SKILL_EFFECT_SWAP)
+    {
+        if (UNIT_FACTION(target) != UNIT_FACTION(actor) || (target->state & US_IN_BALLISTA)
+            || !SkillCanStandAt(actor, terrain, target->xPos, target->yPos)
+            || !SkillCanStandAt(target, terrain, actor->xPos, actor->yPos)
+            || (gBmMapUnit[actor->yPos][actor->xPos] && gBmMapUnit[actor->yPos][actor->xPos] != (u8)actor->index))
+            return FALSE;
+
+        dest->x = target->xPos;
+        dest->y = target->yPos;
+        return TRUE;
+    }
 
     if (kind == SKILL_EFFECT_RUN_THROUGH)
     {

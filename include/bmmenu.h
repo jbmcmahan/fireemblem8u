@@ -20,6 +20,8 @@ u8 sub_8022734(void);
 void UnitActionMenu_Init(struct MenuProc * menu);
 u8 RunThroughUsability(const struct MenuItemDef * def, int number);
 u8 RunThroughEffect(struct MenuProc * menu, struct MenuItemProc * item);
+u8 SwapUsability(const struct MenuItemDef * def, int number);
+u8 SwapEffect(struct MenuProc * menu, struct MenuItemProc * item);
 u8 PivotUsability(const struct MenuItemDef * def, int number);
 u8 PivotEffect(struct MenuProc * menu, struct MenuItemProc * item);
 u8 EngageCommandUsability(const struct MenuItemDef * def, int number);
