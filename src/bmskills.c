@@ -138,6 +138,8 @@
 #include "skill_grants_catalog_smash_plus.h"
 #elif defined(SOL_TEST_HACK)
 #include "skill_grants_catalog_sol.h"
+#elif defined(SOULBLADE_TEST_HACK)
+#include "skill_grants_catalog_soulblade.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -3524,6 +3526,20 @@ void SkillResolveSol(struct BattleUnit * attacker, const struct BattleUnit * def
         attacker->unit.curHP += heal > missing ? missing : heal;
         hit->attributes |= BATTLE_HIT_ATTR_SOL;
     }
+}
+
+s32 SkillSoulbladeDefense(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    s8 counter, int itemType, s32 base)
+{
+    if (itemType != ITYPE_SWORD || !SkillCombatRateReady(counter ? defender : attacker,
+            counter ? attacker : defender, SKILL_EFFECT_SOULBLADE)
+        || !attacker->weapon || (counter && !attacker->canCounter)
+        || SkillEquippedWeaponStyle(attacker) == SKILL_STYLE_NONE
+        || (attacker->weaponAttributes & (IA_KNIFE | IA_NEGATE_DEFENSE))
+        || !SkillUnitClassBonus(&attacker->unit, SKILL_EFFECT_SOULBLADE))
+        return base;
+
+    return (defender->unit.def + defender->unit.res) / 2;
 }
 
 static s8 SkillValidSupportUnit(struct Unit * unit)

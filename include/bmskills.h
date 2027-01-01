@@ -136,6 +136,8 @@ s32 SkillSandstormAttack(const struct BattleUnit * attacker, const struct Battle
 s32 SkillSolHealing(const struct Unit * unit, s32 damage);
 void SkillResolveSol(struct BattleUnit * attacker, const struct BattleUnit * defender,
     struct BattleHit * hit, s32 damage, s8 (*roll)(int));
+s32 SkillSoulbladeDefense(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    s8 counter, int itemType, s32 base);
 
 s8 SkillCanSelfHeal(struct Unit * unit, u16 item);
 

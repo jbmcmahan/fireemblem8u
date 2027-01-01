@@ -63,5 +63,6 @@
 #define SKILL_SELF_HEALING 60
 #define SKILL_SMASH_PLUS 61
 #define SKILL_SOL 62
+#define SKILL_SOULBLADE 63
 
 #endif

@@ -642,16 +642,26 @@ void ComputeBattleUnitDefense(struct BattleUnit* attacker, struct BattleUnit* de
         || ((gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT) && gActionData.scriptedBattleHits == NULL
             && !(gBattleStats.config & (BATTLE_CONFIG_ARENA | BATTLE_CONFIG_BALLISTA)));
 
-    if (GetItemAttributes(defender->weapon) & (IA_MAGICDAMAGE | IA_MAGIC))
+    s8 magic = (GetItemAttributes(defender->weapon) & (IA_MAGICDAMAGE | IA_MAGIC)) != 0;
+    int base = magic ? attacker->unit.res : attacker->unit.def;
+
+    // Here "attacker" is the unit whose defenses we are computing.
+    // Use the original item type even when range changed a sword's battle type.
+    if (waitBonusApplies && (gBattleStats.config & BATTLE_CONFIG_MAPCOMBAT)
+        && !(gBattleStats.config & BATTLE_CONFIG_BIT2))
+        base = SkillSoulbladeDefense(defender, attacker, defender == &gBattleTarget,
+            GetItemType(defender->weapon), base);
+
+    if (magic)
     {
-        attacker->battleDefense = attacker->terrainResistance + attacker->unit.res;
+        attacker->battleDefense = attacker->terrainResistance + base;
 
         if (waitBonusApplies)
             attacker->battleDefense += SkillUnitWaitResistanceBonus(&attacker->unit);
     }
     else
     {
-        attacker->battleDefense = attacker->terrainDefense + attacker->unit.def;
+        attacker->battleDefense = attacker->terrainDefense + base;
 
         if (waitBonusApplies)
             attacker->battleDefense += SkillUnitWaitDefenseBonus(&attacker->unit);

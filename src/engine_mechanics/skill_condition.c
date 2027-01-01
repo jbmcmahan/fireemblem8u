@@ -306,6 +306,8 @@ static s8 SkillClassEffectValid(u8 kind, s32 value)
         return value == 2;
     case SKILL_EFFECT_SOL:
         return value > 0 && value <= 100;
+    case SKILL_EFFECT_SOULBLADE:
+        return value == 1;
     default:
         return 1;
     }

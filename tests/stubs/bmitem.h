@@ -21,6 +21,7 @@ enum
 
 enum
 {
+    ITYPE_SWORD = 0,
     ITYPE_ANIMA = 5,
     ITYPE_LIGHT = 6,
     ITYPE_DARK = 7,
