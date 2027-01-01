@@ -15,6 +15,7 @@ enum
     IA_UNBREAKABLE = (1 << 3),
     IA_MAGICDAMAGE = (1 << 6),
     IA_KNIFE = (1 << 22),
+    IA_NEGATE_DEFENSE = (1 << 17),
 };
 
 enum

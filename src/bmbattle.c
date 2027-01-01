@@ -1270,6 +1270,9 @@ void BattleGenerateHitEffects(struct BattleUnit* attacker, struct BattleUnit* de
                 == (BATTLE_CONFIG_MAPCOMBAT | BATTLE_CONFIG_REAL)
                 && !gActionData.scriptedBattleHits)
             {
+                gBattleStats.damage = SkillLunaDamage(attacker, defender, gBattleHitIterator,
+                    gBattleStats.damage, gBattleStats.attack, gBattleStats.defense, Roll1RN);
+
                 if (attacker == &gBattleTarget && defender == &gBattleActor)
                     gBattleStats.damage = SkillBackAtYouDamage(defender, attacker, gBattleHitArray,
                         gBattleHitIterator - gBattleHitArray, gBattleStats.damage, Roll1RN);

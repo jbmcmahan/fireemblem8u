@@ -148,6 +148,7 @@ docker compose run --rm -e SKILL_TEST_HACK=golden-lotus fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=grasping-void fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=hobble fe8u build
 docker compose run --rm -e SKILL_TEST_HACK=ignis fe8u build
+docker compose run --rm -e SKILL_TEST_HACK=luna fe8u build
 ```
 
 `SKILL_TEST_HACK` unset or `0` uses the default empty catalog. `1` grants
@@ -929,6 +930,31 @@ the default build the Soldier has 50 HP. Repeat with Fire and Anima
 rank 181 on Eirika for the same result. With Fire and seed 35203,
 30905, 27933 the roll of 16 fails and the Soldier keeps 50 HP in both
 builds.
+
+#### Luna
+
+`luna` grants the Tireur d’élite skill to Eirika Lord for testing.
+On each eligible landed strike, raw Skill gives a percentage chance
+to ignore half the foe’s resolved Defense or Resistance, rounding
+the ignored amount down. A strike with 15 Attack against 20 Defense
+can therefore deal 5 damage. Against 30 Defense it still deals zero
+and consumes no skill roll. Critical hits triple the new damage.
+Counters, follow-ups and Brave strikes roll separately. Existing
+defense bypasses, including Pierce and the dark tome Luna, do not
+trigger this skill. Forecasts and AI predictions retain ordinary
+damage and preserve RNG. Default grants and save layouts are unchanged.
+
+For a controlled Difficult Prologue RAM check, leave Eirika at (4,5)
+and place the Soldier from (8,6) at (5,5). Give both 60 maximum HP,
+10 Power, 16 Skill, 20 Speed, 6 Luck, 16 bonus Constitution, sword
+rank 181 and an Iron Sword with five uses. Set Eirika’s current HP to
+30 and her Defense and Resistance to 5. Give the Soldier 60 HP,
+6 Defense and 8 Resistance. Seed the RNG halfwords with 11514, 24051,
+26066. Have Eirika attack, cancel the forecast, reopen and confirm.
+Both builds forecast 9 damage and a 10-damage counter. A roll of 15
+in the enabled build lowers Defense to 3 for one strike. The Soldier
+ends at 48 HP instead of 51 and Eirika at 20 HP in both games. Use
+35203, 30905, 27933 to get a roll of 16. Both Soldiers finish at 51 HP.
 
 ### Packed Meal and Seconds?
 

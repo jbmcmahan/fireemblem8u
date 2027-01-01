@@ -51,5 +51,6 @@
 #define SKILL_GRASPING_VOID 48
 #define SKILL_HOBBLE 49
 #define SKILL_IGNIS 50
+#define SKILL_LUNA 51
 
 #endif

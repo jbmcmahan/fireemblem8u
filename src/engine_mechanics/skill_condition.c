@@ -578,6 +578,22 @@ s32 SkillIgnisBonus(
         power, SKILL_EFFECT_OWN_POWER_PERCENT);
 }
 
+s32 SkillLunaDefense(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 defense)
+{
+    s32 percent;
+
+    // Battle defense includes terrain and bonuses. Drop only whole points.
+    if (defense <= 0 || defense > 0x7FFF)
+        return defense;
+
+    percent = SkillStrongestGrantedBonus(grants, grantCount, defs, defCount,
+        charId, classId, SKILL_EFFECT_DEFENSE_PIERCE_PERCENT);
+    return defense - defense * percent / 100;
+}
+
 s8 SkillHasConvoy(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
@@ -704,6 +720,7 @@ static enum SkillCatalogError SkillValidateGrantReferences(
             && defs[j].effectKind != SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
             && defs[j].effectKind != SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_OWN_POWER_PERCENT
+            && defs[j].effectKind != SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
             && defs[j].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[j].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[j].effectKind != SKILL_EFFECT_FEMALE_PAIR_GUARD
@@ -741,6 +758,7 @@ static s8 SkillGrantedBonusesValid(
             || (kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_OWN_POWER_PERCENT && defs[i].bonus > 100)
+            || (kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT && defs[i].bonus > 100)
             || (kind == SKILL_EFFECT_FULL_HP_CHAIN_STRIKE && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_ALLY_MOVEMENT_COST && defs[i].bonus != 1)
             || (kind == SKILL_EFFECT_CONVOY_ACCESS && defs[i].bonus != 1)
@@ -1539,6 +1557,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             && defs[i].effectKind != SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
             && defs[i].effectKind != SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_OWN_POWER_PERCENT
+            && defs[i].effectKind != SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
             && defs[i].effectKind != SKILL_EFFECT_CLASS_GROWTH
             && defs[i].effectKind != SKILL_EFFECT_INITIATOR_COUNTER_HIT
             && defs[i].effectKind != SKILL_EFFECT_MIXED_PAIR_ATTACK)
@@ -1553,6 +1572,8 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
         if (defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT && defs[i].bonus > 100)
             return SKILL_CATALOG_BAD_CONFIG;
         if (defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT && defs[i].bonus > 100)
+            return SKILL_CATALOG_BAD_CONFIG;
+        if (defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT && defs[i].bonus > 100)
             return SKILL_CATALOG_BAD_CONFIG;
 
         if (defs[i].effectKind == SKILL_EFFECT_HEAL_RANGE)
@@ -1609,6 +1630,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
             || defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT
+            || defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_SELF_HEAL_POWER
             || defs[i].effectKind == SKILL_EFFECT_ALLY_ATTACKED_POWER
             || defs[i].effectKind == SKILL_EFFECT_FEMALE_ALLY_HIT_AVOID
@@ -1688,6 +1710,7 @@ enum SkillCatalogError SkillValidateFullCatalogWithPairEffectsAndAura(
             || defs[i].effectKind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
             || defs[i].effectKind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_OWN_POWER_PERCENT
+            || defs[i].effectKind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
             || defs[i].effectKind == SKILL_EFFECT_CLASS_GROWTH
             || defs[i].effectKind == SKILL_EFFECT_INITIATOR_COUNTER_HIT
             || defs[i].effectKind == SKILL_EFFECT_MIXED_PAIR_ATTACK)

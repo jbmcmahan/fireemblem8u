@@ -114,6 +114,8 @@
 #include "skill_grants_catalog_hobble.h"
 #elif defined(IGNIS_TEST_HACK)
 #include "skill_grants_catalog_ignis.h"
+#elif defined(LUNA_TEST_HACK)
+#include "skill_grants_catalog_luna.h"
 #elif defined(CONTEMPLATIVE_TEST_HACK)
 #include "skill_grants_catalog_contemplative.h"
 #elif defined(CHARMER_TEST_HACK)
@@ -1838,6 +1840,7 @@ static s8 SkillCombatRateReady(const struct BattleUnit * actor,
     if (kind == SKILL_EFFECT_COUNTER_DAMAGE_PERCENT
         || kind == SKILL_EFFECT_PHYSICAL_DAMAGE_REDUCTION
         || kind == SKILL_EFFECT_OWN_POWER_PERCENT
+        || kind == SKILL_EFFECT_DEFENSE_PIERCE_PERCENT
         || kind == SKILL_EFFECT_TOME_FOE_POWER_PERCENT)
         return SkillCombatantPresent(&actor->unit, TRUE, actor->hpInitial)
             && SkillCombatantPresent(&target->unit, FALSE, target->hpInitial) && SkillPairCatalogValid();
@@ -2050,6 +2053,50 @@ s32 SkillResolveGoldenLotus(const struct BattleUnit * attacker, const struct Bat
     chance = defender->unit.skl;
     if (reduced < damage && roll(chance > 100 ? 100 : chance))
         return reduced;
+
+    return damage;
+}
+
+s32 SkillLunaDamage(const struct BattleUnit * attacker, const struct BattleUnit * defender,
+    const struct BattleHit * hit, s32 damage, s32 attack, s32 defense, s8 (*roll)(int))
+{
+    s8 counter;
+    s32 retained;
+    s32 improved;
+    s32 multiplier;
+    int chance;
+
+    if (!hit || !roll || damage < 0 || damage >= BATTLE_MAX_DAMAGE
+        || attack <= 0 || attack > 0x7FFF || defense <= 0 || defense > 0x7FFF
+        || (hit->info & (BATTLE_HIT_INFO_END | BATTLE_HIT_INFO_FINISHES))
+        || (hit->attributes & (BATTLE_HIT_ATTR_MISS | BATTLE_HIT_ATTR_GREATSHLD
+            | BATTLE_HIT_ATTR_SILENCER | BATTLE_HIT_ATTR_CHAIN | BATTLE_HIT_ATTR_DEVIL
+            | BATTLE_HIT_ATTR_HPHALVE | BATTLE_HIT_ATTR_PETRIFY | BATTLE_HIT_ATTR_PIERCE)))
+        return damage;
+
+    counter = (hit->info & BATTLE_HIT_INFO_RETALIATION) != 0;
+    if (!SkillCombatRateReady(counter ? defender : attacker, counter ? attacker : defender,
+            SKILL_EFFECT_DEFENSE_PIERCE_PERCENT)
+        || (counter && !attacker->canCounter) || attacker->unit.skl <= 0
+        || !attacker->weapon || SkillEquippedWeaponStyle(attacker) == SKILL_STYLE_NONE
+        || GetItemIndex(attacker->weapon) != GetItemIndex(attacker->weaponBefore)
+        || (attacker->weaponAttributes & IA_NEGATE_DEFENSE)
+        || GetItemWeaponEffect(attacker->weapon) == WPN_EFFECT_HPHALVE)
+        return damage;
+
+    // Damage was clamped to zero before this hook. Recover the original
+    // attack margin so a weak strike must still overcome the retained defense.
+    multiplier = (hit->attributes & BATTLE_HIT_ATTR_CRIT) ? 3 : 1;
+    if (damage != (attack > defense ? (attack - defense) * multiplier : 0))
+        return damage;
+
+    retained = SkillLunaDefense(sSkillGrants, SKILL_CATALOG_GRANTS_COUNT,
+        sSkillDefs, SKILL_CATALOG_DEFS_COUNT,
+        UNIT_CHAR_ID(&attacker->unit), UNIT_CLASS_ID(&attacker->unit), defense);
+    improved = (attack - retained) * multiplier;
+    chance = attacker->unit.skl;
+    if (improved > damage && roll(chance > 100 ? 100 : chance))
+        return improved > BATTLE_MAX_DAMAGE ? BATTLE_MAX_DAMAGE : improved;
 
     return damage;
 }

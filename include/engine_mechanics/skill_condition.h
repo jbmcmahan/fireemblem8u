@@ -75,6 +75,7 @@ enum
     SKILL_EFFECT_TOME_FOE_POWER_PERCENT,
     SKILL_EFFECT_KNIFE_MOVEMENT_PENALTY,
     SKILL_EFFECT_OWN_POWER_PERCENT,
+    SKILL_EFFECT_DEFENSE_PIERCE_PERCENT,
     SKILL_EFFECT_COUNT,
 };
 
@@ -357,6 +358,11 @@ s32 SkillIgnisBonus(
     const struct SkillGrant * grants, s32 grantCount,
     const struct SkillDef * defs, s32 defCount,
     u16 charId, u16 classId, s32 power);
+
+s32 SkillLunaDefense(
+    const struct SkillGrant * grants, s32 grantCount,
+    const struct SkillDef * defs, s32 defCount,
+    u16 charId, u16 classId, s32 defense);
 
 s32 SkillBraveAssistBonus(
     const struct SkillGrant * grants, s32 grantCount,
